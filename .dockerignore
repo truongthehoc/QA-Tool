@@ -1,0 +1,14 @@
+node_modules
+.pnpm-store
+.git
+.gitignore
+dist
+build
+target
+*.log
+.env
+.env.*
+!.env.example
+!.env.prod.example
+apps/client/src-tauri/target
+apps/client/src-tauri/icons

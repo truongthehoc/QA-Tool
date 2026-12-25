@@ -1,0 +1,73 @@
+pub mod commands;
+pub mod utils;
+
+use commands::{installer, license, optimize, printer_fix, system_info, tools};
+use utils::{config, logger, shell};
+
+#[tauri::command]
+fn check_is_admin() -> bool {
+    shell::is_elevated()
+}
+
+#[tauri::command]
+fn get_app_version() -> String {
+    env!("CARGO_PKG_VERSION").to_string()
+}
+
+#[tauri::command]
+fn open_programs_and_features() -> Result<(), String> {
+    std::process::Command::new("control.exe")
+        .arg("appwiz.cpl")
+        .spawn()
+        .map(|_| ())
+        .map_err(|e| format!("Không thể mở Programs & Features: {}", e))
+}
+
+#[cfg_attr(mobile, tauri::mobile_entry_point)]
+pub fn run() {
+    let builder = tauri::Builder::default()
+        .manage(installer::InstallQueueState::default());
+
+    #[cfg(desktop)]
+    let builder = builder.plugin(tauri_plugin_updater::Builder::new().build());
+
+    builder
+        .invoke_handler(tauri::generate_handler![
+            check_is_admin,
+            get_app_version,
+            system_info::get_system_info,
+            printer_fix::get_printer_service_status,
+            printer_fix::reset_print_spooler,
+            printer_fix::fix_lan_printer_errors,
+            printer_fix::check_repair_services,
+            printer_fix::open_devices_printers,
+            printer_fix::restart_lan_services,
+            printer_fix::fix_printer_error_code,
+            optimize::get_windows_toggles,
+            optimize::set_windows_toggle,
+            optimize::get_startup_items,
+            optimize::set_startup_item_enabled,
+            optimize::run_cleanup,
+            optimize::open_disk_cleanup,
+            optimize::open_defrag_gui,
+            tools::get_netfx_status,
+            tools::install_netfx,
+            license::get_windows_license_info,
+            license::activate_windows_key,
+            license::backup_license_info,
+            license::clear_current_product_key,
+            license::open_activation_settings,
+            open_programs_and_features,
+            installer::start_install_queue,
+            installer::cancel_install_queue,
+            installer::get_install_queue_running,
+            config::get_app_config,
+            config::save_app_config,
+            logger::get_recent_logs,
+            logger::clear_local_logs,
+            logger::open_appdata_dir,
+            logger::open_backups_dir,
+        ])
+        .run(tauri::generate_context!())
+        .expect("error while running tauri application");
+}

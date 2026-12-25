@@ -1,0 +1,99 @@
+# Sao chép file này thành `deploy/nginx.conf` và thay `it.congty.vn` bằng domain thật.
+# Khuyến nghị terminate TLS (HTTPS) bằng Certbot / Cloudflare / Caddy phía trước.
+
+upstream api_upstream {
+  server api:3000;
+  keepalive 16;
+}
+
+upstream admin_upstream {
+  server admin:80;
+  keepalive 8;
+}
+
+server {
+  listen 80;
+  server_name it.congty.vn;
+
+  server_tokens off;
+  client_max_body_size 2m;
+
+  # Security headers
+  add_header X-Content-Type-Options "nosniff" always;
+  add_header X-Frame-Options "DENY" always;
+  add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+
+  # Backend API (bao gồm /api/v1/health, /api/v1/softwares, /api/v1/updater, /api/v1/logs)
+  location /api/ {
+    proxy_pass http://api_upstream;
+    proxy_http_version 1.1;
+
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_set_header Connection "";
+
+    # Timeout phù hợp cho endpoint redirect/tải asset từ GitHub Private
+    proxy_connect_timeout 10s;
+    proxy_send_timeout 60s;
+    proxy_read_timeout 60s;
+
+    # Không buffer redirect response từ GitHub pre-signed URL
+    proxy_buffering off;
+  }
+
+  # Admin Web SPA
+  location / {
+    proxy_pass http://admin_upstream;
+    proxy_http_version 1.1;
+
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_set_header Connection "";
+  }
+}
+
+# ---- Mẫu HTTPS (bỏ comment sau khi đã có SSL certificate tại ./deploy/certs/) ----
+# server {
+#   listen 443 ssl http2;
+#   server_name it.congty.vn;
+#
+#   ssl_certificate /etc/nginx/certs/fullchain.pem;
+#   ssl_certificate_key /etc/nginx/certs/privkey.pem;
+#   ssl_protocols TLSv1.2 TLSv1.3;
+#
+#   server_tokens off;
+#   client_max_body_size 2m;
+#
+#   add_header X-Content-Type-Options "nosniff" always;
+#   add_header X-Frame-Options "DENY" always;
+#   add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+#   add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+#
+#   location /api/ {
+#     proxy_pass http://api_upstream;
+#     proxy_http_version 1.1;
+#     proxy_set_header Host $host;
+#     proxy_set_header X-Real-IP $remote_addr;
+#     proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+#     proxy_set_header X-Forwarded-Proto https;
+#     proxy_set_header Connection "";
+#     proxy_connect_timeout 10s;
+#     proxy_send_timeout 60s;
+#     proxy_read_timeout 60s;
+#     proxy_buffering off;
+#   }
+#
+#   location / {
+#     proxy_pass http://admin_upstream;
+#     proxy_http_version 1.1;
+#     proxy_set_header Host $host;
+#     proxy_set_header X-Real-IP $remote_addr;
+#     proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+#     proxy_set_header X-Forwarded-Proto https;
+#     proxy_set_header Connection "";
+#   }
+# }

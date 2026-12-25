@@ -44,7 +44,7 @@ export function LoginPage() {
           <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-xl bg-blue-600 text-white shadow-sm">
             <ShieldCheck className="h-6 w-6" />
           </div>
-          <h1 className="text-lg font-semibold text-slate-900">IT Support Tool Admin</h1>
+          <h1 className="text-lg font-semibold text-slate-900">QA AIO Tool Admin</h1>
           <p className="mt-1 text-sm text-slate-500">Đăng nhập để quản lý phần mềm & bản phát hành</p>
         </div>
 
@@ -66,7 +66,7 @@ export function LoginPage() {
               autoComplete="username"
               value={username}
               onChange={(e) => setUsername(e.target.value)}
-              placeholder="admin"
+              placeholder="Nhập tên đăng nhập"
               className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
             />
           </div>
@@ -82,7 +82,7 @@ export function LoginPage() {
               autoComplete="current-password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              placeholder="••••••••"
+              placeholder="Nhập mật khẩu"
               className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
             />
           </div>

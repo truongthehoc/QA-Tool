@@ -19,7 +19,7 @@ export function Layout() {
             <ShieldCheck className="h-5 w-5 text-white" />
           </div>
           <div>
-            <div className="text-sm font-semibold leading-tight">IT Support Tool</div>
+            <div className="text-sm font-semibold leading-tight">QA AIO Tool</div>
             <div className="text-xs text-slate-400">Admin Console</div>
           </div>
         </div>
@@ -60,7 +60,7 @@ export function Layout() {
       </aside>
 
       <main className="min-w-0 flex-1 overflow-x-hidden">
-        <div className="mx-auto max-w-7xl px-6 py-6">
+        <div className="w-full px-6 py-6">
           <Outlet />
         </div>
       </main>

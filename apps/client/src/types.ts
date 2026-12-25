@@ -1,0 +1,250 @@
+export type {
+  ActionType,
+  InstallStatus,
+  InstallLogDTO,
+  CreateInstallLogRequest,
+  SoftwarePublicDTO,
+  UpdateCheckResponse,
+} from '@it-tool/shared';
+
+export interface DiskInfo {
+  name: string;
+  mount_point: string;
+  file_system: string;
+  total_gb: number;
+  used_gb: number;
+  available_gb: number;
+  used_percent: number;
+}
+
+export interface GpuInfo {
+  name: string;
+  adapter_ram_gb: number | null;
+  driver_version: string | null;
+}
+
+export interface NetworkAdapterInfo {
+  name: string;
+  description: string | null;
+  ipv4: string | null;
+  mac_address: string;
+  status: string;
+}
+
+export interface SystemInfoResponse {
+  hostname: string;
+  windows_version: string;
+  windows_build: string;
+  architecture: string;
+  cpu_name: string;
+  cpu_cores: number;
+  cpu_threads: number;
+  cpu_usage_percent: number;
+  ram_total_gb: number;
+  ram_used_gb: number;
+  ram_used_percent: number;
+  uptime_seconds: number;
+  gpus: GpuInfo[];
+  disks: DiskInfo[];
+  networks: NetworkAdapterInfo[];
+  primary_ipv4: string | null;
+  is_admin: boolean;
+  collected_at: string;
+}
+
+export type StepStatus = 'success' | 'warning' | 'error' | 'skipped';
+
+export interface StepResult {
+  label: string;
+  status: StepStatus;
+  detail: string;
+}
+
+export interface ActionResult {
+  ok: boolean;
+  action_name: string;
+  message: string;
+  steps: StepResult[];
+  duration_ms: number;
+  backup_path: string | null;
+}
+
+export interface ServiceStatusItem {
+  name: string;
+  display_name: string;
+  status: string;
+  start_type: string;
+}
+
+export interface PrinterHealthResponse {
+  services: ServiceStatusItem[];
+  stuck_files_count: number;
+  is_admin: boolean;
+}
+
+export type ThemeMode = 'system' | 'light' | 'dark';
+
+export type SeasonalThemeId =
+  | 'auto'
+  | 'default'
+  | 'christmas'
+  | 'tet'
+  | 'hung-kings'
+  | 'reunification'
+  | 'doan-ngo'
+  | 'national-day'
+  | 'mid-autumn';
+
+export interface AppConfig {
+  theme: ThemeMode;
+  seasonal_theme: SeasonalThemeId;
+  compact_mode: boolean;
+  last_checked_api: string | null;
+}
+
+export interface LocalLogEntry {
+  timestamp: string;
+  level: 'info' | 'warning' | 'error' | 'success';
+  source: string;
+  action: string;
+  message: string;
+}
+
+export type InstallItemStatus =
+  | 'idle'
+  | 'queued'
+  | 'downloading'
+  | 'verifying'
+  | 'installing'
+  | 'success'
+  | 'reboot_required'
+  | 'failed'
+  | 'skipped';
+
+export interface InstallQueueItem {
+  id: number;
+  slug: string;
+  name: string;
+  version: string;
+  installer_type: string;
+  download_url: string;
+  is_private_repo: boolean;
+  silent_args: string;
+  sha256: string | null;
+  timeout_seconds: number;
+}
+
+export interface StartInstallQueueRequest {
+  items: InstallQueueItem[];
+  api_base_url: string | null;
+  client_version: string;
+  hostname: string;
+  os_version: string | null;
+  ipv4: string | null;
+}
+
+export interface InstallProgressEvent {
+  software_id: number;
+  status: Exclude<InstallItemStatus, 'idle'>;
+  progress: number;
+  downloaded_bytes: number;
+  total_bytes: number | null;
+  exit_code: number | null;
+  message: string | null;
+  duration_ms: number | null;
+}
+
+export interface InstallBatchSummary {
+  total: number;
+  success: number;
+  reboot_required: number;
+  failed: number;
+  skipped: number;
+  cancelled: boolean;
+}
+
+export interface WindowsToggleItem {
+  key: string;
+  label: string;
+  description: string;
+  enabled: boolean;
+  requires_reboot: boolean;
+}
+
+export interface ToggleResult {
+  ok: boolean;
+  key: string;
+  enabled: boolean;
+  message: string;
+}
+
+export interface StartupItem {
+  id: string;
+  name: string;
+  command: string;
+  scope: 'HKCU' | 'HKLM';
+  enabled: boolean;
+}
+
+export interface CleanupRequest {
+  temp_files: boolean;
+  update_cache: boolean;
+  minidumps: boolean;
+  error_reports: boolean;
+  recycle_bin: boolean;
+  dns_cache: boolean;
+  browser: 'none' | 'chrome' | 'edge' | 'brave' | 'firefox';
+  browser_cache: boolean;
+  browser_cookies: boolean;
+  browser_history: boolean;
+  browser_sessions: boolean;
+  browser_passwords: boolean;
+}
+
+export interface CleanupStep {
+  label: string;
+  status: StepStatus;
+  detail: string;
+}
+
+export interface CleanupResult {
+  ok: boolean;
+  freed_mb: number;
+  message: string;
+  steps: CleanupStep[];
+}
+
+export interface NetFxVersionStatus {
+  id: 'net35' | 'net48' | 'net481';
+  name: string;
+  description: string;
+  installed: boolean;
+  detail: string;
+}
+
+export interface ToolActionResult {
+  ok: boolean;
+  message: string;
+  detail: string | null;
+}
+
+export interface LicenseInfo {
+  activated: boolean;
+  status_text: string;
+  channel: string;
+  product_name: string;
+  partial_key: string | null;
+  oem_key: string | null;
+  cid_or_id: string | null;
+  windows_edition: string;
+  windows_version: string;
+  windows_build: string;
+  architecture: string;
+  install_date: string | null;
+}
+
+export interface LicenseActionResult {
+  ok: boolean;
+  message: string;
+  detail: string | null;
+}

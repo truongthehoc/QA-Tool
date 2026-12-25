@@ -5,9 +5,10 @@ import type {
   InstallStatus,
   PaginatedResponse,
 } from '@it-tool/shared';
-import { AlertCircle, ChevronLeft, ChevronRight, RefreshCw, Search } from 'lucide-react';
+import { AlertCircle, RefreshCw, Search } from 'lucide-react';
 import { ApiError, apiFetch } from '../api/client';
 import { Modal } from '../components/Modal';
+import { Pagination } from '../components/Pagination';
 
 const STATUS_BADGES: Record<InstallStatus, { label: string; className: string }> = {
   success: { label: 'Thành công', className: 'bg-emerald-100 text-emerald-800' },
@@ -38,6 +39,7 @@ function formatDate(iso: string): string {
 export function LogsPage() {
   const [items, setItems] = useState<InstallLogDTO[]>([]);
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(20);
   const [totalPages, setTotalPages] = useState(1);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -54,7 +56,7 @@ export function LogsPage() {
     try {
       const params = new URLSearchParams({
         page: String(page),
-        limit: '25',
+        limit: String(pageSize),
       });
       if (hostname.trim()) params.set('hostname', hostname.trim());
       if (statusFilter) params.set('status', statusFilter);
@@ -71,7 +73,7 @@ export function LogsPage() {
     } finally {
       setLoading(false);
     }
-  }, [page, hostname, statusFilter, actionFilter]);
+  }, [page, pageSize, hostname, statusFilter, actionFilter]);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -241,32 +243,18 @@ export function LogsPage() {
           </table>
         </div>
 
-        {/* Pagination */}
-        <div className="flex items-center justify-between border-t border-slate-200 px-4 py-3 text-xs text-slate-600">
-          <div>
-            Trang {page} / {totalPages}
-          </div>
-          <div className="inline-flex items-center gap-1.5">
-            <button
-              type="button"
-              disabled={page <= 1}
-              onClick={() => setPage((p) => Math.max(1, p - 1))}
-              className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 hover:bg-slate-50 disabled:opacity-50"
-            >
-              <ChevronLeft className="h-3.5 w-3.5" />
-              Trước
-            </button>
-            <button
-              type="button"
-              disabled={page >= totalPages}
-              onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-              className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 hover:bg-slate-50 disabled:opacity-50"
-            >
-              Sau
-              <ChevronRight className="h-3.5 w-3.5" />
-            </button>
-          </div>
-        </div>
+        <Pagination
+          page={page}
+          pageSize={pageSize}
+          total={total}
+          totalPages={totalPages}
+          pageSizeOptions={[10, 20, 50, 100]}
+          onPageChange={setPage}
+          onPageSizeChange={(size) => {
+            setPageSize(size);
+            setPage(1);
+          }}
+        />
       </div>
 
       <Modal

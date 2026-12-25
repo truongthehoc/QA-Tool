@@ -1,0 +1,288 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  body {
+    font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+      Roboto, "Helvetica Neue", Arial, sans-serif;
+    overflow: hidden;
+  }
+}
+
+/* Default glassmorphic canvas (Sky-blue -> icy white -> lavender) */
+.app-canvas {
+  background:
+    radial-gradient(circle at 8% 10%, rgba(125, 211, 252, 0.55) 0%, transparent 45%),
+    radial-gradient(circle at 92% 18%, rgba(196, 181, 253, 0.45) 0%, transparent 42%),
+    radial-gradient(circle at 75% 92%, rgba(186, 230, 253, 0.5) 0%, transparent 45%),
+    radial-gradient(circle at 20% 85%, rgba(224, 242, 254, 0.7) 0%, transparent 50%),
+    linear-gradient(135deg, #dff3ff 0%, #f1f7ff 48%, #eeeaff 100%);
+  transition: background 400ms ease;
+}
+
+.dark .app-canvas {
+  background:
+    radial-gradient(circle at 8% 10%, rgba(14, 116, 144, 0.35) 0%, transparent 45%),
+    radial-gradient(circle at 92% 18%, rgba(91, 33, 182, 0.28) 0%, transparent 42%),
+    radial-gradient(circle at 75% 92%, rgba(30, 58, 138, 0.3) 0%, transparent 45%),
+    linear-gradient(135deg, #0b1120 0%, #0f172a 50%, #15142b 100%);
+}
+
+/* Christmas (Giáng sinh) */
+.theme-christmas .app-canvas {
+  background:
+    radial-gradient(circle at 8% 12%, rgba(134, 239, 172, 0.42) 0%, transparent 46%),
+    radial-gradient(circle at 92% 16%, rgba(252, 165, 165, 0.42) 0%, transparent 44%),
+    radial-gradient(circle at 70% 90%, rgba(186, 230, 253, 0.48) 0%, transparent 45%),
+    linear-gradient(135deg, #ecfdf5 0%, #f4f9ff 48%, #fef2f2 100%);
+}
+.dark.theme-christmas .app-canvas {
+  background:
+    radial-gradient(circle at 10% 10%, rgba(21, 128, 61, 0.32) 0%, transparent 46%),
+    radial-gradient(circle at 90% 18%, rgba(185, 28, 28, 0.3) 0%, transparent 44%),
+    linear-gradient(135deg, #071913 0%, #0f172a 50%, #230d12 100%);
+}
+
+/* Tết Nguyên Đán */
+.theme-tet .app-canvas {
+  background:
+    radial-gradient(circle at 10% 12%, rgba(253, 224, 71, 0.42) 0%, transparent 46%),
+    radial-gradient(circle at 90% 18%, rgba(253, 164, 175, 0.45) 0%, transparent 44%),
+    radial-gradient(circle at 75% 90%, rgba(254, 215, 170, 0.45) 0%, transparent 45%),
+    linear-gradient(135deg, #fffbeb 0%, #fff7ed 48%, #fff1f2 100%);
+}
+.dark.theme-tet .app-canvas {
+  background:
+    radial-gradient(circle at 10% 10%, rgba(180, 83, 9, 0.32) 0%, transparent 46%),
+    radial-gradient(circle at 90% 18%, rgba(190, 18, 60, 0.3) 0%, transparent 44%),
+    linear-gradient(135deg, #1f1308 0%, #170f17 52%, #260a10 100%);
+}
+
+/* Giỗ Tổ Hùng Vương */
+.theme-hung-kings .app-canvas {
+  background:
+    radial-gradient(circle at 12% 14%, rgba(253, 186, 116, 0.44) 0%, transparent 46%),
+    radial-gradient(circle at 88% 20%, rgba(253, 230, 138, 0.45) 0%, transparent 44%),
+    linear-gradient(135deg, #fff7ed 0%, #fefce8 55%, #fef3c7 100%);
+}
+.dark.theme-hung-kings .app-canvas {
+  background:
+    radial-gradient(circle at 12% 12%, rgba(146, 64, 14, 0.34) 0%, transparent 46%),
+    radial-gradient(circle at 88% 18%, rgba(161, 98, 7, 0.28) 0%, transparent 44%),
+    linear-gradient(135deg, #1c1309 0%, #17130d 55%, #0f172a 100%);
+}
+
+/* 30/4 - 1/5 */
+.theme-reunification .app-canvas {
+  background:
+    radial-gradient(circle at 10% 12%, rgba(125, 211, 252, 0.45) 0%, transparent 45%),
+    radial-gradient(circle at 90% 16%, rgba(252, 165, 165, 0.42) 0%, transparent 44%),
+    radial-gradient(circle at 60% 90%, rgba(254, 240, 138, 0.38) 0%, transparent 45%),
+    linear-gradient(135deg, #eff6ff 0%, #fefce8 52%, #fef2f2 100%);
+}
+.dark.theme-reunification .app-canvas {
+  background:
+    radial-gradient(circle at 10% 10%, rgba(3, 105, 161, 0.3) 0%, transparent 45%),
+    radial-gradient(circle at 90% 18%, rgba(185, 28, 28, 0.28) 0%, transparent 44%),
+    linear-gradient(135deg, #0b1424 0%, #17150e 55%, #240e12 100%);
+}
+
+/* Tết Đoan Ngọ */
+.theme-doan-ngo .app-canvas {
+  background:
+    radial-gradient(circle at 10% 12%, rgba(110, 231, 183, 0.45) 0%, transparent 46%),
+    radial-gradient(circle at 90% 18%, rgba(254, 240, 138, 0.42) 0%, transparent 44%),
+    radial-gradient(circle at 75% 88%, rgba(153, 246, 228, 0.42) 0%, transparent 45%),
+    linear-gradient(135deg, #ecfdf5 0%, #f0fdfa 52%, #fefce8 100%);
+}
+.dark.theme-doan-ngo .app-canvas {
+  background:
+    radial-gradient(circle at 10% 10%, rgba(4, 120, 87, 0.34) 0%, transparent 46%),
+    radial-gradient(circle at 90% 18%, rgba(15, 118, 110, 0.3) 0%, transparent 44%),
+    linear-gradient(135deg, #061b16 0%, #0d1a19 52%, #1a1a0d 100%);
+}
+
+/* Quốc khánh 2/9 */
+.theme-national-day .app-canvas {
+  background:
+    radial-gradient(circle at 12% 10%, rgba(252, 165, 165, 0.46) 0%, transparent 46%),
+    radial-gradient(circle at 88% 20%, rgba(253, 224, 71, 0.46) 0%, transparent 44%),
+    linear-gradient(135deg, #fef2f2 0%, #fffbeb 52%, #fef9c3 100%);
+}
+.dark.theme-national-day .app-canvas {
+  background:
+    radial-gradient(circle at 12% 10%, rgba(185, 28, 28, 0.35) 0%, transparent 46%),
+    radial-gradient(circle at 88% 20%, rgba(161, 98, 7, 0.3) 0%, transparent 44%),
+    linear-gradient(135deg, #240c10 0%, #1c150c 52%, #14120a 100%);
+}
+
+/* Tết Trung Thu */
+.theme-mid-autumn .app-canvas {
+  background:
+    radial-gradient(circle at 12% 12%, rgba(253, 224, 71, 0.44) 0%, transparent 45%),
+    radial-gradient(circle at 88% 18%, rgba(196, 181, 253, 0.48) 0%, transparent 45%),
+    radial-gradient(circle at 75% 90%, rgba(254, 215, 170, 0.4) 0%, transparent 45%),
+    linear-gradient(135deg, #fffbeb 0%, #f5f3ff 52%, #ede9fe 100%);
+}
+.dark.theme-mid-autumn .app-canvas {
+  background:
+    radial-gradient(circle at 12% 10%, rgba(180, 83, 9, 0.3) 0%, transparent 45%),
+    radial-gradient(circle at 88% 18%, rgba(91, 33, 182, 0.36) 0%, transparent 45%),
+    linear-gradient(135deg, #1a140b 0%, #151129 52%, #0f172a 100%);
+}
+
+.glass-panel {
+  background: rgba(255, 255, 255, 0.68);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  box-shadow: 0 8px 30px rgba(15, 23, 42, 0.045);
+}
+
+.dark .glass-panel {
+  background: rgba(15, 23, 42, 0.62);
+  border: 1px solid rgba(148, 163, 184, 0.14);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.28);
+}
+
+.glass-card {
+  background: rgba(255, 255, 255, 0.82);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(255, 255, 255, 0.92);
+  box-shadow: 0 4px 20px rgba(15, 23, 42, 0.04);
+}
+
+.dark .glass-card {
+  background: rgba(15, 23, 42, 0.72);
+  border: 1px solid rgba(148, 163, 184, 0.16);
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.22);
+}
+
+/* Subtle custom scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(100, 116, 139, 0.28);
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(100, 116, 139, 0.45);
+}
+
+/* Seasonal theme ambient animations (GPU transform/opacity only) */
+@keyframes seasonalSnow {
+  0% {
+    transform: translate3d(0, -24px, 0);
+    opacity: 0;
+  }
+  12% {
+    opacity: 0.85;
+  }
+  100% {
+    transform: translate3d(var(--drift, 16px), 108vh, 0);
+    opacity: 0.2;
+  }
+}
+
+@keyframes seasonalPetal {
+  0% {
+    transform: translate3d(0, -24px, 0) rotate(0deg);
+    opacity: 0;
+  }
+  12% {
+    opacity: 0.82;
+  }
+  50% {
+    transform: translate3d(var(--drift, 18px), 52vh, 0) rotate(140deg);
+  }
+  100% {
+    transform: translate3d(calc(var(--drift, 18px) * -0.5), 108vh, 0) rotate(320deg);
+    opacity: 0.15;
+  }
+}
+
+@keyframes seasonalFloatUp {
+  0% {
+    transform: translate3d(0, 20px, 0);
+    opacity: 0;
+  }
+  15% {
+    opacity: 0.65;
+  }
+  100% {
+    transform: translate3d(14px, -110vh, 0);
+    opacity: 0;
+  }
+}
+
+@keyframes seasonalTwinkle {
+  0%, 100% {
+    opacity: 0.45;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes seasonalSway {
+  0%, 100% {
+    transform: rotate(-4deg);
+  }
+  50% {
+    transform: rotate(4deg);
+  }
+}
+
+@keyframes seasonalSpinSlow {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.seasonal-snow {
+  animation: seasonalSnow linear infinite;
+}
+
+.seasonal-petal {
+  animation: seasonalPetal ease-in-out infinite;
+}
+
+.seasonal-float-up {
+  animation: seasonalFloatUp linear infinite;
+}
+
+.seasonal-twinkle {
+  animation: seasonalTwinkle 2.8s ease-in-out infinite;
+}
+
+.seasonal-sway {
+  animation: seasonalSway 5s ease-in-out infinite;
+}
+
+.seasonal-spin-slow {
+  animation: seasonalSpinSlow 90s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .seasonal-snow,
+  .seasonal-petal,
+  .seasonal-float-up,
+  .seasonal-twinkle,
+  .seasonal-sway,
+  .seasonal-spin-slow {
+    animation: none;
+  }
+}

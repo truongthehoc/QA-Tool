@@ -7,7 +7,8 @@ import type {
 import { Pencil, Plus, RefreshCw, Trash2 } from 'lucide-react';
 import { ApiError, apiFetch } from '../api/client';
 import { useAuth } from '../auth/AuthContext';
-import { Modal } from '../components/Modal';
+import { Drawer } from '../components/Drawer';
+import { Pagination } from '../components/Pagination';
 
 interface ReleaseFormState {
   version: string;
@@ -51,21 +52,31 @@ export function ReleasesPage() {
   const [form, setForm] = useState<ReleaseFormState>(emptyForm);
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
+  const [total, setTotal] = useState(0);
+  const [totalPages, setTotalPages] = useState(1);
 
   const loadReleases = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
+      const params = new URLSearchParams({
+        page: String(page),
+        limit: String(pageSize),
+      });
       const res = await apiFetch<PaginatedResponse<AppReleaseAdminDTO>>(
-        '/admin/releases?limit=50'
+        `/admin/releases?${params.toString()}`
       );
       setItems(res.data);
+      setTotal(res.meta.total);
+      setTotalPages(Math.max(1, res.meta.total_pages));
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Không thể tải danh sách bản phát hành.');
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [page, pageSize]);
 
   useEffect(() => {
     void loadReleases();
@@ -276,14 +287,45 @@ export function ReleasesPage() {
             </tbody>
           </table>
         </div>
+        <Pagination
+          page={page}
+          pageSize={pageSize}
+          total={total}
+          totalPages={totalPages}
+          onPageChange={setPage}
+          onPageSizeChange={(size) => {
+            setPageSize(size);
+            setPage(1);
+          }}
+        />
       </div>
 
-      <Modal
+      <Drawer
         open={modalOpen}
         title={editing ? `Sửa release v${editing.version}` : 'Phát hành phiên bản mới'}
+        subtitle="Cấu hình thông tin bản cập nhật cho Desktop Client"
         onClose={() => setModalOpen(false)}
+        footer={
+          <>
+            <button
+              type="button"
+              onClick={() => setModalOpen(false)}
+              className="inline-flex w-[104px] items-center justify-center rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
+            >
+              Hủy
+            </button>
+            <button
+              type="submit"
+              form="release-form"
+              disabled={saving}
+              className="inline-flex w-[160px] items-center justify-center rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-blue-700 disabled:opacity-60"
+            >
+              {saving ? 'Đang lưu...' : editing ? 'Lưu thay đổi' : 'Tạo bản phát hành'}
+            </button>
+          </>
+        }
       >
-        <form onSubmit={handleSave} className="space-y-4">
+        <form id="release-form" onSubmit={handleSave} className="space-y-4">
           {formError && (
             <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
               {formError}
@@ -300,8 +342,8 @@ export function ReleasesPage() {
                 required
                 value={form.version}
                 onChange={(e) => setForm({ ...form, version: e.target.value })}
-                placeholder="0.3.0"
-                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-mono outline-none focus:border-blue-500"
+                placeholder="Nhập phiên bản SemVer"
+                className="w-full rounded-lg border border-slate-300 px-3 py-2 font-mono text-sm tabular-nums outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-500/15"
               />
             </div>
 
@@ -312,8 +354,8 @@ export function ReleasesPage() {
                 required
                 value={form.platform}
                 onChange={(e) => setForm({ ...form, platform: e.target.value })}
-                placeholder="windows-x86_64"
-                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-mono outline-none focus:border-blue-500"
+                placeholder="Nhập nền tảng"
+                className="w-full rounded-lg border border-slate-300 px-3 py-2 font-mono text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-500/15"
               />
             </div>
           </div>
@@ -327,21 +369,21 @@ export function ReleasesPage() {
               required
               value={form.download_url}
               onChange={(e) => setForm({ ...form, download_url: e.target.value })}
-              placeholder="https://github.com/<org>/<assets-repo>/releases/download/client-v0.3.0/IT_Tool_0.3.0_x64-setup.exe"
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-blue-500"
+              placeholder="Nhập đường dẫn tải HTTPS"
+              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-500/15"
             />
           </div>
 
           <div>
             <label className="mb-1 block text-xs font-medium text-slate-700">
-              Signature (minisign cho tauri-plugin-updater)
+              Signature (minisign)
             </label>
             <textarea
               rows={3}
               value={form.signature}
               onChange={(e) => setForm({ ...form, signature: e.target.value })}
-              placeholder="Dán nội dung file .sig sinh ra bởi Tauri signer"
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 font-mono text-xs outline-none focus:border-blue-500"
+              placeholder="Dán nội dung chữ ký minisign"
+              className="w-full rounded-lg border border-slate-300 px-3 py-2 font-mono text-xs outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-500/15"
             />
           </div>
 
@@ -353,8 +395,8 @@ export function ReleasesPage() {
               type="text"
               value={form.sha256}
               onChange={(e) => setForm({ ...form, sha256: e.target.value })}
-              placeholder="Chuỗi hex 64 ký tự"
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 font-mono text-xs outline-none focus:border-blue-500"
+              placeholder="Nhập chuỗi hex 64 ký tự"
+              className="w-full rounded-lg border border-slate-300 px-3 py-2 font-mono text-xs outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-500/15"
             />
           </div>
 
@@ -364,8 +406,8 @@ export function ReleasesPage() {
               rows={4}
               value={form.changelog}
               onChange={(e) => setForm({ ...form, changelog: e.target.value })}
-              placeholder="- Sửa lỗi Spooler trên Windows 11 24H2"
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-blue-500"
+              placeholder="Nhập nội dung thay đổi của phiên bản"
+              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-500/15"
             />
           </div>
 
@@ -377,7 +419,7 @@ export function ReleasesPage() {
                 onChange={(e) => setForm({ ...form, force_update: e.target.checked })}
                 className="h-4 w-4 rounded border-slate-300 text-red-600"
               />
-              Bắt buộc cập nhật (`force_update`)
+              Bắt buộc cập nhật
             </label>
 
             <label className="inline-flex cursor-pointer items-center gap-2 text-sm text-slate-700">
@@ -387,28 +429,11 @@ export function ReleasesPage() {
                 onChange={(e) => setForm({ ...form, is_published: e.target.checked })}
                 className="h-4 w-4 rounded border-slate-300 text-blue-600"
               />
-              Xuất bản ngay (`is_published`)
+              Xuất bản ngay
             </label>
           </div>
-
-          <div className="flex items-center justify-end gap-2 border-t border-slate-200 pt-4">
-            <button
-              type="button"
-              onClick={() => setModalOpen(false)}
-              className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
-            >
-              Hủy
-            </button>
-            <button
-              type="submit"
-              disabled={saving}
-              className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-60"
-            >
-              {saving ? 'Đang lưu...' : editing ? 'Lưu thay đổi' : 'Tạo bản phát hành'}
-            </button>
-          </div>
         </form>
-      </Modal>
+      </Drawer>
     </div>
   );
 }

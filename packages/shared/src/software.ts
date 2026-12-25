@@ -1,4 +1,4 @@
-export type InstallerType = 'exe' | 'msi' | 'zip';
+export type InstallerType = 'exe' | 'msi' | 'zip' | 'clickonce';
 
 export interface SoftwarePublicDTO {
   id: number;

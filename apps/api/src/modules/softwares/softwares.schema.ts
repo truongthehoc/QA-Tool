@@ -41,7 +41,7 @@ export const createSoftwareBodySchema = z.object({
   category: z.string().trim().min(1).max(64),
   description: z.string().trim().max(500).nullable().optional(),
   version: z.string().trim().min(1).max(64),
-  installer_type: z.enum(['exe', 'msi', 'zip']).default('exe'),
+  installer_type: z.enum(['exe', 'msi', 'zip', 'clickonce']).default('exe'),
   download_url: httpsUrlSchema,
   is_private_repo: z.boolean().default(false),
   silent_args: z.string().max(500).default(''),

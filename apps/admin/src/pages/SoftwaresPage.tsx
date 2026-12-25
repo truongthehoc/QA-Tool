@@ -5,10 +5,11 @@ import type {
   PaginatedResponse,
   SoftwareAdminDTO,
 } from '@it-tool/shared';
-import { Lock, Pencil, Plus, RefreshCw, Search, Trash2 } from 'lucide-react';
+import { HelpCircle, Lock, Pencil, Plus, RefreshCw, Search, Trash2 } from 'lucide-react';
 import { ApiError, apiFetch } from '../api/client';
 import { useAuth } from '../auth/AuthContext';
-import { Modal } from '../components/Modal';
+import { Drawer } from '../components/Drawer';
+import { Pagination } from '../components/Pagination';
 
 interface SoftwareFormState {
   slug: string;
@@ -46,6 +47,73 @@ const emptyForm: SoftwareFormState = {
 
 const CATEGORIES = ['browser', 'office', 'utility', 'driver', 'security', 'other'];
 
+interface SilentArgsPreset {
+  type: InstallerType | 'all';
+  engine: string;
+  args: string;
+  examples: string;
+  note: string;
+}
+
+const SILENT_ARGS_PRESETS: SilentArgsPreset[] = [
+  {
+    type: 'msi',
+    engine: 'Windows Installer (MSI)',
+    args: '/qn /norestart',
+    examples: 'Google Chrome Enterprise, 7-Zip MSI, Zoom MSI...',
+    note: 'Cài im lặng hoàn toàn, không tự reboot (khuyến nghị).',
+  },
+  {
+    type: 'msi',
+    engine: 'Windows Installer (Hiện tiến độ)',
+    args: '/qb /norestart',
+    examples: 'Các gói .msi muốn cho IT nhìn thanh tiến độ',
+    note: 'Chỉ hiện thanh progress cơ bản, không hỏi nút Next.',
+  },
+  {
+    type: 'exe',
+    engine: 'NSIS',
+    args: '/S',
+    examples: '7-Zip, VLC, Notepad++, Zalo...',
+    note: 'Chữ S bắt buộc viết hoa.',
+  },
+  {
+    type: 'exe',
+    engine: 'Inno Setup (Im lặng hoàn toàn)',
+    args: '/VERYSILENT /NORESTART',
+    examples: 'VS Code, Git, UniKey, DBeaver...',
+    note: 'Không hiện cửa sổ và không tự khởi động lại.',
+  },
+  {
+    type: 'exe',
+    engine: 'Inno Setup (Hiện tiến độ)',
+    args: '/SILENT /NORESTART',
+    examples: 'Các bộ cài Inno Setup cần theo dõi tiến trình',
+    note: 'Hiện thanh tiến độ nhỏ nhưng vẫn tự chạy hết.',
+  },
+  {
+    type: 'exe',
+    engine: 'InstallShield',
+    args: '/s /v"/qn /norestart"',
+    examples: 'Driver máy in, phần mềm doanh nghiệp',
+    note: 'Cờ chữ s viết thường, chuyển cờ MSI bên trong dấu ngoặc kép.',
+  },
+  {
+    type: 'exe',
+    engine: 'WiX / Microsoft Runtime',
+    args: '/quiet /norestart',
+    examples: '.NET Runtime, Visual C++ Redistributable...',
+    note: 'Thường dùng cho các bộ cài chính hãng Microsoft.',
+  },
+  {
+    type: 'clickonce',
+    engine: 'Microsoft ClickOnce (.application)',
+    args: '',
+    examples: 'Ứng dụng nội bộ .NET / HIS (.application)',
+    note: 'Chạy qua rundll32 dfshim.dll — không cần Silent Args (để trống).',
+  },
+];
+
 export function SoftwaresPage() {
   const { user } = useAuth();
   const isAdmin = user?.role === 'admin';
@@ -57,18 +125,26 @@ export function SoftwaresPage() {
   const [search, setSearch] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | 'true' | 'false'>('all');
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
+  const [total, setTotal] = useState(0);
+  const [totalPages, setTotalPages] = useState(1);
 
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<SoftwareAdminDTO | null>(null);
   const [form, setForm] = useState<SoftwareFormState>(emptyForm);
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
+  const [showSilentGuide, setShowSilentGuide] = useState(false);
 
   const loadSoftwares = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
-      const params = new URLSearchParams({ limit: '100' });
+      const params = new URLSearchParams({
+        page: String(page),
+        limit: String(pageSize),
+      });
       if (search.trim()) params.set('q', search.trim());
       if (categoryFilter) params.set('category', categoryFilter);
       if (statusFilter !== 'all') params.set('is_enabled', statusFilter);
@@ -77,12 +153,14 @@ export function SoftwaresPage() {
         `/admin/softwares?${params.toString()}`
       );
       setItems(res.data);
+      setTotal(res.meta.total);
+      setTotalPages(Math.max(1, res.meta.total_pages));
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Không thể tải danh sách phần mềm.');
     } finally {
       setLoading(false);
     }
-  }, [search, categoryFilter, statusFilter]);
+  }, [page, pageSize, search, categoryFilter, statusFilter]);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -223,7 +301,10 @@ export function SoftwaresPage() {
           <input
             type="text"
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            onChange={(e) => {
+              setPage(1);
+              setSearch(e.target.value);
+            }}
             placeholder="Tìm theo tên, slug, mô tả..."
             className="w-full rounded-lg border border-slate-300 py-2 pl-9 pr-3 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
           />
@@ -231,7 +312,10 @@ export function SoftwaresPage() {
 
         <select
           value={categoryFilter}
-          onChange={(e) => setCategoryFilter(e.target.value)}
+          onChange={(e) => {
+            setPage(1);
+            setCategoryFilter(e.target.value);
+          }}
           className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-blue-500"
         >
           <option value="">Tất cả danh mục</option>
@@ -244,7 +328,10 @@ export function SoftwaresPage() {
 
         <select
           value={statusFilter}
-          onChange={(e) => setStatusFilter(e.target.value as 'all' | 'true' | 'false')}
+          onChange={(e) => {
+            setPage(1);
+            setStatusFilter(e.target.value as 'all' | 'true' | 'false');
+          }}
           className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-blue-500"
         >
           <option value="all">Mọi trạng thái</option>
@@ -362,15 +449,50 @@ export function SoftwaresPage() {
             </tbody>
           </table>
         </div>
+        <Pagination
+          page={page}
+          pageSize={pageSize}
+          total={total}
+          totalPages={totalPages}
+          onPageChange={setPage}
+          onPageSizeChange={(size) => {
+            setPageSize(size);
+            setPage(1);
+          }}
+        />
       </div>
 
-      {/* Create/Edit Modal */}
-      <Modal
+      {/* Create/Edit Slide-over Drawer */}
+      <Drawer
         open={modalOpen}
         title={editing ? `Sửa phần mềm: ${editing.name}` : 'Thêm phần mềm mới'}
+        subtitle={
+          editing
+            ? 'Cập nhật cấu hình cài đặt ngầm và thông tin bộ cài'
+            : 'Điền thông tin bộ cài và cờ cài đặt ngầm'
+        }
         onClose={() => setModalOpen(false)}
+        footer={
+          <>
+            <button
+              type="button"
+              onClick={() => setModalOpen(false)}
+              className="inline-flex w-[104px] items-center justify-center rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
+            >
+              Hủy
+            </button>
+            <button
+              type="submit"
+              form="software-form"
+              disabled={saving}
+              className="inline-flex w-[144px] items-center justify-center rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-blue-700 disabled:opacity-60"
+            >
+              {saving ? 'Đang lưu...' : editing ? 'Lưu thay đổi' : 'Tạo phần mềm'}
+            </button>
+          </>
+        }
       >
-        <form onSubmit={handleSave} className="space-y-4">
+        <form id="software-form" onSubmit={handleSave} className="space-y-4">
           {formError && (
             <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
               {formError}
@@ -385,8 +507,8 @@ export function SoftwaresPage() {
                 required
                 value={form.name}
                 onChange={(e) => setForm({ ...form, name: e.target.value })}
-                placeholder="Google Chrome Enterprise"
-                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-blue-500"
+                placeholder="Nhập tên phần mềm"
+                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-500/15"
               />
             </div>
 
@@ -397,8 +519,8 @@ export function SoftwaresPage() {
                 required
                 value={form.slug}
                 onChange={(e) => setForm({ ...form, slug: e.target.value })}
-                placeholder="google-chrome"
-                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-mono outline-none focus:border-blue-500"
+                placeholder="Nhập slug định danh"
+                className="w-full rounded-lg border border-slate-300 px-3 py-2 font-mono text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-500/15"
               />
             </div>
 
@@ -407,7 +529,7 @@ export function SoftwaresPage() {
               <select
                 value={form.category}
                 onChange={(e) => setForm({ ...form, category: e.target.value })}
-                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-blue-500"
+                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-500/15"
               >
                 {CATEGORIES.map((cat) => (
                   <option key={cat} value={cat}>
@@ -425,8 +547,8 @@ export function SoftwaresPage() {
                   required
                   value={form.version}
                   onChange={(e) => setForm({ ...form, version: e.target.value })}
-                  placeholder="131.0.0"
-                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-blue-500"
+                  placeholder="Nhập phiên bản"
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm tabular-nums outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-500/15"
                 />
               </div>
 
@@ -437,10 +559,11 @@ export function SoftwaresPage() {
                   onChange={(e) =>
                     setForm({ ...form, installer_type: e.target.value as InstallerType })
                   }
-                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-blue-500"
+                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-500/15"
                 >
                   <option value="exe">EXE</option>
                   <option value="msi">MSI</option>
+                  <option value="clickonce">ClickOnce (.application)</option>
                   <option value="zip">ZIP</option>
                 </select>
               </div>
@@ -456,23 +579,72 @@ export function SoftwaresPage() {
               required
               value={form.download_url}
               onChange={(e) => setForm({ ...form, download_url: e.target.value })}
-              placeholder="https://github.com/<org>/<assets-repo>/releases/download/v1.0/setup.exe"
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-blue-500"
+              placeholder="Nhập đường dẫn tải HTTPS"
+              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-500/15"
             />
           </div>
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <div className="sm:col-span-2">
-              <label className="mb-1 block text-xs font-medium text-slate-700">
-                Silent Args (cờ cài đặt ngầm)
-              </label>
+              <div className="mb-1 flex items-center justify-between gap-2">
+                <label className="block text-xs font-medium text-slate-700">
+                  Silent Args (cờ cài đặt ngầm)
+                </label>
+                <button
+                  type="button"
+                  onClick={() => setShowSilentGuide((v) => !v)}
+                  className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-xs font-medium text-blue-600 hover:text-blue-700 hover:underline"
+                >
+                  <HelpCircle className="h-3.5 w-3.5" />
+                  {showSilentGuide ? 'Ẩn gợi ý' : 'Gợi ý chọn nhanh'}
+                </button>
+              </div>
               <input
                 type="text"
                 value={form.silent_args}
                 onChange={(e) => setForm({ ...form, silent_args: e.target.value })}
-                placeholder="/qn /norestart hoặc /VERYSILENT /NORESTART"
-                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-mono outline-none focus:border-blue-500"
+                placeholder="Nhập cờ cài đặt ngầm"
+                className="w-full rounded-lg border border-slate-300 px-3 py-2 font-mono text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-500/15"
               />
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                {form.installer_type === 'clickonce' ? (
+                  <span className="text-[11px] text-slate-500">
+                    ClickOnce (.application) tự mở qua Windows Deployment Host, không cần cờ cài đặt ngầm.
+                  </span>
+                ) : (
+                  <>
+                    {SILENT_ARGS_PRESETS.filter(
+                      (p) => (p.type === form.installer_type || p.type === 'all') && p.args
+                    ).map((preset) => {
+                      const active = form.silent_args.trim() === preset.args;
+                      return (
+                        <button
+                          key={`${preset.engine}-${preset.args}`}
+                          type="button"
+                          onClick={() => setForm({ ...form, silent_args: preset.args })}
+                          title={`${preset.engine}: ${preset.note}`}
+                          className={`rounded-md border px-2 py-0.5 font-mono text-[11px] transition ${
+                            active
+                              ? 'border-blue-600 bg-blue-50 font-semibold text-blue-700'
+                              : 'border-slate-200 bg-slate-50 text-slate-600 hover:border-blue-300 hover:bg-blue-50/60 hover:text-blue-700'
+                          }`}
+                        >
+                          {preset.args}
+                        </button>
+                      );
+                    })}
+                    {form.silent_args && (
+                      <button
+                        type="button"
+                        onClick={() => setForm({ ...form, silent_args: '' })}
+                        className="rounded-md border border-slate-200 px-2 py-0.5 text-[11px] text-slate-500 hover:bg-slate-100"
+                      >
+                        Xóa
+                      </button>
+                    )}
+                  </>
+                )}
+              </div>
             </div>
 
             <div>
@@ -485,22 +657,82 @@ export function SoftwaresPage() {
                 max={7200}
                 value={form.timeout_seconds}
                 onChange={(e) => setForm({ ...form, timeout_seconds: e.target.value })}
-                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-blue-500"
+                placeholder="Nhập thời gian chờ"
+                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm tabular-nums outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-500/15"
               />
             </div>
           </div>
 
+          {showSilentGuide && (
+            <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
+              <div className="mb-2 flex items-center justify-between gap-2">
+                <span className="text-xs font-semibold text-slate-800">
+                  Gợi ý cờ cài đặt ngầm
+                </span>
+                <span className="text-[11px] text-slate-500">
+                  Nhấn chọn để áp dụng
+                </span>
+              </div>
+              <div className="max-h-60 space-y-1.5 overflow-y-auto pr-0.5">
+                {SILENT_ARGS_PRESETS.map((preset) => (
+                  <div
+                    key={`guide-${preset.engine}`}
+                    className="flex items-start justify-between gap-3 rounded-lg border border-slate-200/80 bg-white px-3 py-2"
+                  >
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="text-xs font-semibold text-slate-800">
+                          {preset.engine}
+                        </span>
+                        <span className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[10px] font-medium uppercase text-slate-500">
+                          {preset.type}
+                        </span>
+                      </div>
+                      {preset.args && (
+                        <code className="mt-1 inline-block rounded bg-blue-50 px-1.5 py-0.5 font-mono text-[11px] text-blue-700">
+                          {preset.args}
+                        </code>
+                      )}
+                      <p className="mt-1 text-[11px] leading-snug text-slate-500">
+                        {preset.note}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setForm({
+                          ...form,
+                          installer_type:
+                            preset.type === 'all' ? form.installer_type : preset.type,
+                          silent_args: preset.args,
+                        });
+                      }}
+                      className="shrink-0 rounded-md border border-blue-200 bg-blue-50 px-2.5 py-1 text-[11px] font-medium text-blue-700 transition hover:bg-blue-100"
+                    >
+                      Chọn
+                    </button>
+                  </div>
+                ))}
+              </div>
+              <p className="mt-2 text-[11px] leading-snug text-slate-500">
+                Kiểm tra cờ của file cài đặt bất kỳ bằng PowerShell với tham số{' '}
+                <code className="rounded bg-white px-1 font-mono text-slate-700">/?</code> hoặc{' '}
+                <code className="rounded bg-white px-1 font-mono text-slate-700">--help</code>.
+              </p>
+            </div>
+          )}
+
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <div className="sm:col-span-2">
               <label className="mb-1 block text-xs font-medium text-slate-700">
-                SHA-256 (tùy chọn, 64 ký tự hex)
+                SHA-256 (tùy chọn)
               </label>
               <input
                 type="text"
                 value={form.sha256}
                 onChange={(e) => setForm({ ...form, sha256: e.target.value })}
-                placeholder="e3b0c442..."
-                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-mono outline-none focus:border-blue-500"
+                placeholder="Nhập chuỗi hex 64 ký tự"
+                className="w-full rounded-lg border border-slate-300 px-3 py-2 font-mono text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-500/15"
               />
             </div>
 
@@ -514,8 +746,8 @@ export function SoftwaresPage() {
                 min={0}
                 value={form.file_size_mb}
                 onChange={(e) => setForm({ ...form, file_size_mb: e.target.value })}
-                placeholder="120.5"
-                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-blue-500"
+                placeholder="Nhập dung lượng"
+                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm tabular-nums outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-500/15"
               />
             </div>
           </div>
@@ -526,7 +758,8 @@ export function SoftwaresPage() {
               rows={2}
               value={form.description}
               onChange={(e) => setForm({ ...form, description: e.target.value })}
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-blue-500"
+              placeholder="Nhập mô tả ngắn cho phần mềm"
+              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-500/15"
             />
           </div>
 
@@ -551,25 +784,8 @@ export function SoftwaresPage() {
               Bật hiển thị cho Client
             </label>
           </div>
-
-          <div className="flex items-center justify-end gap-2 border-t border-slate-200 pt-4">
-            <button
-              type="button"
-              onClick={() => setModalOpen(false)}
-              className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
-            >
-              Hủy
-            </button>
-            <button
-              type="submit"
-              disabled={saving}
-              className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-60"
-            >
-              {saving ? 'Đang lưu...' : editing ? 'Lưu thay đổi' : 'Tạo phần mềm'}
-            </button>
-          </div>
         </form>
-      </Modal>
+      </Drawer>
     </div>
   );
 }

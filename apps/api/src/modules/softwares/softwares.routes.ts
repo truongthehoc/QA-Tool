@@ -142,7 +142,7 @@ adminSoftwaresRouter.post(
       category: string;
       description?: string | null;
       version: string;
-      installer_type: 'exe' | 'msi' | 'zip';
+      installer_type: 'exe' | 'msi' | 'zip' | 'clickonce';
       download_url: string;
       is_private_repo: boolean;
       silent_args: string;
@@ -192,7 +192,7 @@ adminSoftwaresRouter.patch(
       category: string;
       description: string | null;
       version: string;
-      installer_type: 'exe' | 'msi' | 'zip';
+      installer_type: 'exe' | 'msi' | 'zip' | 'clickonce';
       download_url: string;
       is_private_repo: boolean;
       silent_args: string;
