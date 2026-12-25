@@ -1,9 +1,18 @@
-import type { AppRelease, InstallLog, Software, User } from '@prisma/client';
+import type {
+  AppRelease,
+  InstallLog,
+  Software,
+  SoftwareBundle,
+  SoftwareBundleItem,
+  User,
+} from '@prisma/client';
 import type {
   AppReleaseAdminDTO,
   AppReleasePublicDTO,
   InstallLogDTO,
   SoftwareAdminDTO,
+  SoftwareBundleAdminDTO,
+  SoftwareBundlePublicDTO,
   SoftwarePublicDTO,
   UserDTO,
 } from '@it-tool/shared';
@@ -37,6 +46,10 @@ export function toSoftwarePublicDTO(software: Software): SoftwarePublicDTO {
     file_size_mb: software.fileSizeMb !== null ? Number(software.fileSizeMb) : null,
     timeout_seconds: software.timeoutSeconds,
     icon_url: software.iconUrl,
+    is_auto_install: software.isAutoInstall,
+    detect_service_name: software.detectServiceName,
+    detect_registry_key: software.detectRegistryKey,
+    detect_exe_path: software.detectExePath,
     sort_order: software.sortOrder,
   };
 }
@@ -91,5 +104,39 @@ export function toInstallLogDTO(log: InstallLog): InstallLogDTO {
     duration_ms: log.durationMs,
     error_message: log.errorMessage,
     created_at: log.createdAt.toISOString(),
+  };
+}
+
+type BundleWithItems = SoftwareBundle & {
+  items: Array<SoftwareBundleItem & { software: Software }>;
+};
+
+export function toSoftwareBundlePublicDTO(bundle: BundleWithItems): SoftwareBundlePublicDTO {
+  return {
+    id: Number(bundle.id),
+    slug: bundle.slug,
+    name: bundle.name,
+    description: bundle.description,
+    icon_url: bundle.iconUrl,
+    sort_order: bundle.sortOrder,
+    softwares: bundle.items
+      .filter((item) => item.software.isEnabled)
+      .map((item) => toSoftwarePublicDTO(item.software)),
+  };
+}
+
+export function toSoftwareBundleAdminDTO(bundle: BundleWithItems): SoftwareBundleAdminDTO {
+  return {
+    id: Number(bundle.id),
+    slug: bundle.slug,
+    name: bundle.name,
+    description: bundle.description,
+    icon_url: bundle.iconUrl,
+    sort_order: bundle.sortOrder,
+    is_enabled: bundle.isEnabled,
+    created_by: bundle.createdById !== null ? Number(bundle.createdById) : null,
+    created_at: bundle.createdAt.toISOString(),
+    updated_at: bundle.updatedAt.toISOString(),
+    softwares: bundle.items.map((item) => toSoftwareAdminDTO(item.software)),
   };
 }

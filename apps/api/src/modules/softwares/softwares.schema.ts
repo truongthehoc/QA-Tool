@@ -20,12 +20,14 @@ export const idParamSchema = z.object({
 export const publicSoftwaresQuerySchema = z.object({
   category: z.string().trim().max(64).optional(),
   q: z.string().trim().max(100).optional(),
+  auto_install: z.enum(['true', 'false', '1', '0']).optional(),
 });
 
 export const adminSoftwaresQuerySchema = z.object({
   category: z.string().trim().max(64).optional(),
   q: z.string().trim().max(100).optional(),
   is_enabled: z.enum(['true', 'false', '1', '0']).optional(),
+  is_auto_install: z.enum(['true', 'false', '1', '0']).optional(),
   page: z.coerce.number().int().positive().default(1),
   limit: z.coerce.number().int().min(1).max(100).default(20),
 });
@@ -49,6 +51,10 @@ export const createSoftwareBodySchema = z.object({
   file_size_mb: z.coerce.number().positive().max(50000).nullable().optional(),
   timeout_seconds: z.coerce.number().int().min(30).max(7200).default(600),
   icon_url: httpsUrlSchema.nullable().optional(),
+  is_auto_install: z.boolean().default(false),
+  detect_service_name: z.string().trim().max(128).nullable().optional(),
+  detect_registry_key: z.string().trim().max(255).nullable().optional(),
+  detect_exe_path: z.string().trim().max(500).nullable().optional(),
   sort_order: z.coerce.number().int().min(-1000).max(10000).default(0),
   is_enabled: z.boolean().default(true),
 });

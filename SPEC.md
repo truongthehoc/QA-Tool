@@ -1,6 +1,6 @@
-# IT Support & Printer Fix Tool — Technical Specification (`SPEC.md`)
+# IT Support, Printer & Audio Fix Tool — Technical Specification (`SPEC.md`)
 
-> Tài liệu thiết kế kiến trúc hệ thống (phiên bản nháp v1.0 — chưa triển khai code).
+> Tài liệu thiết kế kiến trúc hệ thống (phiên bản nháp v1.1 — bổ sung **Fix âm thanh** và **Gói cài đặt phần mềm**).
 > Mục tiêu: công cụ hỗ trợ IT nội bộ siêu nhẹ cho Windows end-user, tách biệt hoàn toàn mã nguồn khỏi kho bộ cài phần mềm.
 
 ---
@@ -191,6 +191,10 @@ CREATE TABLE `softwares` (
   `file_size_mb`    DECIMAL(10, 2)  NULL,
   `timeout_seconds` INT UNSIGNED    NOT NULL DEFAULT 600,
   `icon_url`        VARCHAR(1024)   NULL,
+  `is_auto_install`     TINYINT(1)    NOT NULL DEFAULT 0, -- 1 = tự kiểm tra, cài/update ngầm khi mở Client (vd: Agent quản lý tài sản)
+  `detect_service_name` VARCHAR(128)  NULL,               -- Tên Windows Service để nhận diện đã cài
+  `detect_registry_key` VARCHAR(255)  NULL,               -- Tên DisplayName / Uninstall key để đọc trạng thái & DisplayVersion
+  `detect_exe_path`     VARCHAR(500)  NULL,               -- Đường dẫn file .exe để check tồn tại & FileVersion
   `sort_order`      INT             NOT NULL DEFAULT 0,
   `is_enabled`      TINYINT(1)      NOT NULL DEFAULT 1,
   `created_by`      BIGINT UNSIGNED NULL,
@@ -199,6 +203,7 @@ CREATE TABLE `softwares` (
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_softwares_slug` (`slug`),
   KEY `idx_softwares_enabled_cat` (`is_enabled`, `category`, `sort_order`),
+  KEY `idx_softwares_auto_install` (`is_enabled`, `is_auto_install`),
   CONSTRAINT `fk_softwares_created_by`
     FOREIGN KEY (`created_by`) REFERENCES `users` (`id`)
     ON DELETE SET NULL
@@ -230,10 +235,10 @@ CREATE TABLE `app_releases` (
 -- 4. Nhật ký cài đặt / sửa lỗi từ các máy trạm
 CREATE TABLE `install_logs` (
   `id`              BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
-  `software_id`     BIGINT UNSIGNED NULL,             -- NULL nếu là hành động printer_fix
+  `software_id`     BIGINT UNSIGNED NULL,             -- NULL nếu là printer_fix / audio_fix
   `software_name`   VARCHAR(150)    NULL,             -- Snapshot tên phần mềm tại thời điểm cài
-  `action_type`     ENUM('install', 'printer_fix', 'update') NOT NULL DEFAULT 'install',
-  `action_name`     VARCHAR(100)    NULL,             -- vd: 'reset_spooler', 'fix_0x0000011b'
+  `action_type`     ENUM('install', 'printer_fix', 'audio_fix', 'update') NOT NULL DEFAULT 'install',
+  `action_name`     VARCHAR(100)    NULL,             -- vd: 'reset_spooler', 'fix_0x0000011b', 'restart_audio_services'
   `client_version`  VARCHAR(32)     NOT NULL,
   `hostname`        VARCHAR(128)    NOT NULL,
   `os_version`      VARCHAR(128)    NULL,
@@ -252,6 +257,41 @@ CREATE TABLE `install_logs` (
     FOREIGN KEY (`software_id`) REFERENCES `softwares` (`id`)
     ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 5. Gói cài đặt phần mềm (gom nhiều phần mềm thành 1 gói)
+CREATE TABLE `software_bundles` (
+  `id`          BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `slug`        VARCHAR(100)    NOT NULL,
+  `name`        VARCHAR(150)    NOT NULL,
+  `description` VARCHAR(500)    NULL,
+  `icon_url`    VARCHAR(1024)   NULL,
+  `sort_order`  INT             NOT NULL DEFAULT 0,
+  `is_enabled`  TINYINT(1)      NOT NULL DEFAULT 1,
+  `created_by`  BIGINT UNSIGNED NULL,
+  `created_at`  DATETIME(3)     NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  `updated_at`  DATETIME(3)     NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_software_bundles_slug` (`slug`),
+  KEY `idx_software_bundles_enabled_sort` (`is_enabled`, `sort_order`),
+  CONSTRAINT `fk_software_bundles_created_by`
+    FOREIGN KEY (`created_by`) REFERENCES `users` (`id`)
+    ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 6. Bảng nối gói cài đặt <-> phần mềm
+CREATE TABLE `software_bundle_items` (
+  `bundle_id`   BIGINT UNSIGNED NOT NULL,
+  `software_id` BIGINT UNSIGNED NOT NULL,
+  `sort_order`  INT             NOT NULL DEFAULT 0,
+  PRIMARY KEY (`bundle_id`, `software_id`),
+  KEY `idx_bundle_items_software_id` (`software_id`),
+  CONSTRAINT `fk_bundle_items_bundle`
+    FOREIGN KEY (`bundle_id`) REFERENCES `software_bundles` (`id`)
+    ON DELETE CASCADE,
+  CONSTRAINT `fk_bundle_items_software`
+    FOREIGN KEY (`software_id`) REFERENCES `softwares` (`id`)
+    ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 ```
 
 ---
@@ -265,11 +305,12 @@ Base URL: `/api/v1`
 | Method | Endpoint | Mô tả |
 | :--- | :--- | :--- |
 | `GET` | `/health` | Kiểm tra trạng thái API và kết nối MySQL. |
-| `GET` | `/softwares` | Lấy danh sách phần mềm đang bật (`is_enabled = 1`). Hỗ trợ query `?category=&q=`. |
+| `GET` | `/softwares` | Lấy danh sách phần mềm đang bật (`is_enabled = 1`). Hỗ trợ query `?category=&q=&auto_install=true`. |
 | `GET` | `/softwares/:id/download` | Tùy chọn cho repo Private: API trả HTTP `302` redirect sang pre-signed URL ngắn hạn từ GitHub Releases. |
+| `GET` | `/bundles` | Lấy danh sách gói cài đặt đang bật kèm các phần mềm đang bật trong gói (khi chọn gói sẽ mặc định cài tất cả phần mềm trong gói). |
 | `GET` | `/releases/latest` | Kiểm tra bản mới nhất theo `?current=0.1.0&platform=windows-x86_64`. Trả thông tin cập nhật + `force_update`. |
 | `GET` | `/updater/:target/:arch/:current_version` | Endpoint định dạng chuẩn cho `tauri-plugin-updater` (`204 No Content` nếu đã mới nhất, `200 JSON` nếu có bản mới). |
-| `POST` | `/logs` | Client gửi log kết quả cài đặt / printer fix (có rate-limit & validate kích thước payload). |
+| `POST` | `/logs` | Client gửi log kết quả cài đặt / printer fix / audio fix (có rate-limit & validate kích thước payload). |
 
 ### 4.2. Auth Endpoints
 
@@ -287,6 +328,11 @@ Base URL: `/api/v1`
 | `POST` | `/admin/softwares` | Tạo mới phần mềm. |
 | `PATCH` | `/admin/softwares/:id` | Cập nhật thông tin phần mềm (`download_url`, `silent_args`, `sha256`, `is_enabled`, ...). |
 | `DELETE` | `/admin/softwares/:id` | Xóa phần mềm (khuyến nghị ưu tiên toggle `is_enabled = 0`). |
+| `GET` | `/admin/bundles` | Danh sách gói cài đặt (kèm phần mềm bên trong), phân trang & lọc. |
+| `GET` | `/admin/bundles/:id` | Chi tiết 1 gói cài đặt. |
+| `POST` | `/admin/bundles` | Tạo gói cài đặt mới + gắn danh sách `software_ids`. |
+| `PATCH` | `/admin/bundles/:id` | Cập nhật gói cài đặt / thay đổi danh sách phần mềm trong gói. |
+| `DELETE` | `/admin/bundles/:id` | Xóa gói cài đặt (không xóa phần mềm bên trong). |
 | `GET` | `/admin/releases` | Danh sách các bản phát hành Client Tool. |
 | `POST` | `/admin/releases` | Tạo bản phát hành mới (`version`, `changelog`, `download_url`, `signature`, `force_update`). |
 | `PATCH` | `/admin/releases/:id` | Sửa release (vd bật/tắt `is_published`, `force_update`). |
@@ -457,12 +503,58 @@ Mỗi nút thực thi 1 hàm Rust riêng, trả về `{ ok, steps: [{ label, sta
    - Mở `Devices & Printers` (`control printers`).
    - Restart nhóm dịch vụ mạng LAN liên quan (`LanmanWorkstation`, `LanmanServer`, `FDResPub`, `fdPHost`).
 
-### 6.4. Auto-Update (`tauri-plugin-updater`)
+### 6.4. Bộ công cụ Fix âm thanh 1-Click (Audio Fix)
+Mỗi nút thực thi 1 hàm Rust riêng, trả về `{ ok, steps: [{ label, status, detail }], message }` và gửi log `action_type: 'audio_fix'` (best-effort):
+
+1. **Khởi động lại dịch vụ âm thanh (`Audiosrv`, `AudioEndpointBuilder`):**
+   - Đảm bảo `StartType = Automatic` cho cả hai dịch vụ.
+   - Restart `AudioEndpointBuilder` trước, sau đó `Audiosrv` để khôi phục loa/tai nghe bị mất tiếng hoặc treo dịch vụ.
+2. **Quét lại thiết bị âm thanh (`pnputil /scan-devices`):**
+   - Phát hiện lại card âm thanh / tai nghe USB / Bluetooth sau khi sleep hoặc lỗi driver.
+3. **Chạy Windows Audio Troubleshooter:**
+   - Mở `msdt.exe /id AudioPlaybackDiagnostic`.
+4. **Tiện ích nhanh:**
+   - Mở **Sound Settings** (`ms-settings:sound`), **Sound Control Panel** (`mmsys.cpl`), **Volume Mixer** (`ms-settings:apps-volume`), và **Device Manager** (`devmgmt.msc`).
+
+### 6.5. Auto-Update (`tauri-plugin-updater`)
 1. Khi mở app, Client gọi `GET /api/v1/releases/latest?current=<ver>&platform=windows-x86_64`.
 2. Nếu `has_update = true`:
    - `force_update = false`: hiện banner/modal cho phép người dùng chọn "Cập nhật ngay" hoặc "Để sau".
    - `force_update = true`: khóa màn hình thao tác chính, chỉ hiển thị nút "Cập nhật ngay" và changelog.
 3. Khi người dùng bấm cập nhật, `tauri-plugin-updater` gọi endpoint updater, tải file cài đặt `.exe` từ GitHub Releases, **xác minh chữ ký `minisign`** bằng public key nhúng sẵn trong app, cài đè và khởi động lại app.
+
+### 6.6. Chế độ Offline & Đóng gói bản Offline (`build:offline`)
+Hỗ trợ 2 chế độ phát hành từ cùng một mã nguồn:
+- **Bản Online (mặc định):** Chỉ chứa `IT_Tool.exe` siêu nhẹ, tải bộ cài từ GitHub Releases khi cần.
+- **Bản Offline (đầy đủ để chép USB / cài máy không có Internet):** Đóng gói bằng lệnh `pnpm build:offline`, tạo thư mục `dist-offline/` (và tùy chọn `.zip`):
+  ```text
+  dist-offline/
+  ├── IT_Tool.exe
+  ├── README.txt
+  └── offline_packages/
+      ├── manifest.json            # Sinh từ GET /api/v1/offline-manifest
+      ├── google-chrome.msi        # Đặt tên theo <slug>.<installer_type>
+      └── winrar.exe
+  ```
+- **Quy tắc chạy trên Client khi Offline:**
+  - Timeout ngắn (`3–5s`) khi gọi API VPS; nếu mất mạng thì chuyển sang badge `Offline Mode`, **không** chặn màn hình kể cả `force_update`.
+  - Đọc `offline_packages/manifest.json` (ưu tiên thư mục cạnh `IT_Tool.exe`, sau đó fallback cache `%APPDATA%\ITSupportTool\cache\`).
+  - Với mỗi phần mềm trong hàng đợi: kiểm tra `offline_packages/<local_filename>` trước → verify `sha256` (nếu có) → chạy `silent_args` → **không xóa** file gốc trong `offline_packages\`.
+  - Log chưa gửi được ghi vào `%APPDATA%\ITSupportTool\pending_logs.jsonl` và đồng bộ bù khi có mạng lại.
+
+### 6.7. Tự động cài đặt & cập nhật ngầm Agent (vd: Agent quản lý tài sản)
+Chạy ngầm ở background ngay khi mở `IT_Tool.exe` (không chặn giao diện chính):
+
+1. Lấy danh sách phần mềm có `is_auto_install = true` từ `GET /api/v1/softwares?auto_install=true` (nếu offline → đọc từ `offline_packages/manifest.json` hoặc cache).
+2. Với từng Agent, quét phát hiện cục bộ trên Windows:
+   - Kiểm tra `detect_registry_key` (`HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall` và `WOW6432Node`) để lấy `DisplayVersion`.
+   - Kiểm tra `detect_service_name` (Windows Service có tồn tại / đang chạy không).
+   - Kiểm tra `detect_exe_path` (file tồn tại + đọc FileVersion nếu chưa có version từ registry).
+3. Ra quyết định:
+   - **Chưa cài đặt:** ưu tiên file trong `offline_packages\<local_filename>` hoặc tải từ `download_url` → verify `sha256` → cài ngầm bằng `silent_args` → gửi log `action_type: 'install'`.
+   - **Đã cài nhưng version < server (`software.version`):** tải & **cập nhật ngầm** đè lên → gửi log `action_type: 'update'`.
+   - **Đã cài và >= server:** bỏ qua (không tải, không làm phiền user).
+4. Hiển thị trạng thái gọn trên góc UI (đang kiểm tra / đã cài mới / đã cập nhật / đã là bản mới nhất / lỗi).
 
 ---
 

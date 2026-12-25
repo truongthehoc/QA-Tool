@@ -22,6 +22,7 @@ enum InstallerType {
 enum ActionType {
   install
   printer_fix
+  audio_fix
   update
 }
 
@@ -43,8 +44,9 @@ model User {
   createdAt    DateTime  @default(now()) @map("created_at") @db.DateTime(3)
   updatedAt    DateTime  @updatedAt @map("updated_at") @db.DateTime(3)
 
-  softwares Software[]   @relation("SoftwareCreatedBy")
-  releases  AppRelease[] @relation("ReleaseCreatedBy")
+  softwares Software[]       @relation("SoftwareCreatedBy")
+  bundles   SoftwareBundle[] @relation("BundleCreatedBy")
+  releases  AppRelease[]     @relation("ReleaseCreatedBy")
 
   @@map("users")
 }
@@ -62,19 +64,57 @@ model Software {
   silentArgs     String        @default("") @map("silent_args") @db.VarChar(500)
   sha256         String?       @db.Char(64)
   fileSizeMb     Decimal?      @map("file_size_mb") @db.Decimal(10, 2)
-  timeoutSeconds Int           @default(600) @map("timeout_seconds") @db.UnsignedInt
-  iconUrl        String?       @map("icon_url") @db.VarChar(1024)
-  sortOrder      Int           @default(0) @map("sort_order")
-  isEnabled      Boolean       @default(true) @map("is_enabled")
-  createdById    BigInt?       @map("created_by") @db.UnsignedBigInt
-  createdAt      DateTime      @default(now()) @map("created_at") @db.DateTime(3)
-  updatedAt      DateTime      @updatedAt @map("updated_at") @db.DateTime(3)
+  timeoutSeconds    Int           @default(600) @map("timeout_seconds") @db.UnsignedInt
+  iconUrl           String?       @map("icon_url") @db.VarChar(1024)
+  isAutoInstall     Boolean       @default(false) @map("is_auto_install")
+  detectServiceName String?       @map("detect_service_name") @db.VarChar(128)
+  detectRegistryKey String?       @map("detect_registry_key") @db.VarChar(255)
+  detectExePath     String?       @map("detect_exe_path") @db.VarChar(500)
+  sortOrder         Int           @default(0) @map("sort_order")
+  isEnabled         Boolean       @default(true) @map("is_enabled")
+  createdById       BigInt?       @map("created_by") @db.UnsignedBigInt
+  createdAt         DateTime      @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt         DateTime      @updatedAt @map("updated_at") @db.DateTime(3)
 
-  createdBy User?        @relation("SoftwareCreatedBy", fields: [createdById], references: [id], onDelete: SetNull, map: "fk_softwares_created_by")
-  logs      InstallLog[] @relation("InstallLogSoftware")
+  createdBy   User?                @relation("SoftwareCreatedBy", fields: [createdById], references: [id], onDelete: SetNull, map: "fk_softwares_created_by")
+  logs        InstallLog[]         @relation("InstallLogSoftware")
+  bundleItems SoftwareBundleItem[]
 
   @@index([isEnabled, category, sortOrder], map: "idx_softwares_enabled_cat")
+  @@index([isEnabled, isAutoInstall], map: "idx_softwares_auto_install")
   @@map("softwares")
+}
+
+model SoftwareBundle {
+  id          BigInt   @id @default(autoincrement()) @db.UnsignedBigInt
+  slug        String   @unique(map: "uk_software_bundles_slug") @db.VarChar(100)
+  name        String   @db.VarChar(150)
+  description String?  @db.VarChar(500)
+  iconUrl     String?  @map("icon_url") @db.VarChar(1024)
+  sortOrder   Int      @default(0) @map("sort_order")
+  isEnabled   Boolean  @default(true) @map("is_enabled")
+  createdById BigInt?  @map("created_by") @db.UnsignedBigInt
+  createdAt   DateTime @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.DateTime(3)
+
+  createdBy User?                @relation("BundleCreatedBy", fields: [createdById], references: [id], onDelete: SetNull, map: "fk_software_bundles_created_by")
+  items     SoftwareBundleItem[]
+
+  @@index([isEnabled, sortOrder], map: "idx_software_bundles_enabled_sort")
+  @@map("software_bundles")
+}
+
+model SoftwareBundleItem {
+  bundleId   BigInt @map("bundle_id") @db.UnsignedBigInt
+  softwareId BigInt @map("software_id") @db.UnsignedBigInt
+  sortOrder  Int    @default(0) @map("sort_order")
+
+  bundle   SoftwareBundle @relation(fields: [bundleId], references: [id], onDelete: Cascade, map: "fk_bundle_items_bundle")
+  software Software       @relation(fields: [softwareId], references: [id], onDelete: Cascade, map: "fk_bundle_items_software")
+
+  @@id([bundleId, softwareId])
+  @@index([softwareId], map: "idx_bundle_items_software_id")
+  @@map("software_bundle_items")
 }
 
 model AppRelease {

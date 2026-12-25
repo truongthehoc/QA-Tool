@@ -4,6 +4,8 @@ node_modules/
 
 # Builds
 dist/
+dist-offline/
+dist-offline.zip
 build/
 target/
 

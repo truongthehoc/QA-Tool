@@ -25,6 +25,10 @@ interface SoftwareFormState {
   timeout_seconds: string;
   sort_order: string;
   is_private_repo: boolean;
+  is_auto_install: boolean;
+  detect_service_name: string;
+  detect_registry_key: string;
+  detect_exe_path: string;
   is_enabled: boolean;
 }
 
@@ -42,6 +46,10 @@ const emptyForm: SoftwareFormState = {
   timeout_seconds: '600',
   sort_order: '0',
   is_private_repo: false,
+  is_auto_install: false,
+  detect_service_name: '',
+  detect_registry_key: '',
+  detect_exe_path: '',
   is_enabled: true,
 };
 
@@ -192,6 +200,10 @@ export function SoftwaresPage() {
       timeout_seconds: String(item.timeout_seconds),
       sort_order: String(item.sort_order),
       is_private_repo: item.is_private_repo,
+      is_auto_install: item.is_auto_install,
+      detect_service_name: item.detect_service_name ?? '',
+      detect_registry_key: item.detect_registry_key ?? '',
+      detect_exe_path: item.detect_exe_path ?? '',
       is_enabled: item.is_enabled,
     });
     setFormError(null);
@@ -217,6 +229,10 @@ export function SoftwaresPage() {
       timeout_seconds: Number(form.timeout_seconds) || 600,
       sort_order: Number(form.sort_order) || 0,
       is_private_repo: form.is_private_repo,
+      is_auto_install: form.is_auto_install,
+      detect_service_name: form.detect_service_name.trim() || null,
+      detect_registry_key: form.detect_registry_key.trim() || null,
+      detect_exe_path: form.detect_exe_path.trim() || null,
       is_enabled: form.is_enabled,
     };
 
@@ -380,6 +396,14 @@ export function SoftwaresPage() {
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-2 font-medium text-slate-900">
                         <span>{item.name}</span>
+                        {item.is_auto_install && (
+                          <span
+                            title="Tự kiểm tra & cài/cập nhật ngầm khi mở Client (vd: Agent quản lý tài sản)"
+                            className="inline-flex items-center rounded bg-blue-100 px-1.5 py-0.5 text-[11px] font-medium text-blue-800"
+                          >
+                            Auto
+                          </span>
+                        )}
                         {item.is_private_repo && (
                           <span
                             title="Repo GitHub Private (tải qua redirect API)"
@@ -783,7 +807,63 @@ export function SoftwaresPage() {
               />
               Bật hiển thị cho Client
             </label>
+
+            <label className="inline-flex cursor-pointer items-center gap-2 text-sm text-slate-700">
+              <input
+                type="checkbox"
+                checked={form.is_auto_install}
+                onChange={(e) => setForm({ ...form, is_auto_install: e.target.checked })}
+                className="h-4 w-4 rounded border-slate-300 text-blue-600"
+              />
+              Tự cài &amp; cập nhật ngầm khi mở Tool (Agent)
+            </label>
           </div>
+
+          {form.is_auto_install && (
+            <div className="space-y-3 rounded-lg border border-blue-200 bg-blue-50/60 p-3.5">
+              <div className="text-xs font-semibold text-blue-900">
+                Quy tắc nhận diện Agent đã cài trên máy (để tránh cài đè &amp; tự update khi có bản mới)
+              </div>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-slate-700">
+                    Uninstall Registry Key / DisplayName
+                  </label>
+                  <input
+                    type="text"
+                    value={form.detect_registry_key}
+                    onChange={(e) => setForm({ ...form, detect_registry_key: e.target.value })}
+                    placeholder="GLPI Agent"
+                    className="w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm outline-none focus:border-blue-500"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-slate-700">
+                    Tên Windows Service
+                  </label>
+                  <input
+                    type="text"
+                    value={form.detect_service_name}
+                    onChange={(e) => setForm({ ...form, detect_service_name: e.target.value })}
+                    placeholder="GLPI-Agent"
+                    className="w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 font-mono text-sm outline-none focus:border-blue-500"
+                  />
+                </div>
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-medium text-slate-700">
+                  Đường dẫn file .exe (tùy chọn, dùng kiểm tra tồn tại &amp; FileVersion)
+                </label>
+                <input
+                  type="text"
+                  value={form.detect_exe_path}
+                  onChange={(e) => setForm({ ...form, detect_exe_path: e.target.value })}
+                  placeholder="C:\Program Files\GLPI-Agent\glpi-agent.bat"
+                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 font-mono text-xs outline-none focus:border-blue-500"
+                />
+              </div>
+            </div>
+          )}
         </form>
       </Drawer>
     </div>

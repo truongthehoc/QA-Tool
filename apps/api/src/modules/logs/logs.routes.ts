@@ -20,7 +20,7 @@ publicLogsRouter.post(
     const body = req.body as {
       software_id?: number | null;
       software_name?: string | null;
-      action_type: 'install' | 'printer_fix' | 'update';
+      action_type: 'install' | 'printer_fix' | 'audio_fix' | 'update';
       action_name?: string | null;
       client_version: string;
       hostname: string;
@@ -78,7 +78,7 @@ adminLogsRouter.get(
     const { status, action_type, hostname, software_id, from, to, page, limit } =
       req.query as unknown as {
         status?: 'success' | 'reboot_required' | 'failed' | 'timeout';
-        action_type?: 'install' | 'printer_fix' | 'update';
+        action_type?: 'install' | 'printer_fix' | 'audio_fix' | 'update';
         hostname?: string;
         software_id?: number;
         from?: string;

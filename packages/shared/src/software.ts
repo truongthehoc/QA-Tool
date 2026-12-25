@@ -15,6 +15,10 @@ export interface SoftwarePublicDTO {
   file_size_mb: number | null;
   timeout_seconds: number;
   icon_url: string | null;
+  is_auto_install: boolean;
+  detect_service_name: string | null;
+  detect_registry_key: string | null;
+  detect_exe_path: string | null;
   sort_order: number;
 }
 
@@ -39,6 +43,10 @@ export interface CreateSoftwareRequest {
   file_size_mb?: number | null;
   timeout_seconds?: number;
   icon_url?: string | null;
+  is_auto_install?: boolean;
+  detect_service_name?: string | null;
+  detect_registry_key?: string | null;
+  detect_exe_path?: string | null;
   sort_order?: number;
   is_enabled?: boolean;
 }

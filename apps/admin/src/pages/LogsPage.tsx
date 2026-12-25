@@ -20,6 +20,7 @@ const STATUS_BADGES: Record<InstallStatus, { label: string; className: string }>
 const ACTION_LABELS: Record<ActionType, string> = {
   install: 'Cài đặt',
   printer_fix: 'Fix máy in',
+  audio_fix: 'Fix âm thanh',
   update: 'Cập nhật Tool',
 };
 
@@ -128,6 +129,7 @@ export function LogsPage() {
           <option value="">Mọi hành động</option>
           <option value="install">Cài đặt</option>
           <option value="printer_fix">Fix máy in</option>
+          <option value="audio_fix">Fix âm thanh</option>
           <option value="update">Cập nhật Tool</option>
         </select>
 

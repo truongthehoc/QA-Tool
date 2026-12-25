@@ -7,7 +7,9 @@ import { errorHandler, notFoundHandler } from './middlewares/errorHandler';
 import { generalApiLimiter } from './middlewares/rateLimit';
 import { AppError } from './utils/errors';
 import { authRouter } from './modules/auth/auth.routes';
+import { adminBundlesRouter, publicBundlesRouter } from './modules/bundles/bundles.routes';
 import { adminLogsRouter, publicLogsRouter } from './modules/logs/logs.routes';
+import { offlineRouter } from './modules/offline/offline.routes';
 import {
   adminReleasesRouter,
   publicReleasesRouter,
@@ -59,12 +61,15 @@ export function createApp() {
   // Public client & auth endpoints
   v1.use('/auth', authRouter);
   v1.use('/softwares', publicSoftwaresRouter);
+  v1.use('/bundles', publicBundlesRouter);
+  v1.use('/offline-manifest', offlineRouter);
   v1.use('/releases', publicReleasesRouter);
   v1.use('/updater', updaterRouter);
   v1.use('/logs', publicLogsRouter);
 
   // Protected admin endpoints
   v1.use('/admin/softwares', adminSoftwaresRouter);
+  v1.use('/admin/bundles', adminBundlesRouter);
   v1.use('/admin/releases', adminReleasesRouter);
   v1.use('/admin/logs', adminLogsRouter);
 

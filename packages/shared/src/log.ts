@@ -1,4 +1,4 @@
-export type ActionType = 'install' | 'printer_fix' | 'update';
+export type ActionType = 'install' | 'printer_fix' | 'audio_fix' | 'update';
 
 export type InstallStatus = 'success' | 'reboot_required' | 'failed' | 'timeout';
 

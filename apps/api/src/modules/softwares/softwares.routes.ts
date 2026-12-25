@@ -23,11 +23,18 @@ publicSoftwaresRouter.get(
   '/',
   validate(publicSoftwaresQuerySchema, 'query'),
   asyncHandler(async (req, res) => {
-    const { category, q } = req.query as { category?: string; q?: string };
+    const { category, q, auto_install } = req.query as {
+      category?: string;
+      q?: string;
+      auto_install?: string;
+    };
 
     const where: Prisma.SoftwareWhereInput = {
       isEnabled: true,
       ...(category ? { category } : {}),
+      ...(auto_install !== undefined
+        ? { isAutoInstall: auto_install === 'true' || auto_install === '1' }
+        : {}),
       ...(q
         ? {
             OR: [{ name: { contains: q } }, { slug: { contains: q } }, { description: { contains: q } }],
@@ -76,10 +83,11 @@ adminSoftwaresRouter.get(
   '/',
   validate(adminSoftwaresQuerySchema, 'query'),
   asyncHandler(async (req, res) => {
-    const { category, q, is_enabled, page, limit } = req.query as unknown as {
+    const { category, q, is_enabled, is_auto_install, page, limit } = req.query as unknown as {
       category?: string;
       q?: string;
       is_enabled?: string;
+      is_auto_install?: string;
       page: number;
       limit: number;
     };
@@ -88,6 +96,9 @@ adminSoftwaresRouter.get(
       ...(category ? { category } : {}),
       ...(is_enabled !== undefined
         ? { isEnabled: is_enabled === 'true' || is_enabled === '1' }
+        : {}),
+      ...(is_auto_install !== undefined
+        ? { isAutoInstall: is_auto_install === 'true' || is_auto_install === '1' }
         : {}),
       ...(q
         ? {
@@ -150,6 +161,10 @@ adminSoftwaresRouter.post(
       file_size_mb?: number | null;
       timeout_seconds: number;
       icon_url?: string | null;
+      is_auto_install: boolean;
+      detect_service_name?: string | null;
+      detect_registry_key?: string | null;
+      detect_exe_path?: string | null;
       sort_order: number;
       is_enabled: boolean;
     };
@@ -169,6 +184,10 @@ adminSoftwaresRouter.post(
         fileSizeMb: body.file_size_mb ?? null,
         timeoutSeconds: body.timeout_seconds,
         iconUrl: body.icon_url ?? null,
+        isAutoInstall: body.is_auto_install,
+        detectServiceName: body.detect_service_name ?? null,
+        detectRegistryKey: body.detect_registry_key ?? null,
+        detectExePath: body.detect_exe_path ?? null,
         sortOrder: body.sort_order,
         isEnabled: body.is_enabled,
         createdById: BigInt(req.user!.id),
@@ -200,6 +219,10 @@ adminSoftwaresRouter.patch(
       file_size_mb: number | null;
       timeout_seconds: number;
       icon_url: string | null;
+      is_auto_install: boolean;
+      detect_service_name: string | null;
+      detect_registry_key: string | null;
+      detect_exe_path: string | null;
       sort_order: number;
       is_enabled: boolean;
     }>;
@@ -220,6 +243,14 @@ adminSoftwaresRouter.patch(
         ...(body.file_size_mb !== undefined ? { fileSizeMb: body.file_size_mb } : {}),
         ...(body.timeout_seconds !== undefined ? { timeoutSeconds: body.timeout_seconds } : {}),
         ...(body.icon_url !== undefined ? { iconUrl: body.icon_url } : {}),
+        ...(body.is_auto_install !== undefined ? { isAutoInstall: body.is_auto_install } : {}),
+        ...(body.detect_service_name !== undefined
+          ? { detectServiceName: body.detect_service_name }
+          : {}),
+        ...(body.detect_registry_key !== undefined
+          ? { detectRegistryKey: body.detect_registry_key }
+          : {}),
+        ...(body.detect_exe_path !== undefined ? { detectExePath: body.detect_exe_path } : {}),
         ...(body.sort_order !== undefined ? { sortOrder: body.sort_order } : {}),
         ...(body.is_enabled !== undefined ? { isEnabled: body.is_enabled } : {}),
       },

@@ -3,7 +3,7 @@ import { z } from 'zod';
 export const createLogBodySchema = z.object({
   software_id: z.coerce.number().int().positive().nullable().optional(),
   software_name: z.string().trim().max(150).nullable().optional(),
-  action_type: z.enum(['install', 'printer_fix', 'update']).default('install'),
+  action_type: z.enum(['install', 'printer_fix', 'audio_fix', 'update']).default('install'),
   action_name: z.string().trim().max(100).nullable().optional(),
   client_version: z.string().trim().min(1).max(32),
   hostname: z.string().trim().min(1).max(128),
@@ -17,7 +17,7 @@ export const createLogBodySchema = z.object({
 
 export const adminLogsQuerySchema = z.object({
   status: z.enum(['success', 'reboot_required', 'failed', 'timeout']).optional(),
-  action_type: z.enum(['install', 'printer_fix', 'update']).optional(),
+  action_type: z.enum(['install', 'printer_fix', 'audio_fix', 'update']).optional(),
   hostname: z.string().trim().max(128).optional(),
   software_id: z.coerce.number().int().positive().optional(),
   from: z.string().datetime().optional(),

@@ -1,9 +1,10 @@
 import { NavLink, Outlet } from 'react-router-dom';
-import { LogOut, Package, Rocket, ScrollText, ShieldCheck } from 'lucide-react';
+import { Layers, LogOut, Package, Rocket, ScrollText, ShieldCheck } from 'lucide-react';
 import { useAuth } from '../auth/AuthContext';
 
 const navItems = [
   { to: '/softwares', label: 'Phần mềm', icon: Package },
+  { to: '/bundles', label: 'Gói cài đặt', icon: Layers },
   { to: '/releases', label: 'Phát hành Tool', icon: Rocket },
   { to: '/logs', label: 'Nhật ký cài đặt', icon: ScrollText },
 ];
