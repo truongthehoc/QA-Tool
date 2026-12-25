@@ -1,0 +1,124 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  admin
+  operator
+}
+
+enum InstallerType {
+  exe
+  msi
+  zip
+}
+
+enum ActionType {
+  install
+  printer_fix
+  update
+}
+
+enum InstallStatus {
+  success
+  reboot_required
+  failed
+  timeout
+}
+
+model User {
+  id           BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  username     String    @unique(map: "uk_users_username") @db.VarChar(64)
+  email        String?   @unique(map: "uk_users_email") @db.VarChar(191)
+  passwordHash String    @map("password_hash") @db.VarChar(255)
+  role         UserRole  @default(admin)
+  isActive     Boolean   @default(true) @map("is_active")
+  lastLoginAt  DateTime? @map("last_login_at") @db.DateTime(3)
+  createdAt    DateTime  @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt    DateTime  @updatedAt @map("updated_at") @db.DateTime(3)
+
+  softwares Software[]   @relation("SoftwareCreatedBy")
+  releases  AppRelease[] @relation("ReleaseCreatedBy")
+
+  @@map("users")
+}
+
+model Software {
+  id             BigInt        @id @default(autoincrement()) @db.UnsignedBigInt
+  slug           String        @unique(map: "uk_softwares_slug") @db.VarChar(100)
+  name           String        @db.VarChar(150)
+  category       String        @db.VarChar(64)
+  description    String?       @db.VarChar(500)
+  version        String        @db.VarChar(64)
+  installerType  InstallerType @default(exe) @map("installer_type")
+  downloadUrl    String        @map("download_url") @db.VarChar(1024)
+  isPrivateRepo  Boolean       @default(false) @map("is_private_repo")
+  silentArgs     String        @default("") @map("silent_args") @db.VarChar(500)
+  sha256         String?       @db.Char(64)
+  fileSizeMb     Decimal?      @map("file_size_mb") @db.Decimal(10, 2)
+  timeoutSeconds Int           @default(600) @map("timeout_seconds") @db.UnsignedInt
+  iconUrl        String?       @map("icon_url") @db.VarChar(1024)
+  sortOrder      Int           @default(0) @map("sort_order")
+  isEnabled      Boolean       @default(true) @map("is_enabled")
+  createdById    BigInt?       @map("created_by") @db.UnsignedBigInt
+  createdAt      DateTime      @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt      DateTime      @updatedAt @map("updated_at") @db.DateTime(3)
+
+  createdBy User?        @relation("SoftwareCreatedBy", fields: [createdById], references: [id], onDelete: SetNull, map: "fk_softwares_created_by")
+  logs      InstallLog[] @relation("InstallLogSoftware")
+
+  @@index([isEnabled, category, sortOrder], map: "idx_softwares_enabled_cat")
+  @@map("softwares")
+}
+
+model AppRelease {
+  id           BigInt   @id @default(autoincrement()) @db.UnsignedBigInt
+  version      String   @db.VarChar(32)
+  platform     String   @default("windows-x86_64") @db.VarChar(32)
+  changelog    String?  @db.Text
+  downloadUrl  String   @map("download_url") @db.VarChar(1024)
+  signature    String?  @db.Text
+  sha256       String?  @db.Char(64)
+  forceUpdate  Boolean  @default(false) @map("force_update")
+  isPublished  Boolean  @default(true) @map("is_published")
+  publishedAt  DateTime @default(now()) @map("published_at") @db.DateTime(3)
+  createdById  BigInt?  @map("created_by") @db.UnsignedBigInt
+  createdAt    DateTime @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt    DateTime @updatedAt @map("updated_at") @db.DateTime(3)
+
+  createdBy User? @relation("ReleaseCreatedBy", fields: [createdById], references: [id], onDelete: SetNull, map: "fk_app_releases_created_by")
+
+  @@unique([version, platform], map: "uk_app_releases_ver_plat")
+  @@index([isPublished, platform, publishedAt], map: "idx_app_releases_published")
+  @@map("app_releases")
+}
+
+model InstallLog {
+  id            BigInt        @id @default(autoincrement()) @db.UnsignedBigInt
+  softwareId    BigInt?       @map("software_id") @db.UnsignedBigInt
+  softwareName  String?       @map("software_name") @db.VarChar(150)
+  actionType    ActionType    @default(install) @map("action_type")
+  actionName    String?       @map("action_name") @db.VarChar(100)
+  clientVersion String        @map("client_version") @db.VarChar(32)
+  hostname      String        @db.VarChar(128)
+  osVersion     String?       @map("os_version") @db.VarChar(128)
+  ipv4          String?       @db.VarChar(45)
+  status        InstallStatus
+  exitCode      Int?          @map("exit_code")
+  durationMs    Int?          @map("duration_ms") @db.UnsignedInt
+  errorMessage  String?       @map("error_message") @db.Text
+  createdAt     DateTime      @default(now()) @map("created_at") @db.DateTime(3)
+
+  software Software? @relation("InstallLogSoftware", fields: [softwareId], references: [id], onDelete: SetNull, map: "fk_install_logs_software")
+
+  @@index([createdAt], map: "idx_logs_created_at")
+  @@index([status], map: "idx_logs_status")
+  @@index([hostname], map: "idx_logs_hostname")
+  @@index([softwareId], map: "idx_logs_software_id")
+  @@map("install_logs")
+}

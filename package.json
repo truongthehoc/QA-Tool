@@ -1,0 +1,21 @@
+{
+  "name": "it-support-tool-monorepo",
+  "private": true,
+  "version": "0.1.0",
+  "packageManager": "pnpm@12.21.0",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "build": "pnpm --filter @it-tool/shared build && pnpm --filter @it-tool/api build && pnpm --filter @it-tool/admin build",
+    "build:shared": "pnpm --filter @it-tool/shared build",
+    "build:api": "pnpm --filter @it-tool/api build",
+    "build:admin": "pnpm --filter @it-tool/admin build",
+    "dev:api": "pnpm --filter @it-tool/api dev",
+    "dev:admin": "pnpm --filter @it-tool/admin dev",
+    "typecheck": "pnpm -r --if-present typecheck",
+    "prisma:generate": "pnpm --filter @it-tool/api prisma:generate",
+    "prisma:migrate": "pnpm --filter @it-tool/api prisma:migrate",
+    "prisma:seed": "pnpm --filter @it-tool/api prisma:seed"
+  }
+}

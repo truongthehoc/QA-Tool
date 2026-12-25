@@ -1,0 +1,74 @@
+import express from 'express';
+import cors from 'cors';
+import helmet from 'helmet';
+import { env } from './config/env';
+import { prisma } from './db/prisma';
+import { errorHandler, notFoundHandler } from './middlewares/errorHandler';
+import { generalApiLimiter } from './middlewares/rateLimit';
+import { AppError } from './utils/errors';
+import { authRouter } from './modules/auth/auth.routes';
+import { adminLogsRouter, publicLogsRouter } from './modules/logs/logs.routes';
+import {
+  adminReleasesRouter,
+  publicReleasesRouter,
+  updaterRouter,
+} from './modules/releases/releases.routes';
+import {
+  adminSoftwaresRouter,
+  publicSoftwaresRouter,
+} from './modules/softwares/softwares.routes';
+
+export function createApp() {
+  const app = express();
+
+  app.disable('x-powered-by');
+  app.use(helmet());
+  app.use(
+    cors({
+      origin(origin, callback) {
+        if (!origin || env.corsOrigins.includes(origin)) {
+          callback(null, true);
+          return;
+        }
+        callback(new AppError(403, 'CORS_FORBIDDEN', `Origin not allowed by CORS: ${origin}`));
+      },
+      credentials: true,
+    })
+  );
+  app.use(express.json({ limit: '1mb' }));
+
+  const v1 = express.Router();
+  v1.use(generalApiLimiter);
+
+  v1.get('/health', async (_req, res) => {
+    try {
+      await prisma.$queryRaw`SELECT 1`;
+      res.json({ status: 'ok', db: 'connected', timestamp: new Date().toISOString() });
+    } catch {
+      res.status(503).json({
+        status: 'degraded',
+        db: 'disconnected',
+        timestamp: new Date().toISOString(),
+      });
+    }
+  });
+
+  // Public client & auth endpoints
+  v1.use('/auth', authRouter);
+  v1.use('/softwares', publicSoftwaresRouter);
+  v1.use('/releases', publicReleasesRouter);
+  v1.use('/updater', updaterRouter);
+  v1.use('/logs', publicLogsRouter);
+
+  // Protected admin endpoints
+  v1.use('/admin/softwares', adminSoftwaresRouter);
+  v1.use('/admin/releases', adminReleasesRouter);
+  v1.use('/admin/logs', adminLogsRouter);
+
+  app.use('/api/v1', v1);
+
+  app.use(notFoundHandler);
+  app.use(errorHandler);
+
+  return app;
+}
