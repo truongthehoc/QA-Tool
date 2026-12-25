@@ -9,7 +9,7 @@ use tokio::fs::File;
 use tokio::io::AsyncWriteExt;
 use tokio::process::Command;
 
-use crate::utils::{args, cache, hash, logger, shell, toast};
+use crate::utils::{args, cache, hash, logger, offline, shell, toast};
 
 #[cfg(target_os = "windows")]
 use crate::utils::shell::CREATE_NO_WINDOW;
@@ -32,6 +32,8 @@ pub struct InstallQueueItem {
     pub silent_args: String,
     pub sha256: Option<String>,
     pub timeout_seconds: u64,
+    pub local_filename: Option<String>,
+    pub action_type: Option<String>, // "install" | "update"
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -70,7 +72,7 @@ pub struct InstallBatchSummary {
 struct RemoteLogPayload {
     software_id: u64,
     software_name: String,
-    action_type: &'static str,
+    action_type: String,
     action_name: Option<String>,
     client_version: String,
     hostname: String,
@@ -133,16 +135,29 @@ async fn send_remote_log(
     api_base_url: &Option<String>,
     payload: RemoteLogPayload,
 ) {
+    let serialized = serde_json::to_string(&payload).ok();
     let Some(base) = api_base_url.as_deref().map(str::trim).filter(|s| !s.is_empty()) else {
+        if let Some(line) = serialized {
+            offline::append_pending_log(&line);
+        }
         return;
     };
     let url = format!("{}/logs", base.trim_end_matches('/'));
-    let _ = client
+    let res = client
         .post(url)
         .timeout(Duration::from_secs(5))
         .json(&payload)
         .send()
         .await;
+
+    match res {
+        Ok(r) if r.status().is_success() || r.status().is_client_error() => {}
+        _ => {
+            if let Some(line) = serialized {
+                offline::append_pending_log(&line);
+            }
+        }
+    }
 }
 
 async fn kill_process_tree(pid: Option<u32>) {
@@ -224,26 +239,6 @@ async fn process_single_item(
         return ("failed", None, msg, started.elapsed().as_millis() as u64);
     }
 
-    let download_url = match resolve_download_url(item, api_base_url) {
-        Ok(u) => u,
-        Err(e) => {
-            emit_progress(
-                app,
-                InstallProgressEvent {
-                    software_id: item.id,
-                    status: "failed".to_string(),
-                    progress: 0,
-                    downloaded_bytes: 0,
-                    total_bytes: None,
-                    exit_code: None,
-                    message: Some(e.clone()),
-                    duration_ms: Some(started.elapsed().as_millis() as u64),
-                },
-            );
-            return ("failed", None, e, started.elapsed().as_millis() as u64);
-        }
-    };
-
     // 1. Prepare temp folder %TEMP%\IT_Tool_Cache\<slug>\
     let item_dir = match cache::prepare_item_dir(&item.slug) {
         Ok(d) => d,
@@ -267,20 +262,85 @@ async fn process_single_item(
 
     let file_path: PathBuf = item_dir.join(installer_filename(item));
 
-    // 2. Stream download
-    emit_progress(
-        app,
-        InstallProgressEvent {
-            software_id: item.id,
-            status: "downloading".to_string(),
-            progress: 0,
-            downloaded_bytes: 0,
-            total_bytes: None,
-            exit_code: None,
-            message: Some("Đang kết nối tải bộ cài...".to_string()),
-            duration_ms: None,
-        },
+    // 2. Prefer local offline package if present (never delete original file)
+    let local_source = offline::find_local_installer(
+        &item.slug,
+        &item.installer_type,
+        item.local_filename.as_deref(),
     );
+
+    let (downloaded_bytes, total_bytes): (u64, Option<u64>) = if let Some(local_path) = local_source {
+        emit_progress(
+            app,
+            InstallProgressEvent {
+                software_id: item.id,
+                status: "downloading".to_string(),
+                progress: 50,
+                downloaded_bytes: 0,
+                total_bytes: None,
+                exit_code: None,
+                message: Some("Đang sao chép bộ cài từ offline_packages...".to_string()),
+                duration_ms: None,
+            },
+        );
+        match tokio::fs::copy(&local_path, &file_path).await {
+            Ok(bytes) => {
+                emit_progress(
+                    app,
+                    InstallProgressEvent {
+                        software_id: item.id,
+                        status: "downloading".to_string(),
+                        progress: 100,
+                        downloaded_bytes: bytes,
+                        total_bytes: Some(bytes),
+                        exit_code: None,
+                        message: Some("Đã sẵn sàng từ gói Offline.".to_string()),
+                        duration_ms: None,
+                    },
+                );
+                (bytes, Some(bytes))
+            }
+            Err(e) => {
+                cache::cleanup_item_dir(&item_dir);
+                let msg = format!("Lỗi đọc bộ cài offline {:?}: {}", local_path, e);
+                return ("failed", None, msg, started.elapsed().as_millis() as u64);
+            }
+        }
+    } else {
+        let download_url = match resolve_download_url(item, api_base_url) {
+            Ok(u) => u,
+            Err(e) => {
+                cache::cleanup_item_dir(&item_dir);
+                emit_progress(
+                    app,
+                    InstallProgressEvent {
+                        software_id: item.id,
+                        status: "failed".to_string(),
+                        progress: 0,
+                        downloaded_bytes: 0,
+                        total_bytes: None,
+                        exit_code: None,
+                        message: Some(e.clone()),
+                        duration_ms: Some(started.elapsed().as_millis() as u64),
+                    },
+                );
+                return ("failed", None, e, started.elapsed().as_millis() as u64);
+            }
+        };
+
+        emit_progress(
+            app,
+            InstallProgressEvent {
+                software_id: item.id,
+                status: "downloading".to_string(),
+                progress: 0,
+                downloaded_bytes: 0,
+                total_bytes: None,
+                exit_code: None,
+                message: Some("Đang kết nối tải bộ cài...".to_string()),
+                duration_ms: None,
+            },
+        );
 
     let response = match client
         .get(&download_url)
@@ -448,13 +508,15 @@ async fn process_single_item(
         }
     }
 
-    if let Err(e) = file.flush().await {
+        if let Err(e) = file.flush().await {
+            drop(file);
+            cache::cleanup_item_dir(&item_dir);
+            let msg = format!("Lỗi hoàn tất ghi file tạm: {}", e);
+            return ("failed", None, msg, started.elapsed().as_millis() as u64);
+        }
         drop(file);
-        cache::cleanup_item_dir(&item_dir);
-        let msg = format!("Lỗi hoàn tất ghi file tạm: {}", e);
-        return ("failed", None, msg, started.elapsed().as_millis() as u64);
-    }
-    drop(file);
+        (downloaded_bytes, total_bytes)
+    };
 
     // 3. Verify SHA-256 if provided
     if let Some(expected_raw) = item.sha256.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
@@ -720,7 +782,7 @@ async fn process_single_item(
         RemoteLogPayload {
             software_id: item.id,
             software_name: item.name.clone(),
-            action_type: "install",
+            action_type: item.action_type.clone().unwrap_or_else(|| "install".to_string()),
             action_name: None,
             client_version: meta.client_version.clone(),
             hostname: meta.hostname.clone(),

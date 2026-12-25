@@ -7,6 +7,7 @@ import {
   Download,
   Globe,
   HardDrive,
+  Layers,
   Loader2,
   Package,
   Printer,
@@ -15,12 +16,17 @@ import {
   ShieldCheck,
   Square,
   Trash2,
+  WifiOff,
   Wrench,
   XCircle,
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Pagination } from '../components/Pagination';
-import { fetchSoftwares } from '../services/api';
+import {
+  fetchBundlesWithSource,
+  fetchSoftwaresWithSource,
+  type DataSource,
+} from '../services/api';
 import { API_BASE_URL } from '../services/logPayload';
 import {
   cancelInstallQueue,
@@ -33,6 +39,8 @@ import type {
   InstallBatchSummary,
   InstallItemStatus,
   InstallProgressEvent,
+  OfflineSoftwareItemDTO,
+  SoftwareBundlePublicDTO,
   SoftwarePublicDTO,
   SystemInfoResponse,
 } from '../types';
@@ -177,6 +185,8 @@ export function SoftwarePage({
   const [softwares, setSoftwares] = useState<SoftwarePublicDTO[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [bundles, setBundles] = useState<SoftwareBundlePublicDTO[]>([]);
+  const [dataSource, setDataSource] = useState<DataSource>('online');
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState('');
   const [page, setPage] = useState(1);
@@ -205,14 +215,37 @@ export function SoftwarePage({
     setLoading(true);
     setError(null);
     try {
-      const list = await fetchSoftwares();
-      setSoftwares(list);
+      const [swRes, bundleRes] = await Promise.all([
+        fetchSoftwaresWithSource(),
+        fetchBundlesWithSource(),
+      ]);
+      setSoftwares(swRes.items);
+      setDataSource(swRes.source);
+      setBundles(bundleRes.items);
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
     } finally {
       setLoading(false);
     }
   }, []);
+
+  const handleSelectBundle = (bundle: SoftwareBundlePublicDTO) => {
+    if (isRunning) return;
+    const bundleIds = bundle.softwares.map((s) => s.id);
+    if (bundleIds.length === 0) return;
+
+    setSelectedIds((prev) => {
+      const allSelected = bundleIds.every((id) => prev.has(id));
+      const next = new Set(prev);
+      if (allSelected) {
+        for (const id of bundleIds) next.delete(id);
+      } else {
+        for (const id of bundleIds) next.add(id);
+      }
+      return next;
+    });
+    showTempNotice(`Đã chọn gói "${bundle.name}" (${bundleIds.length} phần mềm).`);
+  };
 
   useEffect(() => {
     loadSoftwares();
@@ -412,6 +445,8 @@ export function SoftwarePage({
           silent_args: s.silent_args,
           sha256: s.sha256,
           timeout_seconds: s.timeout_seconds,
+          local_filename: (s as Partial<OfflineSoftwareItemDTO>).local_filename ?? null,
+          action_type: 'install',
         })),
         api_base_url: API_BASE_URL || null,
         client_version: clientVersion,
@@ -441,9 +476,24 @@ export function SoftwarePage({
     <div className="flex h-full min-h-0 flex-col gap-4">
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-lg font-bold tracking-tight text-slate-900 dark:text-white">
-          Ứng dụng & Phần mềm
-        </h1>
+        <div className="flex items-center gap-2.5">
+          <h1 className="text-lg font-bold tracking-tight text-slate-900 dark:text-white">
+            Ứng dụng & Phần mềm
+          </h1>
+          {dataSource !== 'online' && (
+            <span
+              title={
+                dataSource === 'offline_manifest'
+                  ? 'Đang đọc danh sách từ offline_packages/manifest.json'
+                  : 'Đang đọc danh sách từ cache cục bộ'
+              }
+              className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-semibold text-amber-800 ring-1 ring-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:ring-amber-800/60"
+            >
+              <WifiOff className="h-3 w-3" />
+              {dataSource === 'offline_manifest' ? 'Offline Pack' : 'Offline Cache'}
+            </span>
+          )}
+        </div>
 
         <div className="flex flex-wrap items-center gap-1.5">
           <button
@@ -548,6 +598,45 @@ export function SoftwarePage({
       {error && (
         <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-xs text-rose-700 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-300">
           {error}
+        </div>
+      )}
+
+      {/* Software Bundles (Quick-select packages) */}
+      {bundles.length > 0 && (
+        <div className="flex flex-wrap items-center gap-2 rounded-xl border border-slate-200/80 bg-slate-50/70 px-3 py-2.5 dark:border-slate-800 dark:bg-slate-800/40">
+          <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+            <Layers className="h-3.5 w-3.5 text-sky-500" />
+            Gói cài nhanh:
+          </span>
+          {bundles.map((bundle) => {
+            const ids = bundle.softwares.map((s) => s.id);
+            const allSelected = ids.length > 0 && ids.every((id) => selectedIds.has(id));
+            return (
+              <button
+                key={bundle.id}
+                type="button"
+                disabled={isRunning || ids.length === 0}
+                onClick={() => handleSelectBundle(bundle)}
+                title={bundle.description || `Chọn ${ids.length} phần mềm trong gói`}
+                className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-medium transition disabled:cursor-not-allowed disabled:opacity-50 ${
+                  allSelected
+                    ? 'bg-sky-600 text-white shadow-xs hover:bg-sky-700'
+                    : 'border border-slate-200 bg-white text-slate-700 hover:border-sky-300 hover:text-sky-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:border-sky-600'
+                }`}
+              >
+                <span>{bundle.name}</span>
+                <span
+                  className={`rounded-full px-1.5 py-0.2 text-[10px] font-semibold ${
+                    allSelected
+                      ? 'bg-white/20 text-white'
+                      : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300'
+                  }`}
+                >
+                  {ids.length}
+                </span>
+              </button>
+            );
+          })}
         </div>
       )}
 

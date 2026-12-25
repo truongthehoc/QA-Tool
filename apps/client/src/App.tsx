@@ -21,15 +21,17 @@ import {
   Square,
   Sun,
   Trash2,
+  Volume2,
   Wrench,
   X,
 } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
-import type { UpdateCheckResponse } from '@it-tool/shared';
+import type { OfflineSoftwareItemDTO, UpdateCheckResponse } from '@it-tool/shared';
 import { SeasonalBackdrop } from './components/SeasonalBackdrop';
 import { SeasonalCornerOrnament } from './components/SeasonalCornerOrnament';
 import { UpdateModal } from './components/UpdateModal';
 import { ThemeProvider, useTheme } from './context/ThemeContext';
+import { AudioFixPage } from './pages/AudioFixPage';
 import { LicensePage } from './pages/LicensePage';
 import { NetFxPage } from './pages/NetFxPage';
 import { OptimizeCleanupPage } from './pages/OptimizeCleanupPage';
@@ -40,7 +42,18 @@ import { PrinterFixPage } from './pages/PrinterFixPage';
 import { SettingsPage } from './pages/SettingsPage';
 import { SoftwarePage } from './pages/SoftwarePage';
 import { SystemInfoPage } from './pages/SystemInfoPage';
-import { checkIsAdmin, getAppVersion, getSystemInfo, isTauriRuntime } from './services/tauri';
+import { fetchAutoInstallAgents } from './services/api';
+import { API_BASE_URL } from './services/logPayload';
+import {
+  checkAgents,
+  checkIsAdmin,
+  flushPendingLogs,
+  getAppVersion,
+  getInstallQueueRunning,
+  getSystemInfo,
+  isTauriRuntime,
+  startInstallQueue,
+} from './services/tauri';
 import { checkLatestRelease } from './services/updater';
 import { SEASONAL_THEMES } from './themes/seasonalThemes';
 import type { SeasonalThemeId, SystemInfoResponse } from './types';
@@ -54,6 +67,7 @@ type TabKey =
   | 'tool-license'
   | 'software'
   | 'printer'
+  | 'audio'
   | 'system'
   | 'settings';
 
@@ -87,6 +101,12 @@ const NAV_ITEMS: {
     label: 'Sửa lỗi máy in',
     subtitle: 'Spooler & Registry LAN',
     icon: Wrench,
+  },
+  {
+    key: 'audio',
+    label: 'Sửa lỗi âm thanh',
+    subtitle: 'Audio Service & Thiết bị',
+    icon: Volume2,
   },
   {
     key: 'system',
@@ -136,6 +156,7 @@ function AppShell() {
   const [checkingUpdate, setCheckingUpdate] = useState(false);
   const [updateStatusMessage, setUpdateStatusMessage] = useState<string | null>(null);
   const [versionNotice, setVersionNotice] = useState<string | null>(null);
+  const [agentNotice, setAgentNotice] = useState<string | null>(null);
 
   const handleMarkInstalled = useCallback((id: number) => {
     setInstalledIds((prev) => {
@@ -226,6 +247,90 @@ function AppShell() {
     loadSystemInfo();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loadSystemInfo]);
+
+  useEffect(() => {
+    if (!isTauriRuntime() || !sysInfo) return;
+    let cancelled = false;
+
+    const timer = window.setTimeout(() => {
+      void (async () => {
+        if (API_BASE_URL) {
+          await flushPendingLogs(API_BASE_URL).catch(() => 0);
+        }
+
+        const agents = await fetchAutoInstallAgents();
+        if (cancelled || agents.length === 0) return;
+
+        const results = await checkAgents(
+          agents.map((a) => ({
+            software_id: a.id,
+            slug: a.slug,
+            name: a.name,
+            target_version: a.version,
+            detect_service_name: a.detect_service_name,
+            detect_registry_key: a.detect_registry_key,
+            detect_exe_path: a.detect_exe_path,
+          }))
+        );
+        if (cancelled) return;
+
+        const pendingMap = new Map(
+          results
+            .filter((r) => r.needs_action === 'install' || r.needs_action === 'update')
+            .map((r) => [r.software_id, r])
+        );
+        if (pendingMap.size === 0) return;
+
+        const busy = await getInstallQueueRunning().catch(() => false);
+        if (cancelled || busy) return;
+
+        const toRun = agents.filter((a) => pendingMap.has(a.id));
+        const label =
+          toRun.length === 1
+            ? `${pendingMap.get(toRun[0].id)?.needs_action === 'update' ? 'Đang cập nhật' : 'Đang cài đặt'} ngầm ${toRun[0].name} (v${toRun[0].version})...`
+            : `Đang tự động cài/cập nhật ${toRun.length} Agent nền...`;
+
+        setAgentNotice(label);
+        try {
+          await startInstallQueue({
+            items: toRun.map((a) => ({
+              id: a.id,
+              slug: a.slug,
+              name: a.name,
+              version: a.version,
+              installer_type: a.installer_type,
+              download_url: a.download_url,
+              is_private_repo: a.is_private_repo,
+              silent_args: a.silent_args,
+              sha256: a.sha256,
+              timeout_seconds: a.timeout_seconds,
+              local_filename: (a as Partial<OfflineSoftwareItemDTO>).local_filename ?? null,
+              action_type:
+                pendingMap.get(a.id)?.needs_action === 'update' ? 'update' : 'install',
+            })),
+            api_base_url: API_BASE_URL || null,
+            client_version: version,
+            hostname: sysInfo.hostname,
+            os_version: `${sysInfo.windows_version} (${sysInfo.windows_build})`,
+            ipv4: sysInfo.primary_ipv4,
+          });
+        } catch {
+          // Ignore if another queue started concurrently
+        } finally {
+          window.setTimeout(() => {
+            if (!cancelled) setAgentNotice(null);
+          }, 8000);
+        }
+      })();
+    }, 1500);
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+    // Run once after initial systemInfo is gathered
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [Boolean(sysInfo)]);
 
   const hasUpdate = Boolean(updateInfo?.has_update && updateInfo?.latest);
   const isForceUpdate = Boolean(hasUpdate && updateInfo?.force_update);
@@ -579,6 +684,13 @@ function AppShell() {
             </div>
           )}
 
+          {agentNotice && (
+            <div className="glass-card mb-3 flex items-center gap-2 rounded-2xl border-blue-200/80 px-4 py-2 text-xs font-medium text-blue-800 dark:border-blue-800/60 dark:text-blue-200">
+              <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin text-blue-500" />
+              <span>{agentNotice}</span>
+            </div>
+          )}
+
           {tab === 'overview' && (
             <OverviewPage
               data={sysInfo}
@@ -600,7 +712,15 @@ function AppShell() {
             />
           )}
 
-          {tab !== 'overview' && tab !== 'printer' && (
+          {tab === 'audio' && (
+            <AudioFixPage
+              clientVersion={version}
+              systemInfo={sysInfo}
+              onLogUpdated={() => setLogTick((n) => n + 1)}
+            />
+          )}
+
+          {tab !== 'overview' && tab !== 'printer' && tab !== 'audio' && (
             <div className="glass-card flex h-full min-h-0 flex-col overflow-hidden rounded-2xl p-5">
               {tab === 'opt-windows' && (
                 <OptimizeWindowsPage onLogUpdated={() => setLogTick((n) => n + 1)} />

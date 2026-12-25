@@ -1,13 +1,17 @@
 import { invoke } from '@tauri-apps/api/core';
 import type {
   ActionResult,
+  AgentCheckItem,
+  AgentDetectRequest,
   AppConfig,
+  AudioHealthResponse,
   CleanupRequest,
   CleanupResult,
   LicenseActionResult,
   LicenseInfo,
   LocalLogEntry,
   NetFxVersionStatus,
+  OfflineStatusResponse,
   PrinterHealthResponse,
   StartInstallQueueRequest,
   StartupItem,
@@ -208,4 +212,74 @@ export async function clearCurrentProductKey(): Promise<LicenseActionResult> {
 export async function openActivationSettings(): Promise<void> {
   assertTauri();
   return invoke<void>('open_activation_settings');
+}
+
+export async function getAudioServiceStatus(): Promise<AudioHealthResponse> {
+  assertTauri();
+  return invoke<AudioHealthResponse>('get_audio_service_status');
+}
+
+export async function restartAudioServices(): Promise<ActionResult> {
+  assertTauri();
+  return invoke<ActionResult>('restart_audio_services');
+}
+
+export async function scanAudioDevices(): Promise<ActionResult> {
+  assertTauri();
+  return invoke<ActionResult>('scan_audio_devices');
+}
+
+export async function runAudioTroubleshooter(): Promise<ActionResult> {
+  assertTauri();
+  return invoke<ActionResult>('run_audio_troubleshooter');
+}
+
+export async function openAudioUtility(
+  target: 'settings' | 'control' | 'mixer' | 'devmgmt'
+): Promise<ActionResult> {
+  assertTauri();
+  return invoke<ActionResult>('open_audio_utility', { target });
+}
+
+export async function checkAgents(items: AgentDetectRequest[]): Promise<AgentCheckItem[]> {
+  if (!isTauriRuntime() || items.length === 0) return [];
+  return invoke<AgentCheckItem[]>('check_agents', { items });
+}
+
+export async function getOfflineStatus(): Promise<OfflineStatusResponse> {
+  if (!isTauriRuntime()) {
+    return {
+      has_offline_packages: false,
+      has_manifest: false,
+      manifest_software_count: 0,
+      pending_logs_count: 0,
+      packages_dir: '',
+    };
+  }
+  return invoke<OfflineStatusResponse>('get_offline_status');
+}
+
+export async function loadOfflineManifest(): Promise<string | null> {
+  if (!isTauriRuntime()) return null;
+  return invoke<string | null>('load_offline_manifest');
+}
+
+export async function saveMetadataCache(filename: string, content: string): Promise<void> {
+  if (!isTauriRuntime()) return;
+  return invoke<void>('save_metadata_cache', { filename, content });
+}
+
+export async function loadMetadataCache(filename: string): Promise<string | null> {
+  if (!isTauriRuntime()) return null;
+  return invoke<string | null>('load_metadata_cache', { filename });
+}
+
+export async function flushPendingLogs(apiBaseUrl: string): Promise<number> {
+  if (!isTauriRuntime() || !apiBaseUrl.trim()) return 0;
+  return invoke<number>('flush_pending_logs', { apiBaseUrl });
+}
+
+export async function queuePendingLog(payloadJson: string): Promise<void> {
+  if (!isTauriRuntime()) return;
+  return invoke<void>('queue_pending_log', { payloadJson });
 }

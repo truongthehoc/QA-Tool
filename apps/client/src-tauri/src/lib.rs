@@ -1,8 +1,8 @@
 pub mod commands;
 pub mod utils;
 
-use commands::{installer, license, optimize, printer_fix, system_info, tools};
-use utils::{config, logger, shell};
+use commands::{agent, audio_fix, installer, license, optimize, printer_fix, system_info, tools};
+use utils::{config, logger, offline, shell};
 
 #[tauri::command]
 fn check_is_admin() -> bool {
@@ -43,6 +43,18 @@ pub fn run() {
             printer_fix::open_devices_printers,
             printer_fix::restart_lan_services,
             printer_fix::fix_printer_error_code,
+            audio_fix::get_audio_service_status,
+            audio_fix::restart_audio_services,
+            audio_fix::scan_audio_devices,
+            audio_fix::run_audio_troubleshooter,
+            audio_fix::open_audio_utility,
+            agent::check_agents,
+            offline::get_offline_status,
+            offline::load_offline_manifest,
+            offline::save_metadata_cache,
+            offline::load_metadata_cache,
+            offline::flush_pending_logs,
+            offline::queue_pending_log,
             optimize::get_windows_toggles,
             optimize::set_windows_toggle,
             optimize::get_startup_items,

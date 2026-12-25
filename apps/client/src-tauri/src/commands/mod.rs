@@ -1,3 +1,5 @@
+pub mod agent;
+pub mod audio_fix;
 pub mod installer;
 pub mod license;
 pub mod optimize;

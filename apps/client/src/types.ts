@@ -4,6 +4,10 @@ export type {
   InstallLogDTO,
   CreateInstallLogRequest,
   SoftwarePublicDTO,
+  SoftwareBundlePublicDTO,
+  OfflineManifestDTO,
+  OfflineSoftwareItemDTO,
+  OfflineBundleItemDTO,
   UpdateCheckResponse,
 } from '@it-tool/shared';
 
@@ -132,6 +136,43 @@ export interface InstallQueueItem {
   silent_args: string;
   sha256: string | null;
   timeout_seconds: number;
+  local_filename?: string | null;
+  action_type?: 'install' | 'update';
+}
+
+export interface AudioHealthResponse {
+  services: ServiceStatusItem[];
+  is_admin: boolean;
+}
+
+export interface OfflineStatusResponse {
+  has_offline_packages: boolean;
+  has_manifest: boolean;
+  manifest_software_count: number;
+  pending_logs_count: number;
+  packages_dir: string;
+}
+
+export interface AgentDetectRequest {
+  software_id: number;
+  slug: string;
+  name: string;
+  target_version: string;
+  detect_service_name: string | null;
+  detect_registry_key: string | null;
+  detect_exe_path: string | null;
+}
+
+export interface AgentCheckItem {
+  software_id: number;
+  slug: string;
+  name: string;
+  target_version: string;
+  installed: boolean;
+  installed_version: string | null;
+  service_status: string | null;
+  needs_action: 'none' | 'install' | 'update';
+  detection_source: string | null;
 }
 
 export interface StartInstallQueueRequest {
