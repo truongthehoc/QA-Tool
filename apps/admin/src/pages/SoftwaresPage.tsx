@@ -562,35 +562,41 @@ export function SoftwaresPage() {
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
-              <label className="mb-1 block text-xs font-medium text-slate-700">Tên phần mềm *</label>
+              <label className="mb-1 block text-xs font-medium text-slate-700">
+                Tên phần mềm <span className="text-red-500">*</span>
+              </label>
               <input
                 type="text"
                 required
                 value={form.name}
                 onChange={(e) => setForm({ ...form, name: e.target.value })}
                 placeholder="Nhập tên phần mềm"
-                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-500/15"
+                className="w-full rounded-lg border border-amber-300 bg-amber-50/70 px-3 py-2 text-sm outline-none transition focus:border-blue-500 focus:bg-white focus:ring-2 focus:ring-blue-500/15"
               />
             </div>
 
             <div>
-              <label className="mb-1 block text-xs font-medium text-slate-700">Slug (duy nhất) *</label>
+              <label className="mb-1 block text-xs font-medium text-slate-700">
+                Slug (duy nhất) <span className="text-red-500">*</span>
+              </label>
               <input
                 type="text"
                 required
                 value={form.slug}
                 onChange={(e) => setForm({ ...form, slug: e.target.value })}
                 placeholder="Nhập slug định danh"
-                className="w-full rounded-lg border border-slate-300 px-3 py-2 font-mono text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-500/15"
+                className="w-full rounded-lg border border-amber-300 bg-amber-50/70 px-3 py-2 font-mono text-sm outline-none transition focus:border-blue-500 focus:bg-white focus:ring-2 focus:ring-blue-500/15"
               />
             </div>
 
             <div>
-              <label className="mb-1 block text-xs font-medium text-slate-700">Danh mục *</label>
+              <label className="mb-1 block text-xs font-medium text-slate-700">
+                Danh mục <span className="text-red-500">*</span>
+              </label>
               <select
                 value={form.category}
                 onChange={(e) => setForm({ ...form, category: e.target.value })}
-                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-500/15"
+                className="w-full rounded-lg border border-amber-300 bg-amber-50/70 px-3 py-2 text-sm outline-none transition focus:border-blue-500 focus:bg-white focus:ring-2 focus:ring-blue-500/15"
               >
                 {CATEGORIES.map((cat) => (
                   <option key={cat} value={cat}>
@@ -602,23 +608,27 @@ export function SoftwaresPage() {
 
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="mb-1 block text-xs font-medium text-slate-700">Phiên bản *</label>
+                <label className="mb-1 block text-xs font-medium text-slate-700">
+                  Phiên bản <span className="text-red-500">*</span>
+                </label>
                 <input
                   type="text"
                   required
                   value={form.version}
                   onChange={(e) => setForm({ ...form, version: e.target.value })}
                   placeholder="Nhập phiên bản"
-                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm tabular-nums outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-500/15"
+                  className="w-full rounded-lg border border-amber-300 bg-amber-50/70 px-3 py-2 text-sm tabular-nums outline-none transition focus:border-blue-500 focus:bg-white focus:ring-2 focus:ring-blue-500/15"
                 />
               </div>
 
               <div>
-                <label className="mb-1 block text-xs font-medium text-slate-700">Loại bộ cài *</label>
+                <label className="mb-1 block text-xs font-medium text-slate-700">
+                  Loại bộ cài <span className="text-red-500">*</span>
+                </label>
                 <select
                   value={form.installer_type}
                   onChange={(e) => handleInstallerTypeChange(e.target.value as InstallerType)}
-                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-500/15"
+                  className="w-full rounded-lg border border-amber-300 bg-amber-50/70 px-3 py-2 text-sm outline-none transition focus:border-blue-500 focus:bg-white focus:ring-2 focus:ring-blue-500/15"
                 >
                   <option value="exe">EXE</option>
                   <option value="msi">MSI</option>
@@ -632,7 +642,7 @@ export function SoftwaresPage() {
 
           <div>
             <label className="mb-1 block text-xs font-medium text-slate-700">
-              Download URL (HTTPS) *
+              Download URL (HTTPS) <span className="text-red-500">*</span>
             </label>
             <input
               type="url"
@@ -640,7 +650,7 @@ export function SoftwaresPage() {
               value={form.download_url}
               onChange={(e) => setForm({ ...form, download_url: e.target.value })}
               placeholder="Nhập đường dẫn tải HTTPS"
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-500/15"
+              className="w-full rounded-lg border border-amber-300 bg-amber-50/70 px-3 py-2 text-sm outline-none transition focus:border-blue-500 focus:bg-white focus:ring-2 focus:ring-blue-500/15"
             />
           </div>
 

@@ -360,26 +360,30 @@ export function BundlesPage() {
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
-              <label className="mb-1 block text-xs font-medium text-slate-700">Tên gói *</label>
+              <label className="mb-1 block text-xs font-medium text-slate-700">
+                Tên gói <span className="text-red-500">*</span>
+              </label>
               <input
                 type="text"
                 required
                 value={form.name}
                 onChange={(e) => setForm({ ...form, name: e.target.value })}
                 placeholder="Gói Văn phòng cơ bản"
-                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-blue-500"
+                className="w-full rounded-lg border border-amber-300 bg-amber-50/70 px-3 py-2 text-sm outline-none transition focus:border-blue-500 focus:bg-white focus:ring-2 focus:ring-blue-500/15"
               />
             </div>
 
             <div>
-              <label className="mb-1 block text-xs font-medium text-slate-700">Slug (duy nhất) *</label>
+              <label className="mb-1 block text-xs font-medium text-slate-700">
+                Slug (duy nhất) <span className="text-red-500">*</span>
+              </label>
               <input
                 type="text"
                 required
                 value={form.slug}
                 onChange={(e) => setForm({ ...form, slug: e.target.value })}
                 placeholder="goi-van-phong"
-                className="w-full rounded-lg border border-slate-300 px-3 py-2 font-mono text-sm outline-none focus:border-blue-500"
+                className="w-full rounded-lg border border-amber-300 bg-amber-50/70 px-3 py-2 font-mono text-sm outline-none transition focus:border-blue-500 focus:bg-white focus:ring-2 focus:ring-blue-500/15"
               />
             </div>
           </div>

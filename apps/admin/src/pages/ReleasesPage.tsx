@@ -335,7 +335,7 @@ export function ReleasesPage() {
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
               <label className="mb-1 block text-xs font-medium text-slate-700">
-                Version (SemVer) *
+                Version (SemVer) <span className="text-red-500">*</span>
               </label>
               <input
                 type="text"
@@ -343,26 +343,28 @@ export function ReleasesPage() {
                 value={form.version}
                 onChange={(e) => setForm({ ...form, version: e.target.value })}
                 placeholder="Nhập phiên bản SemVer"
-                className="w-full rounded-lg border border-slate-300 px-3 py-2 font-mono text-sm tabular-nums outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-500/15"
+                className="w-full rounded-lg border border-amber-300 bg-amber-50/70 px-3 py-2 font-mono text-sm tabular-nums outline-none transition focus:border-blue-500 focus:bg-white focus:ring-2 focus:ring-blue-500/15"
               />
             </div>
 
             <div>
-              <label className="mb-1 block text-xs font-medium text-slate-700">Platform *</label>
+              <label className="mb-1 block text-xs font-medium text-slate-700">
+                Platform <span className="text-red-500">*</span>
+              </label>
               <input
                 type="text"
                 required
                 value={form.platform}
                 onChange={(e) => setForm({ ...form, platform: e.target.value })}
                 placeholder="Nhập nền tảng"
-                className="w-full rounded-lg border border-slate-300 px-3 py-2 font-mono text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-500/15"
+                className="w-full rounded-lg border border-amber-300 bg-amber-50/70 px-3 py-2 font-mono text-sm outline-none transition focus:border-blue-500 focus:bg-white focus:ring-2 focus:ring-blue-500/15"
               />
             </div>
           </div>
 
           <div>
             <label className="mb-1 block text-xs font-medium text-slate-700">
-              Download URL (.exe / updater bundle) *
+              Download URL (.exe / updater bundle) <span className="text-red-500">*</span>
             </label>
             <input
               type="url"
@@ -370,7 +372,7 @@ export function ReleasesPage() {
               value={form.download_url}
               onChange={(e) => setForm({ ...form, download_url: e.target.value })}
               placeholder="Nhập đường dẫn tải HTTPS"
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-500/15"
+              className="w-full rounded-lg border border-amber-300 bg-amber-50/70 px-3 py-2 text-sm outline-none transition focus:border-blue-500 focus:bg-white focus:ring-2 focus:ring-blue-500/15"
             />
           </div>
 
