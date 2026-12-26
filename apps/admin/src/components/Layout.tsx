@@ -1,5 +1,5 @@
 import { NavLink, Outlet } from 'react-router-dom';
-import { Layers, LogOut, Package, Rocket, ScrollText, ShieldCheck } from 'lucide-react';
+import { Layers, LogOut, Package, Rocket, ScrollText } from 'lucide-react';
 import { useAuth } from '../auth/AuthContext';
 
 const navItems = [
@@ -16,11 +16,16 @@ export function Layout() {
     <div className="flex min-h-screen bg-slate-50">
       <aside className="flex w-60 shrink-0 flex-col border-r border-slate-200 bg-slate-900 text-slate-100">
         <div className="flex items-center gap-2.5 border-b border-slate-800 px-5 py-4">
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-600">
-            <ShieldCheck className="h-5 w-5 text-white" />
-          </div>
+          <img
+            src="/qa-logo.png"
+            alt="QA"
+            draggable={false}
+            className="h-7 w-auto shrink-0 select-none object-contain"
+          />
           <div>
-            <div className="text-sm font-semibold leading-tight">QA AIO Tool</div>
+            <div className="bg-gradient-to-r from-[#4dd4e0] via-[#7c8ce8] to-[#d284be] bg-clip-text text-sm font-bold leading-tight text-transparent">
+              AIO Tool
+            </div>
             <div className="text-xs text-slate-400">Admin Console</div>
           </div>
         </div>

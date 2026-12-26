@@ -143,6 +143,12 @@ function AppShell() {
   };
   const [optimizeOpen, setOptimizeOpen] = useState(false);
   const [advancedOpen, setAdvancedOpen] = useState(false);
+
+  // Auto-collapse any sidebar dropdown group that does not contain the active tab
+  useEffect(() => {
+    setOptimizeOpen(tab.startsWith('opt-'));
+    setAdvancedOpen(tab.startsWith('tool-'));
+  }, [tab]);
   const [version, setVersion] = useState('0.3.0');
   const [isAdmin, setIsAdmin] = useState<boolean>(false);
   const [sysInfo, setSysInfo] = useState<SystemInfoResponse | null>(null);
@@ -353,12 +359,15 @@ function AppShell() {
         data-tauri-drag-region
         className="relative z-10 flex h-14 shrink-0 select-none items-center justify-between pl-5 pr-3"
       >
-        <div data-tauri-drag-region className="flex items-center gap-2.5">
-          <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br from-sky-500 to-indigo-600 text-white shadow-sm">
-            <Wrench className="h-4 w-4" />
-          </div>
-          <span className="text-[17px] font-bold tracking-tight text-slate-800 dark:text-white">
-            QA AIO Tool
+        <div data-tauri-drag-region className="flex items-center gap-2">
+          <img
+            src="/qa-logo.png"
+            alt="QA"
+            draggable={false}
+            className="h-7 w-auto shrink-0 select-none object-contain"
+          />
+          <span className="bg-gradient-to-r from-[#2fb8c8] via-[#5364c4] to-[#b566a3] bg-clip-text text-[18px] font-bold tracking-tight text-transparent dark:from-[#4dd4e0] dark:via-[#7c8ce8] dark:to-[#d284be]">
+            AIO Tool
           </span>
         </div>
 
@@ -499,7 +508,13 @@ function AppShell() {
               <button
                 type="button"
                 disabled={isForceUpdate}
-                onClick={() => setOptimizeOpen((v) => !v)}
+                onClick={() => {
+                  const next = !optimizeOpen;
+                  setOptimizeOpen(next);
+                  if (next && !tab.startsWith('tool-')) {
+                    setAdvancedOpen(false);
+                  }
+                }}
                 className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left transition disabled:opacity-50 ${
                   tab.startsWith('opt-')
                     ? 'bg-white/75 text-slate-900 shadow-xs ring-1 ring-white/90 dark:bg-slate-800/70 dark:text-white dark:ring-slate-700/60'
@@ -589,7 +604,13 @@ function AppShell() {
               <button
                 type="button"
                 disabled={isForceUpdate}
-                onClick={() => setAdvancedOpen((v) => !v)}
+                onClick={() => {
+                  const next = !advancedOpen;
+                  setAdvancedOpen(next);
+                  if (next && !tab.startsWith('opt-')) {
+                    setOptimizeOpen(false);
+                  }
+                }}
                 className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left transition disabled:opacity-50 ${
                   tab.startsWith('tool-')
                     ? 'bg-white/75 text-slate-900 shadow-xs ring-1 ring-white/90 dark:bg-slate-800/70 dark:text-white dark:ring-slate-700/60'

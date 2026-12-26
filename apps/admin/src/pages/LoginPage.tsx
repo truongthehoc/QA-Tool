@@ -1,6 +1,5 @@
 import { useState, type FormEvent } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
-import { ShieldCheck } from 'lucide-react';
 import { useAuth } from '../auth/AuthContext';
 import { ApiError } from '../api/client';
 
@@ -41,10 +40,15 @@ export function LoginPage() {
     <div className="flex min-h-screen items-center justify-center bg-slate-100 px-4">
       <div className="w-full max-w-sm rounded-2xl border border-slate-200 bg-white p-7 shadow-sm">
         <div className="mb-6 flex flex-col items-center text-center">
-          <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-xl bg-blue-600 text-white shadow-sm">
-            <ShieldCheck className="h-6 w-6" />
-          </div>
-          <h1 className="text-lg font-semibold text-slate-900">QA AIO Tool Admin</h1>
+          <img
+            src="/qa-logo.png"
+            alt="QA"
+            draggable={false}
+            className="mb-3 h-14 w-auto select-none object-contain"
+          />
+          <h1 className="bg-gradient-to-r from-[#2fb8c8] via-[#5364c4] to-[#b566a3] bg-clip-text text-lg font-bold text-transparent">
+            QA AIO Tool Admin
+          </h1>
           <p className="mt-1 text-sm text-slate-500">Đăng nhập để quản lý phần mềm & bản phát hành</p>
         </div>
 
