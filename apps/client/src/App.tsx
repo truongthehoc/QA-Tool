@@ -149,7 +149,7 @@ function AppShell() {
     setOptimizeOpen(tab.startsWith('opt-'));
     setAdvancedOpen(tab.startsWith('tool-'));
   }, [tab]);
-  const [version, setVersion] = useState('0.3.9');
+  const [version, setVersion] = useState('0.3.10');
   const [isAdmin, setIsAdmin] = useState<boolean>(false);
   const [sysInfo, setSysInfo] = useState<SystemInfoResponse | null>(null);
   const [sysLoading, setSysLoading] = useState(false);
