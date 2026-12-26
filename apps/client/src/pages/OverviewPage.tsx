@@ -11,10 +11,11 @@ import {
   ShieldAlert,
   ShieldCheck,
 } from 'lucide-react';
-import { useState } from 'react';
-import type { UpdateCheckResponse } from '@it-tool/shared';
+import { useEffect, useState } from 'react';
+import type { AppReleasePublicDTO, UpdateCheckResponse } from '@it-tool/shared';
 import { GaugeRing } from '../components/GaugeRing';
 import { API_BASE_URL } from '../services/logPayload';
+import { fetchPublishedReleases } from '../services/updater';
 import type { SystemInfoResponse } from '../types';
 
 interface OverviewPageProps {
@@ -28,59 +29,21 @@ interface OverviewPageProps {
   onCheckUpdate: () => void;
 }
 
-interface ChangelogEntry {
-  version: string;
-  date: string;
-  dotColor: string;
-  title: string;
-  items: string[];
+function parseChangelogLines(changelog: string | null): string[] {
+  if (!changelog || !changelog.trim()) {
+    return ['Cập nhật và cải thiện độ ổn định hệ thống.'];
+  }
+  return changelog
+    .split(/\r?\n/)
+    .map((line) => line.replace(/^\s*[-*•]\s*/, '').trim())
+    .filter(Boolean);
 }
 
-const CHANGELOG_ENTRIES: ChangelogEntry[] = [
-  {
-    version: 'v1.0.0',
-    date: '2026-12-25',
-    dotColor: 'bg-emerald-500',
-    title: 'Chính thức',
-    items: [
-      'Cập nhật giao diện glassmorphic 3 vùng mới: Sidebar, Thông tin hiệu suất, Nhật ký thay đổi.',
-      'Hoàn thiện cấu hình Docker Compose, Nginx Reverse Proxy và hardening bảo mật API.',
-      'Kiểm soát CORS chặt chẽ, rate-limit /auth/login và hỗ trợ tài liệu triển khai VPS.',
-    ],
-  },
-  {
-    version: 'v0.8.0',
-    date: '2026-12-25',
-    dotColor: 'bg-sky-500',
-    title: 'Auto-Update',
-    items: [
-      'Tích hợp tauri-plugin-updater hỗ trợ xác minh chữ ký số minisign.',
-      'Hỗ trợ chế độ force_update bắt buộc nâng cấp và hiển thị tiến độ tải trực tiếp.',
-      'Hoàn thiện luồng redirect ngắn hạn cho Private GitHub Releases (có cache 2 phút).',
-    ],
-  },
-  {
-    version: 'v0.5.0',
-    date: '2026-12-25',
-    dotColor: 'bg-violet-500',
-    title: 'Silent Install',
-    items: [
-      'Hàng đợi cài đặt ngầm tuần tự (.exe, .msi, ClickOnce .application) tránh lỗi MSI 1618.',
-      'Kiểm tra mã SHA-256 streaming, tự động xóa file cài tạm và bắn Windows Toast Notification.',
-      'Hỗ trợ nút Hủy hàng đợi an toàn (không kill ngang tiến trình msiexec đang commit).',
-    ],
-  },
-  {
-    version: 'v0.3.0',
-    date: '2026-12-25',
-    dotColor: 'bg-slate-400',
-    title: 'Client Core',
-    items: [
-      'Thu thập cấu hình máy (CPU, RAM, GPU, Ổ cứng, Card mạng) qua sysinfo và WMI ẩn.',
-      'Công cụ sửa lỗi máy in 1-Click: Reset Spooler, sao lưu Registry và fix 0x0000011b / 0x00000709 / 0x0000007c.',
-    ],
-  },
-];
+function formatReleaseDate(iso: string): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return iso.slice(0, 10);
+  return date.toISOString().slice(0, 10);
+}
 
 function formatGb(val: number): string {
   return `${val.toFixed(val >= 100 ? 0 : 1)} GB`;
@@ -103,6 +66,23 @@ export function OverviewPage({
   onCheckUpdate,
 }: OverviewPageProps) {
   const [gpuIdx, setGpuIdx] = useState(0);
+  const [releases, setReleases] = useState<AppReleasePublicDTO[]>([]);
+  const [releasesLoading, setReleasesLoading] = useState(true);
+
+  useEffect(() => {
+    let active = true;
+    setReleasesLoading(true);
+    fetchPublishedReleases(10)
+      .then((list) => {
+        if (active) setReleases(list);
+      })
+      .finally(() => {
+        if (active) setReleasesLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [updateInfo]);
 
   const gpus = data?.gpus ?? [];
   const activeGpu = gpus[gpuIdx] ?? gpus[0] ?? null;
@@ -372,26 +352,58 @@ export function OverviewPage({
         </div>
 
         <div className="flex-1 space-y-5 overflow-y-auto pr-1">
-          {CHANGELOG_ENTRIES.map((entry) => (
-            <div key={entry.version} className="space-y-2">
+          {releasesLoading && releases.length === 0 ? (
+            <div className="rounded-xl border border-dashed border-slate-200 bg-white/50 px-3 py-5 text-center text-xs text-slate-500 dark:border-slate-700 dark:bg-slate-900/40 dark:text-slate-400">
+              Đang tải nhật ký phát hành...
+            </div>
+          ) : releases.length === 0 ? (
+            <div className="space-y-2">
               <div className="flex items-center justify-between gap-2">
                 <div className="inline-flex items-center gap-2">
-                  <span className={`h-2 w-2 rounded-full ${entry.dotColor}`} />
+                  <span className="h-2 w-2 rounded-full bg-emerald-500" />
                   <span className="text-xs font-bold text-slate-800 dark:text-white">
-                    {entry.version} {entry.title}
+                    v{clientVersion} (Hiện tại)
                   </span>
                 </div>
-                <span className="font-mono text-[10px] text-slate-400">{entry.date}</span>
               </div>
-              <ul className="space-y-1.5 pl-4 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
-                {entry.items.map((text, idx) => (
-                  <li key={idx} className="list-disc marker:text-sky-400">
-                    {text}
-                  </li>
-                ))}
-              </ul>
+              <p className="pl-4 text-xs leading-relaxed text-slate-500 dark:text-slate-400">
+                Chưa có bản ghi changelog nào được phát hành trên server.
+              </p>
             </div>
-          ))}
+          ) : (
+            releases.map((rel, idx) => {
+              const isCurrent = rel.version === clientVersion;
+              const dotColor = isCurrent
+                ? 'bg-emerald-500'
+                : idx === 0
+                  ? 'bg-sky-500'
+                  : 'bg-slate-400';
+              const lines = parseChangelogLines(rel.changelog);
+              return (
+                <div key={`${rel.platform}-${rel.version}`} className="space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="inline-flex items-center gap-2">
+                      <span className={`h-2 w-2 shrink-0 rounded-full ${dotColor}`} />
+                      <span className="text-xs font-bold text-slate-800 dark:text-white">
+                        v{rel.version}
+                        {isCurrent ? ' (Hiện tại)' : ''}
+                      </span>
+                    </div>
+                    <span className="font-mono text-[10px] text-slate-400">
+                      {formatReleaseDate(rel.published_at)}
+                    </span>
+                  </div>
+                  <ul className="space-y-1.5 pl-4 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
+                    {lines.map((text, lineIdx) => (
+                      <li key={lineIdx} className="list-disc marker:text-sky-400">
+                        {text}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              );
+            })
+          )}
         </div>
 
         {data && (

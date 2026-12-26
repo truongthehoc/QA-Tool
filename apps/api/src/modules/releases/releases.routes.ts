@@ -37,6 +37,36 @@ async function getLatestPublishedRelease(platform: string) {
   })[0];
 }
 
+// Public: GET /api/v1/releases?platform=windows-x86_64&limit=10
+publicReleasesRouter.get(
+  '/',
+  asyncHandler(async (req, res) => {
+    const platform =
+      typeof req.query.platform === 'string' && req.query.platform.trim()
+        ? req.query.platform.trim()
+        : 'windows-x86_64';
+    const rawLimit = Number(req.query.limit);
+    const limit = Number.isFinite(rawLimit) ? Math.min(Math.max(Math.trunc(rawLimit), 1), 30) : 10;
+
+    const releases = await prisma.appRelease.findMany({
+      where: { platform, isPublished: true },
+      orderBy: [{ publishedAt: 'desc' }, { id: 'desc' }],
+      take: 50,
+    });
+
+    const sorted = [...releases]
+      .sort((a, b) => {
+        const validA = semver.valid(a.version);
+        const validB = semver.valid(b.version);
+        if (validA && validB) return semver.rcompare(validA, validB);
+        return b.publishedAt.getTime() - a.publishedAt.getTime();
+      })
+      .slice(0, limit);
+
+    res.json({ data: sorted.map(toAppReleasePublicDTO) });
+  })
+);
+
 // Public: GET /api/v1/releases/latest?current=0.1.0&platform=windows-x86_64
 publicReleasesRouter.get(
   '/latest',

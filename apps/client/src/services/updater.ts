@@ -1,5 +1,5 @@
 import { check } from '@tauri-apps/plugin-updater';
-import type { UpdateCheckResponse } from '@it-tool/shared';
+import type { AppReleasePublicDTO, DataResponse, UpdateCheckResponse } from '@it-tool/shared';
 import { API_BASE_URL } from './logPayload';
 import { isTauriRuntime } from './tauri';
 
@@ -8,6 +8,26 @@ export interface UpdateDownloadProgress {
   totalBytes: number | null;
   percent: number;
   stage: 'checking' | 'downloading' | 'installing' | 'done';
+}
+
+export async function fetchPublishedReleases(
+  limit = 10,
+  platform = 'windows-x86_64'
+): Promise<AppReleasePublicDTO[]> {
+  if (!API_BASE_URL) return [];
+  try {
+    const base = API_BASE_URL.replace(/\/+$/, '');
+    const params = new URLSearchParams({ platform, limit: String(limit) });
+    const res = await fetch(`${base}/releases?${params.toString()}`, {
+      method: 'GET',
+      headers: { Accept: 'application/json' },
+    });
+    if (!res.ok) return [];
+    const json = (await res.json()) as DataResponse<AppReleasePublicDTO[]>;
+    return Array.isArray(json.data) ? json.data : [];
+  } catch {
+    return [];
+  }
 }
 
 export async function checkLatestRelease(
