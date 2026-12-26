@@ -125,6 +125,7 @@ fn installer_filename(item: &InstallQueueItem) -> String {
         "msi" => "msi",
         "zip" => "zip",
         "clickonce" => "application",
+        "bat" => "bat",
         _ => "exe",
     };
     format!("{}.{}", slug, ext)
@@ -199,9 +200,13 @@ async fn process_single_item(
 
     // Validate installer type early
     let installer_type = item.installer_type.to_ascii_lowercase();
-    if installer_type != "exe" && installer_type != "msi" && installer_type != "clickonce" {
+    if installer_type != "exe"
+        && installer_type != "msi"
+        && installer_type != "clickonce"
+        && installer_type != "bat"
+    {
         let msg = format!(
-            "Loại bộ cài `{}` chưa hỗ trợ tự động cài (hỗ trợ exe, msi, clickonce).",
+            "Loại bộ cài `{}` chưa hỗ trợ tự động cài (hỗ trợ exe, msi, clickonce, bat).",
             installer_type
         );
         emit_progress(
@@ -631,6 +636,14 @@ async fn process_single_item(
         let mut c = Command::new("msiexec.exe");
         let msi_args = args::build_msi_args(&file_path_str, &item.silent_args);
         c.args(msi_args);
+        c
+    } else if installer_type == "bat" {
+        let mut c = Command::new("cmd.exe");
+        c.args(["/C", &file_path_str]);
+        let bat_args = args::parse_args(&item.silent_args);
+        if !bat_args.is_empty() {
+            c.args(bat_args);
+        }
         c
     } else if installer_type == "clickonce" {
         // Launch ClickOnce (.application) manifest via Windows ClickOnce Deployment Host.

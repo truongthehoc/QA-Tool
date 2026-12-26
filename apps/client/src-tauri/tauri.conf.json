@@ -29,7 +29,7 @@
   "bundle": {
     "active": true,
     "targets": ["nsis"],
-    "createUpdaterArtifacts": false,
+    "createUpdaterArtifacts": true,
     "icon": [
       "icons/32x32.png",
       "icons/64x64.png",
@@ -45,10 +45,9 @@
   },
   "plugins": {
     "updater": {
-      "dangerousInsecureTransportProtocol": true,
-      "pubkey": "",
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDVGRUE4QzM5MDM3Qjc5NjYKUldSbWVYc0RPWXpxWDdYenFWSStDZGNjcDhhSXV4NEpCWE1WVndDTDBwakpIVllHOWJTNlBFRU0K",
       "endpoints": [
-        "http://localhost:3000/api/v1/updater/{{target}}/{{arch}}/{{current_version}}"
+        "https://tool.qastories.com/api/v1/updater/{{target}}/{{arch}}/{{current_version}}"
       ],
       "windows": {
         "installMode": "passive"

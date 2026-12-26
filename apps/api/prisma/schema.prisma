@@ -17,6 +17,7 @@ enum InstallerType {
   msi
   zip
   clickonce
+  bat
 }
 
 enum ActionType {

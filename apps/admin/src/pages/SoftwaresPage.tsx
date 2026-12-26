@@ -588,6 +588,7 @@ export function SoftwaresPage() {
                   <option value="exe">EXE</option>
                   <option value="msi">MSI</option>
                   <option value="clickonce">ClickOnce (.application)</option>
+                  <option value="bat">Batch Script (.bat)</option>
                   <option value="zip">ZIP</option>
                 </select>
               </div>
@@ -634,6 +635,10 @@ export function SoftwaresPage() {
                 {form.installer_type === 'clickonce' ? (
                   <span className="text-[11px] text-slate-500">
                     ClickOnce (.application) tự mở qua Windows Deployment Host, không cần cờ cài đặt ngầm.
+                  </span>
+                ) : form.installer_type === 'bat' ? (
+                  <span className="text-[11px] text-slate-500">
+                    Script .bat chạy qua cmd.exe /C — không bắt buộc điền Silent Args (để trống nếu script tự chạy im lặng bên trong).
                   </span>
                 ) : (
                   <>
