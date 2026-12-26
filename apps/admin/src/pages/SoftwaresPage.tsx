@@ -855,7 +855,7 @@ export function SoftwaresPage() {
                 onChange={(e) => setForm({ ...form, is_enabled: e.target.checked })}
                 className="h-4 w-4 rounded border-slate-300 text-blue-600"
               />
-              Bật hiển thị cho Client
+              Hiển thị trong danh sách Client
             </label>
 
             <label className="inline-flex cursor-pointer items-center gap-2 text-sm text-slate-700">
@@ -865,7 +865,7 @@ export function SoftwaresPage() {
                 onChange={(e) => setForm({ ...form, is_auto_install: e.target.checked })}
                 className="h-4 w-4 rounded border-slate-300 text-blue-600"
               />
-              Tự cài &amp; cập nhật ngầm khi mở Tool (Agent)
+              Tự cài &amp; cập nhật ngầm khi mở Tool (Agent — vẫn chạy kể cả khi ẩn)
             </label>
           </div>
 

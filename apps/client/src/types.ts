@@ -182,6 +182,7 @@ export interface StartInstallQueueRequest {
   hostname: string;
   os_version: string | null;
   ipv4: string | null;
+  silent?: boolean;
 }
 
 export interface InstallProgressEvent {

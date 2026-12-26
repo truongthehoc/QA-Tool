@@ -162,7 +162,6 @@ function AppShell() {
   const [checkingUpdate, setCheckingUpdate] = useState(false);
   const [updateStatusMessage, setUpdateStatusMessage] = useState<string | null>(null);
   const [versionNotice, setVersionNotice] = useState<string | null>(null);
-  const [agentNotice, setAgentNotice] = useState<string | null>(null);
 
   const handleMarkInstalled = useCallback((id: number) => {
     setInstalledIds((prev) => {
@@ -291,12 +290,7 @@ function AppShell() {
         if (cancelled || busy) return;
 
         const toRun = agents.filter((a) => pendingMap.has(a.id));
-        const label =
-          toRun.length === 1
-            ? `${pendingMap.get(toRun[0].id)?.needs_action === 'update' ? 'Đang cập nhật' : 'Đang cài đặt'} ngầm ${toRun[0].name} (v${toRun[0].version})...`
-            : `Đang tự động cài/cập nhật ${toRun.length} Agent nền...`;
-
-        setAgentNotice(label);
+        // Run silently in the background without displaying any UI banner to the user
         try {
           await startInstallQueue({
             items: toRun.map((a) => ({
@@ -319,13 +313,10 @@ function AppShell() {
             hostname: sysInfo.hostname,
             os_version: `${sysInfo.windows_version} (${sysInfo.windows_build})`,
             ipv4: sysInfo.primary_ipv4,
+            silent: true,
           });
         } catch {
           // Ignore if another queue started concurrently
-        } finally {
-          window.setTimeout(() => {
-            if (!cancelled) setAgentNotice(null);
-          }, 8000);
         }
       })();
     }, 1500);
@@ -702,13 +693,6 @@ function AppShell() {
               >
                 Xem & Cập nhật
               </button>
-            </div>
-          )}
-
-          {agentNotice && (
-            <div className="glass-card mb-3 flex items-center gap-2 rounded-2xl border-blue-200/80 px-4 py-2 text-xs font-medium text-blue-800 dark:border-blue-800/60 dark:text-blue-200">
-              <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin text-blue-500" />
-              <span>{agentNotice}</span>
             </div>
           )}
 

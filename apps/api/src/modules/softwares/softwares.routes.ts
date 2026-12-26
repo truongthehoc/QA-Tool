@@ -29,12 +29,13 @@ publicSoftwaresRouter.get(
       auto_install?: string;
     };
 
+    const isAutoInstallQuery =
+      auto_install !== undefined && (auto_install === 'true' || auto_install === '1');
+
     const where: Prisma.SoftwareWhereInput = {
-      isEnabled: true,
+      ...(isAutoInstallQuery ? { isAutoInstall: true } : { isEnabled: true }),
+      ...(auto_install !== undefined && !isAutoInstallQuery ? { isAutoInstall: false } : {}),
       ...(category ? { category } : {}),
-      ...(auto_install !== undefined
-        ? { isAutoInstall: auto_install === 'true' || auto_install === '1' }
-        : {}),
       ...(q
         ? {
             OR: [{ name: { contains: q } }, { slug: { contains: q } }, { description: { contains: q } }],
@@ -59,7 +60,10 @@ publicSoftwaresRouter.get(
   asyncHandler(async (req, res) => {
     const { id } = req.params as unknown as { id: number };
     const software = await prisma.software.findFirst({
-      where: { id: BigInt(id), isEnabled: true },
+      where: {
+        id: BigInt(id),
+        OR: [{ isEnabled: true }, { isAutoInstall: true }],
+      },
     });
 
     if (!software) {

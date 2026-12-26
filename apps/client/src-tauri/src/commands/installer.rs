@@ -44,6 +44,8 @@ pub struct StartInstallQueueRequest {
     pub hostname: String,
     pub os_version: Option<String>,
     pub ipv4: Option<String>,
+    #[serde(default)]
+    pub silent: bool,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -924,7 +926,9 @@ pub async fn start_install_queue(
         }
         let body = parts.join(" · ");
 
-        toast::show_windows_toast(title, &body);
+        if !request.silent {
+            toast::show_windows_toast(title, &body);
+        }
         let _ = app.emit("install-batch-complete", summary);
     });
 
