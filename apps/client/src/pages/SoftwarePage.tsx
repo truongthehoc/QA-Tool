@@ -465,7 +465,11 @@ export function SoftwarePage({
   const handleCancel = async () => {
     setIsCancelling(true);
     try {
-      await cancelInstallQueue();
+      const requested = await cancelInstallQueue();
+      if (!requested) {
+        setIsRunning(false);
+        setIsCancelling(false);
+      }
     } catch (err) {
       setIsCancelling(false);
       setError(err instanceof Error ? err.message : String(err));

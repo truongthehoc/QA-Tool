@@ -18,6 +18,8 @@ use crate::utils::shell::CREATE_NO_WINDOW;
 pub struct InstallQueueState {
     pub is_running: Arc<AtomicBool>,
     pub cancel_requested: Arc<AtomicBool>,
+    pub silent_is_running: Arc<AtomicBool>,
+    pub silent_cancel_requested: Arc<AtomicBool>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -117,8 +119,16 @@ fn resolve_download_url(item: &InstallQueueItem, api_base_url: &Option<String>) 
     Ok(url)
 }
 
-fn emit_progress(app: &AppHandle, event: InstallProgressEvent) {
-    let _ = app.emit("install-progress", event);
+fn emit_progress(app: &AppHandle, emit_events: bool, event: InstallProgressEvent) {
+    if emit_events {
+        let _ = app.emit("install-progress", event);
+    }
+}
+
+async fn wait_for_cancel(cancel_requested: &Arc<AtomicBool>) {
+    while !cancel_requested.load(Ordering::SeqCst) {
+        tokio::time::sleep(Duration::from_millis(200)).await;
+    }
 }
 
 fn installer_filename(item: &InstallQueueItem) -> String {
@@ -182,10 +192,12 @@ async fn process_single_item(
     meta: &StartInstallQueueRequest,
 ) -> (&'static str, Option<i32>, String, u64) {
     let started = Instant::now();
+    let emit_events = !meta.silent;
 
     if cancel_requested.load(Ordering::SeqCst) {
         emit_progress(
             app,
+            emit_events,
             InstallProgressEvent {
                 software_id: item.id,
                 status: "skipped".to_string(),
@@ -213,6 +225,7 @@ async fn process_single_item(
         );
         emit_progress(
             app,
+            emit_events,
             InstallProgressEvent {
                 software_id: item.id,
                 status: "failed".to_string(),
@@ -232,6 +245,7 @@ async fn process_single_item(
         let msg = "Thiếu quyền Administrator để cài đặt phần mềm ngầm.".to_string();
         emit_progress(
             app,
+            emit_events,
             InstallProgressEvent {
                 software_id: item.id,
                 status: "failed".to_string(),
@@ -252,6 +266,7 @@ async fn process_single_item(
         Err(e) => {
             emit_progress(
                 app,
+                emit_events,
                 InstallProgressEvent {
                     software_id: item.id,
                     status: "failed".to_string(),
@@ -279,6 +294,7 @@ async fn process_single_item(
     let (downloaded_bytes, total_bytes): (u64, Option<u64>) = if let Some(local_path) = local_source {
         emit_progress(
             app,
+            emit_events,
             InstallProgressEvent {
                 software_id: item.id,
                 status: "downloading".to_string(),
@@ -294,6 +310,7 @@ async fn process_single_item(
             Ok(bytes) => {
                 emit_progress(
                     app,
+                    emit_events,
                     InstallProgressEvent {
                         software_id: item.id,
                         status: "downloading".to_string(),
@@ -320,6 +337,7 @@ async fn process_single_item(
                 cache::cleanup_item_dir(&item_dir);
                 emit_progress(
                     app,
+                    emit_events,
                     InstallProgressEvent {
                         software_id: item.id,
                         status: "failed".to_string(),
@@ -337,6 +355,7 @@ async fn process_single_item(
 
         emit_progress(
             app,
+            emit_events,
             InstallProgressEvent {
                 software_id: item.id,
                 status: "downloading".to_string(),
@@ -349,21 +368,16 @@ async fn process_single_item(
             },
         );
 
-    let response = match client
-        .get(&download_url)
-        .timeout(Duration::from_secs(300))
-        .send()
-        .await
-    {
-        Ok(r) => r,
-        Err(e) => {
+    let response = tokio::select! {
+        _ = wait_for_cancel(cancel_requested) => {
             cache::cleanup_item_dir(&item_dir);
-            let msg = format!("Lỗi tải file: {}", e);
+            let msg = "Đã hủy hàng đợi khi đang kết nối tải file.".to_string();
             emit_progress(
                 app,
+                emit_events,
                 InstallProgressEvent {
                     software_id: item.id,
-                    status: "failed".to_string(),
+                    status: "skipped".to_string(),
                     progress: 0,
                     downloaded_bytes: 0,
                     total_bytes: None,
@@ -372,8 +386,33 @@ async fn process_single_item(
                     duration_ms: Some(started.elapsed().as_millis() as u64),
                 },
             );
-            return ("failed", None, msg, started.elapsed().as_millis() as u64);
+            return ("skipped", None, msg, started.elapsed().as_millis() as u64);
         }
+        res = client
+            .get(&download_url)
+            .timeout(Duration::from_secs(300))
+            .send() => match res {
+                Ok(r) => r,
+                Err(e) => {
+                    cache::cleanup_item_dir(&item_dir);
+                    let msg = format!("Lỗi tải file: {}", e);
+                    emit_progress(
+                        app,
+                        emit_events,
+                        InstallProgressEvent {
+                            software_id: item.id,
+                            status: "failed".to_string(),
+                            progress: 0,
+                            downloaded_bytes: 0,
+                            total_bytes: None,
+                            exit_code: None,
+                            message: Some(msg.clone()),
+                            duration_ms: Some(started.elapsed().as_millis() as u64),
+                        },
+                    );
+                    return ("failed", None, msg, started.elapsed().as_millis() as u64);
+                }
+            }
     };
 
     if !response.status().is_success() {
@@ -382,6 +421,7 @@ async fn process_single_item(
         let msg = format!("Máy chủ tải file trả về HTTP {}.", status_code);
         emit_progress(
             app,
+            emit_events,
             InstallProgressEvent {
                 software_id: item.id,
                 status: "failed".to_string(),
@@ -408,6 +448,7 @@ async fn process_single_item(
             let msg = format!("Không thể ghi file tạm: {}", e);
             emit_progress(
                 app,
+                emit_events,
                 InstallProgressEvent {
                     software_id: item.id,
                     status: "failed".to_string(),
@@ -431,6 +472,7 @@ async fn process_single_item(
             let msg = "Đã hủy hàng đợi khi đang tải file.".to_string();
             emit_progress(
                 app,
+                emit_events,
                 InstallProgressEvent {
                     software_id: item.id,
                     status: "skipped".to_string(),
@@ -453,6 +495,7 @@ async fn process_single_item(
                 let msg = format!("Kết nối tải bị gián đoạn: {}", e);
                 emit_progress(
                     app,
+                    emit_events,
                     InstallProgressEvent {
                         software_id: item.id,
                         status: "failed".to_string(),
@@ -474,6 +517,7 @@ async fn process_single_item(
             let msg = format!("Lỗi ghi dữ liệu xuống đĩa: {}", e);
             emit_progress(
                 app,
+                emit_events,
                 InstallProgressEvent {
                     software_id: item.id,
                     status: "failed".to_string(),
@@ -501,6 +545,7 @@ async fn process_single_item(
             last_emit = Instant::now();
             emit_progress(
                 app,
+                emit_events,
                 InstallProgressEvent {
                     software_id: item.id,
                     status: "downloading".to_string(),
@@ -530,6 +575,7 @@ async fn process_single_item(
         let expected = expected_raw.to_ascii_lowercase();
         emit_progress(
             app,
+            emit_events,
             InstallProgressEvent {
                 software_id: item.id,
                 status: "verifying".to_string(),
@@ -554,6 +600,7 @@ async fn process_single_item(
                 cache::cleanup_item_dir(&item_dir);
                 emit_progress(
                     app,
+                    emit_events,
                     InstallProgressEvent {
                         software_id: item.id,
                         status: "failed".to_string(),
@@ -583,6 +630,7 @@ async fn process_single_item(
             );
             emit_progress(
                 app,
+                emit_events,
                 InstallProgressEvent {
                     software_id: item.id,
                     status: "failed".to_string(),
@@ -604,6 +652,7 @@ async fn process_single_item(
         let msg = "Đã hủy hàng đợi trước khi khởi chạy trình cài đặt.".to_string();
         emit_progress(
             app,
+            emit_events,
             InstallProgressEvent {
                 software_id: item.id,
                 status: "skipped".to_string(),
@@ -621,6 +670,7 @@ async fn process_single_item(
     // 4. Execute silent installer directly (no shell string concatenation)
     emit_progress(
         app,
+        emit_events,
         InstallProgressEvent {
             software_id: item.id,
             status: "installing".to_string(),
@@ -678,6 +728,7 @@ async fn process_single_item(
             let msg = format!("Không thể khởi chạy trình cài đặt: {}", e);
             emit_progress(
                 app,
+                emit_events,
                 InstallProgressEvent {
                     software_id: item.id,
                     status: "failed".to_string(),
@@ -695,10 +746,11 @@ async fn process_single_item(
 
     let pid = child.id();
     let timeout_secs = item.timeout_seconds.clamp(30, 3600);
+    let can_kill_on_cancel = installer_type != "msi";
 
-    let (final_status, exit_code, message) =
-        match tokio::time::timeout(Duration::from_secs(timeout_secs), child.wait()).await {
-            Ok(Ok(status)) => {
+    let (final_status, exit_code, message) = tokio::select! {
+        wait_res = child.wait() => match wait_res {
+            Ok(status) => {
                 let code = status.code();
                 match code {
                     Some(0) => (
@@ -732,20 +784,29 @@ async fn process_single_item(
                     ),
                 }
             }
-            Ok(Err(e)) => (
+            Err(e) => (
                 "failed",
                 None,
                 format!("Lỗi chờ tiến trình cài đặt: {}", e),
             ),
-            Err(_) => {
-                kill_process_tree(pid).await;
-                (
-                    "timeout",
-                    None,
-                    format!("Quá thời gian cài đặt ({} giây) — đã dừng tiến trình.", timeout_secs),
-                )
-            }
-        };
+        },
+        _ = wait_for_cancel(cancel_requested), if can_kill_on_cancel => {
+            kill_process_tree(pid).await;
+            (
+                "skipped",
+                None,
+                "Đã hủy cài đặt theo yêu cầu.".to_string(),
+            )
+        }
+        _ = tokio::time::sleep(Duration::from_secs(timeout_secs)) => {
+            kill_process_tree(pid).await;
+            (
+                "timeout",
+                None,
+                format!("Quá thời gian cài đặt ({} giây) — đã dừng tiến trình.", timeout_secs),
+            )
+        }
+    };
 
     // 5. Always clean up temp files
     cache::cleanup_item_dir(&item_dir);
@@ -760,6 +821,7 @@ async fn process_single_item(
 
     emit_progress(
         app,
+        emit_events,
         InstallProgressEvent {
             software_id: item.id,
             status: ui_status.to_string(),
@@ -775,7 +837,7 @@ async fn process_single_item(
     // Log locally
     let local_level = match final_status {
         "success" => "success",
-        "reboot_required" => "warning",
+        "reboot_required" | "skipped" => "warning",
         _ => "error",
     };
     logger::write_log(
@@ -785,31 +847,33 @@ async fn process_single_item(
         &format!("{} ({}): {}", item.name, item.version, message),
     );
 
-    // Best-effort remote log POST /api/v1/logs
-    let error_message = if final_status == "success" {
-        None
-    } else {
-        Some(message.chars().take(4000).collect())
-    };
-    send_remote_log(
-        client,
-        api_base_url,
-        RemoteLogPayload {
-            software_id: item.id,
-            software_name: item.name.clone(),
-            action_type: item.action_type.clone().unwrap_or_else(|| "install".to_string()),
-            action_name: None,
-            client_version: meta.client_version.clone(),
-            hostname: meta.hostname.clone(),
-            os_version: meta.os_version.clone(),
-            ipv4: meta.ipv4.clone(),
-            status: final_status.to_string(),
-            exit_code,
-            duration_ms,
-            error_message,
-        },
-    )
-    .await;
+    // Best-effort remote log POST /api/v1/logs (API only accepts success/reboot_required/failed/timeout)
+    if final_status != "skipped" {
+        let error_message = if final_status == "success" {
+            None
+        } else {
+            Some(message.chars().take(4000).collect())
+        };
+        send_remote_log(
+            client,
+            api_base_url,
+            RemoteLogPayload {
+                software_id: item.id,
+                software_name: item.name.clone(),
+                action_type: item.action_type.clone().unwrap_or_else(|| "install".to_string()),
+                action_name: None,
+                client_version: meta.client_version.clone(),
+                hostname: meta.hostname.clone(),
+                os_version: meta.os_version.clone(),
+                ipv4: meta.ipv4.clone(),
+                status: final_status.to_string(),
+                exit_code,
+                duration_ms,
+                error_message,
+            },
+        )
+        .await;
+    }
 
     (final_status, exit_code, message, duration_ms)
 }
@@ -824,23 +888,35 @@ pub async fn start_install_queue(
         return Err("Danh sách phần mềm cần cài đặt đang trống.".to_string());
     }
 
-    if state
-        .is_running
+    let is_silent = request.silent;
+    let (target_running, target_cancel) = if is_silent {
+        (&state.silent_is_running, &state.silent_cancel_requested)
+    } else {
+        (&state.is_running, &state.cancel_requested)
+    };
+
+    if target_running
         .compare_exchange(false, true, Ordering::SeqCst, Ordering::SeqCst)
         .is_err()
     {
-        return Err("Đang có một hàng đợi cài đặt khác chạy.".to_string());
+        return Err(if is_silent {
+            "Đang có tiến trình cập nhật Agent nền chạy.".to_string()
+        } else {
+            "Đang có một hàng đợi cài đặt khác chạy.".to_string()
+        });
     }
 
-    state.cancel_requested.store(false, Ordering::SeqCst);
+    target_cancel.store(false, Ordering::SeqCst);
 
-    let is_running = Arc::clone(&state.is_running);
-    let cancel_requested = Arc::clone(&state.cancel_requested);
+    let is_running = Arc::clone(target_running);
+    let cancel_requested = Arc::clone(target_cancel);
+    let emit_events = !is_silent;
 
-    // Emit initial queued status for all selected items
+    // Emit initial queued status for all selected items (user queue only)
     for item in &request.items {
         emit_progress(
             &app,
+            emit_events,
             InstallProgressEvent {
                 software_id: item.id,
                 status: "queued".to_string(),
@@ -908,35 +984,35 @@ pub async fn start_install_queue(
         is_running.store(false, Ordering::SeqCst);
         cancel_requested.store(false, Ordering::SeqCst);
 
-        let title = if summary.cancelled {
-            "Hàng đợi cài đặt đã dừng"
-        } else {
-            "Hoàn tất cài đặt phần mềm"
-        };
-        let mut parts = Vec::new();
-        parts.push(format!("Thành công: {}", summary.success));
-        if summary.reboot_required > 0 {
-            parts.push(format!("Cần reboot: {}", summary.reboot_required));
-        }
-        if summary.failed > 0 {
-            parts.push(format!("Lỗi: {}", summary.failed));
-        }
-        if summary.skipped > 0 {
-            parts.push(format!("Bỏ qua: {}", summary.skipped));
-        }
-        let body = parts.join(" · ");
-
         if !request.silent {
+            let title = if summary.cancelled {
+                "Hàng đợi cài đặt đã dừng"
+            } else {
+                "Hoàn tất cài đặt phần mềm"
+            };
+            let mut parts = Vec::new();
+            parts.push(format!("Thành công: {}", summary.success));
+            if summary.reboot_required > 0 {
+                parts.push(format!("Cần reboot: {}", summary.reboot_required));
+            }
+            if summary.failed > 0 {
+                parts.push(format!("Lỗi: {}", summary.failed));
+            }
+            if summary.skipped > 0 {
+                parts.push(format!("Bỏ qua: {}", summary.skipped));
+            }
+            let body = parts.join(" · ");
+
             toast::show_windows_toast(title, &body);
+            let _ = app.emit("install-batch-complete", summary);
         }
-        let _ = app.emit("install-batch-complete", summary);
     });
 
     Ok(())
 }
 
-/// Requests safe cancellation of the install queue.
-/// Does NOT kill an in-flight `msiexec` installer mid-commit.
+/// Requests safe cancellation of the user install queue.
+/// Non-MSI processes are terminated promptly; in-flight `msiexec` is allowed to finish safely.
 #[tauri::command]
 pub fn cancel_install_queue(state: State<'_, InstallQueueState>) -> bool {
     if state.is_running.load(Ordering::SeqCst) {
