@@ -32,6 +32,14 @@ interface SoftwareFormState {
   is_enabled: boolean;
 }
 
+const DEFAULT_SILENT_ARGS_BY_TYPE: Record<InstallerType, string> = {
+  exe: '/S',
+  msi: '/qn /norestart',
+  bat: '',
+  clickonce: '',
+  zip: '',
+};
+
 const emptyForm: SoftwareFormState = {
   slug: '',
   name: '',
@@ -40,7 +48,7 @@ const emptyForm: SoftwareFormState = {
   version: '',
   installer_type: 'exe',
   download_url: '',
-  silent_args: '',
+  silent_args: DEFAULT_SILENT_ARGS_BY_TYPE.exe,
   sha256: '',
   file_size_mb: '',
   timeout_seconds: '600',
@@ -119,6 +127,13 @@ const SILENT_ARGS_PRESETS: SilentArgsPreset[] = [
     args: '',
     examples: 'Ứng dụng nội bộ .NET / HIS (.application)',
     note: 'Chạy qua rundll32 dfshim.dll — không cần Silent Args (để trống).',
+  },
+  {
+    type: 'bat',
+    engine: 'Batch Script (.bat)',
+    args: '',
+    examples: 'Script cài Agent, script cấu hình tự động...',
+    note: 'Chạy qua cmd.exe /C — để trống nếu script tự chạy im lặng (tránh dùng lệnh pause).',
   },
 ];
 
@@ -208,6 +223,28 @@ export function SoftwaresPage() {
     });
     setFormError(null);
     setModalOpen(true);
+  }
+
+  function handleInstallerTypeChange(nextType: InstallerType) {
+    setForm((prev) => {
+      const currentArgs = prev.silent_args.trim();
+      const isDefaultOrPreset =
+        currentArgs === '' ||
+        currentArgs === DEFAULT_SILENT_ARGS_BY_TYPE[prev.installer_type] ||
+        SILENT_ARGS_PRESETS.some((p) => p.args && p.args === currentArgs);
+      const shouldAutoFill =
+        !editing ||
+        nextType === 'bat' ||
+        nextType === 'clickonce' ||
+        nextType === 'zip' ||
+        isDefaultOrPreset;
+
+      return {
+        ...prev,
+        installer_type: nextType,
+        silent_args: shouldAutoFill ? DEFAULT_SILENT_ARGS_BY_TYPE[nextType] : prev.silent_args,
+      };
+    });
   }
 
   async function handleSave(e: FormEvent) {
@@ -580,9 +617,7 @@ export function SoftwaresPage() {
                 <label className="mb-1 block text-xs font-medium text-slate-700">Loại bộ cài *</label>
                 <select
                   value={form.installer_type}
-                  onChange={(e) =>
-                    setForm({ ...form, installer_type: e.target.value as InstallerType })
-                  }
+                  onChange={(e) => handleInstallerTypeChange(e.target.value as InstallerType)}
                   className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-500/15"
                 >
                   <option value="exe">EXE</option>
