@@ -318,10 +318,10 @@ export function SoftwaresPage() {
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-xl font-semibold text-slate-900">Quản lý Phần mềm</h1>
-          <p className="text-sm text-slate-500">
+          <h1 className="text-lg font-semibold text-slate-900 sm:text-xl">Quản lý Phần mềm</h1>
+          <p className="text-xs text-slate-500 sm:text-sm">
             Cấu hình danh mục, đường dẫn GitHub Releases và cờ cài đặt ngầm
           </p>
         </div>
@@ -329,7 +329,7 @@ export function SoftwaresPage() {
           <button
             type="button"
             onClick={() => void loadSoftwares()}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+            className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 sm:flex-none"
           >
             <RefreshCw className="h-4 w-4" />
             Làm mới
@@ -338,7 +338,7 @@ export function SoftwaresPage() {
             <button
               type="button"
               onClick={openCreateModal}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-3.5 py-2 text-sm font-medium text-white hover:bg-blue-700"
+              className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-blue-600 px-3.5 py-2 text-sm font-medium text-white hover:bg-blue-700 sm:flex-none"
             >
               <Plus className="h-4 w-4" />
               Thêm phần mềm
@@ -348,8 +348,8 @@ export function SoftwaresPage() {
       </div>
 
       {/* Filters */}
-      <div className="flex flex-wrap items-center gap-3 rounded-xl border border-slate-200 bg-white p-3.5">
-        <div className="relative min-w-[220px] flex-1">
+      <div className="flex flex-col gap-2.5 rounded-xl border border-slate-200 bg-white p-3 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3 sm:p-3.5">
+        <div className="relative flex-1 sm:min-w-[220px]">
           <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
           <input
             type="text"
@@ -363,34 +363,36 @@ export function SoftwaresPage() {
           />
         </div>
 
-        <select
-          value={categoryFilter}
-          onChange={(e) => {
-            setPage(1);
-            setCategoryFilter(e.target.value);
-          }}
-          className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-blue-500"
-        >
-          <option value="">Tất cả danh mục</option>
-          {CATEGORIES.map((cat) => (
-            <option key={cat} value={cat}>
-              {cat}
-            </option>
-          ))}
-        </select>
+        <div className="grid grid-cols-2 gap-2.5 sm:flex sm:gap-3">
+          <select
+            value={categoryFilter}
+            onChange={(e) => {
+              setPage(1);
+              setCategoryFilter(e.target.value);
+            }}
+            className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-blue-500 sm:w-auto"
+          >
+            <option value="">Tất cả danh mục</option>
+            {CATEGORIES.map((cat) => (
+              <option key={cat} value={cat}>
+                {cat}
+              </option>
+            ))}
+          </select>
 
-        <select
-          value={statusFilter}
-          onChange={(e) => {
-            setPage(1);
-            setStatusFilter(e.target.value as 'all' | 'true' | 'false');
-          }}
-          className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-blue-500"
-        >
-          <option value="all">Mọi trạng thái</option>
-          <option value="true">Đang bật</option>
-          <option value="false">Đã tắt</option>
-        </select>
+          <select
+            value={statusFilter}
+            onChange={(e) => {
+              setPage(1);
+              setStatusFilter(e.target.value as 'all' | 'true' | 'false');
+            }}
+            className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-blue-500 sm:w-auto"
+          >
+            <option value="all">Mọi trạng thái</option>
+            <option value="true">Đang bật</option>
+            <option value="false">Đã tắt</option>
+          </select>
+        </div>
       </div>
 
       {error && (

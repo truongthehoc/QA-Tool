@@ -154,10 +154,10 @@ export function ReleasesPage() {
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-xl font-semibold text-slate-900">Phát hành phiên bản Tool</h1>
-          <p className="text-sm text-slate-500">
+          <h1 className="text-lg font-semibold text-slate-900 sm:text-xl">Phát hành phiên bản Tool</h1>
+          <p className="text-xs text-slate-500 sm:text-sm">
             Quản lý các bản cập nhật `.exe` và chữ ký `minisign` cho Desktop Client (auto-update)
           </p>
         </div>
@@ -165,7 +165,7 @@ export function ReleasesPage() {
           <button
             type="button"
             onClick={() => void loadReleases()}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+            className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 sm:flex-none"
           >
             <RefreshCw className="h-4 w-4" />
             Làm mới
@@ -174,7 +174,7 @@ export function ReleasesPage() {
             <button
               type="button"
               onClick={openCreateModal}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-3.5 py-2 text-sm font-medium text-white hover:bg-blue-700"
+              className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-blue-600 px-3.5 py-2 text-sm font-medium text-white hover:bg-blue-700 sm:flex-none"
             >
               <Plus className="h-4 w-4" />
               Phát hành mới

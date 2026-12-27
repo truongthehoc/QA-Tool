@@ -85,17 +85,17 @@ export function LogsPage() {
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-xl font-semibold text-slate-900">Nhật ký cài đặt & lỗi</h1>
-          <p className="text-sm text-slate-500">
+          <h1 className="text-lg font-semibold text-slate-900 sm:text-xl">Nhật ký cài đặt & lỗi</h1>
+          <p className="text-xs text-slate-500 sm:text-sm">
             Lịch sử thực thi gửi về từ các máy trạm Windows ({total} bản ghi)
           </p>
         </div>
         <button
           type="button"
           onClick={() => void loadLogs()}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+          className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 sm:w-auto"
         >
           <RefreshCw className="h-4 w-4" />
           Làm mới
@@ -103,8 +103,8 @@ export function LogsPage() {
       </div>
 
       {/* Filters */}
-      <div className="flex flex-wrap items-center gap-3 rounded-xl border border-slate-200 bg-white p-3.5">
-        <div className="relative min-w-[220px] flex-1">
+      <div className="flex flex-col gap-2.5 rounded-xl border border-slate-200 bg-white p-3 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3 sm:p-3.5">
+        <div className="relative flex-1 sm:min-w-[220px]">
           <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
           <input
             type="text"
@@ -118,35 +118,37 @@ export function LogsPage() {
           />
         </div>
 
-        <select
-          value={actionFilter}
-          onChange={(e) => {
-            setPage(1);
-            setActionFilter(e.target.value as '' | ActionType);
-          }}
-          className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-blue-500"
-        >
-          <option value="">Mọi hành động</option>
-          <option value="install">Cài đặt</option>
-          <option value="printer_fix">Fix máy in</option>
-          <option value="audio_fix">Fix âm thanh</option>
-          <option value="update">Cập nhật Tool</option>
-        </select>
+        <div className="grid grid-cols-2 gap-2.5 sm:flex sm:gap-3">
+          <select
+            value={actionFilter}
+            onChange={(e) => {
+              setPage(1);
+              setActionFilter(e.target.value as '' | ActionType);
+            }}
+            className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-blue-500 sm:w-auto"
+          >
+            <option value="">Mọi hành động</option>
+            <option value="install">Cài đặt</option>
+            <option value="printer_fix">Fix máy in</option>
+            <option value="audio_fix">Fix âm thanh</option>
+            <option value="update">Cập nhật Tool</option>
+          </select>
 
-        <select
-          value={statusFilter}
-          onChange={(e) => {
-            setPage(1);
-            setStatusFilter(e.target.value as '' | InstallStatus);
-          }}
-          className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-blue-500"
-        >
-          <option value="">Mọi trạng thái</option>
-          <option value="success">Thành công</option>
-          <option value="reboot_required">Cần Reboot</option>
-          <option value="failed">Thất bại</option>
-          <option value="timeout">Timeout</option>
-        </select>
+          <select
+            value={statusFilter}
+            onChange={(e) => {
+              setPage(1);
+              setStatusFilter(e.target.value as '' | InstallStatus);
+            }}
+            className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-blue-500 sm:w-auto"
+          >
+            <option value="">Mọi trạng thái</option>
+            <option value="success">Thành công</option>
+            <option value="reboot_required">Cần Reboot</option>
+            <option value="failed">Thất bại</option>
+            <option value="timeout">Timeout</option>
+          </select>
+        </div>
       </div>
 
       {error && (

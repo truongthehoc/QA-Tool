@@ -22,3 +22,20 @@ export interface LoginResponse {
   expires_in: number;
   user: Pick<UserDTO, 'id' | 'username' | 'email' | 'role'>;
 }
+
+export interface CreateUserRequest {
+  username: string;
+  email?: string | null;
+  password: string;
+  role: UserRole;
+  is_active?: boolean;
+}
+
+export interface UpdateUserRequest {
+  username?: string;
+  email?: string | null;
+  password?: string;
+  role?: UserRole;
+  is_active?: boolean;
+}
+

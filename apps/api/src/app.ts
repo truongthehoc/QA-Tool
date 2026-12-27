@@ -19,6 +19,7 @@ import {
   adminSoftwaresRouter,
   publicSoftwaresRouter,
 } from './modules/softwares/softwares.routes';
+import { adminUsersRouter } from './modules/users/users.routes';
 
 export function createApp() {
   const app = express();
@@ -72,6 +73,7 @@ export function createApp() {
   v1.use('/admin/bundles', adminBundlesRouter);
   v1.use('/admin/releases', adminReleasesRouter);
   v1.use('/admin/logs', adminLogsRouter);
+  v1.use('/admin/users', adminUsersRouter);
 
   app.use('/api/v1', v1);
 

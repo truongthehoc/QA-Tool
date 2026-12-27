@@ -198,36 +198,36 @@ export function BundlesPage() {
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-xl font-semibold text-slate-900">Gói cài đặt phần mềm</h1>
-          <p className="text-sm text-slate-500">
+          <h1 className="text-lg font-semibold text-slate-900 sm:text-xl">Gói cài đặt phần mềm</h1>
+          <p className="text-xs text-slate-500 sm:text-sm">
             Gom nhiều phần mềm thành gói — khi end-user chọn gói sẽ mặc định cài tất cả phần mềm trong gói
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={() => void handleExportManifest()}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+            className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 sm:flex-none sm:text-sm"
             title="Tải file manifest.json dùng cho bản Offline"
           >
-            <Download className="h-4 w-4" />
-            Export Offline Manifest
+            <Download className="h-4 w-4 shrink-0" />
+            <span>Export Manifest</span>
           </button>
           <button
             type="button"
             onClick={() => void loadData()}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+            className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 sm:text-sm"
           >
             <RefreshCw className="h-4 w-4" />
-            Làm mới
+            <span>Làm mới</span>
           </button>
           {isAdmin && (
             <button
               type="button"
               onClick={openCreateModal}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-3.5 py-2 text-sm font-medium text-white hover:bg-blue-700"
+              className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-blue-600 px-3.5 py-2 text-sm font-medium text-white hover:bg-blue-700 sm:w-auto"
             >
               <Plus className="h-4 w-4" />
               Tạo gói cài

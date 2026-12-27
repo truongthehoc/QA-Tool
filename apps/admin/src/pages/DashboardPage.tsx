@@ -141,13 +141,13 @@ export function DashboardPage() {
       )}
 
       {/* KPI Cards */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <div className="rounded-xl border border-slate-200 bg-white p-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+        <div className="rounded-xl border border-slate-200 bg-white p-3.5 sm:p-4">
           <div className="flex items-center justify-between text-xs font-medium text-slate-500">
             <span>Phần mềm đang bật</span>
             <Package className="h-4 w-4 text-blue-600" />
           </div>
-          <div className="mt-2 text-2xl font-bold text-slate-900">
+          <div className="mt-2 text-xl font-bold text-slate-900 sm:text-2xl">
             {stats.enabledSoftwares}
             <span className="ml-1 text-sm font-normal text-slate-400">/ {softwares.length}</span>
           </div>

@@ -24,10 +24,10 @@ export function Pagination({
   const end = Math.min(total, page * pageSize);
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 px-4 py-3 text-xs text-slate-600">
-      <div className="flex flex-wrap items-center gap-3">
+    <div className="flex flex-col gap-2.5 border-t border-slate-200 px-3.5 py-3 text-xs text-slate-600 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-3 sm:px-4">
+      <div className="flex flex-wrap items-center justify-between gap-2 sm:justify-start sm:gap-3">
         <span>
-          Hiển thị <strong>{start}–{end}</strong> / <strong>{total}</strong> bản ghi
+          <strong>{start}–{end}</strong> / <strong>{total}</strong> bản ghi
         </span>
         {onPageSizeChange && (
           <label className="inline-flex items-center gap-1.5 text-slate-500">
@@ -47,12 +47,12 @@ export function Pagination({
         )}
       </div>
 
-      <div className="inline-flex items-center gap-1.5">
+      <div className="flex items-center justify-between gap-1.5 sm:inline-flex sm:justify-end">
         <button
           type="button"
           disabled={page <= 1}
           onClick={() => onPageChange(Math.max(1, page - 1))}
-          className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 font-medium hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+          className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-3 py-1.5 font-medium hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
         >
           <ChevronLeft className="h-3.5 w-3.5" />
           Trước
@@ -66,7 +66,7 @@ export function Pagination({
           type="button"
           disabled={page >= safeTotalPages}
           onClick={() => onPageChange(Math.min(safeTotalPages, page + 1))}
-          className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 font-medium hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+          className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-3 py-1.5 font-medium hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
         >
           Sau
           <ChevronRight className="h-3.5 w-3.5" />

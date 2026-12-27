@@ -51,9 +51,9 @@ export function Drawer({
 
       {/* Slide-over Panel from Right */}
       <div
-        className={`animate-drawer-in relative flex h-full w-full flex-col bg-white shadow-2xl ring-1 ring-slate-900/10 ${widthClass}`}
+        className={`animate-drawer-in relative flex h-[100dvh] w-full flex-col bg-white shadow-2xl ring-1 ring-slate-900/10 ${widthClass}`}
       >
-        <div className="flex shrink-0 items-start justify-between gap-4 border-b border-slate-200 px-6 py-4">
+        <div className="flex shrink-0 items-start justify-between gap-3 border-b border-slate-200 px-4 py-3.5 sm:gap-4 sm:px-6 sm:py-4">
           <div className="min-w-0">
             <h2 className="truncate text-base font-semibold text-slate-900">{title}</h2>
             {subtitle && (
@@ -70,10 +70,10 @@ export function Drawer({
           </button>
         </div>
 
-        <div className="min-h-0 flex-1 overflow-y-auto px-6 py-5">{children}</div>
+        <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4 sm:px-6 sm:py-5">{children}</div>
 
         {footer && (
-          <div className="flex shrink-0 items-center justify-end gap-2.5 border-t border-slate-200 bg-slate-50/80 px-6 py-3.5">
+          <div className="flex shrink-0 items-center justify-end gap-2 border-t border-slate-200 bg-slate-50/80 px-4 py-3 sm:gap-2.5 sm:px-6 sm:py-3.5">
             {footer}
           </div>
         )}

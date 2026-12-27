@@ -135,7 +135,7 @@ jobs:
             --target "${{ github.sha }}"
 
       - name: Register release in VPS Backend API (Auto-Update)
-        if: steps.meta.outputs.release_exists == 'false' && env.API_ADMIN_USERNAME != '' && env.API_ADMIN_PASSWORD != ''
+        if: steps.meta.outputs.release_exists == 'false'
         shell: pwsh
         env:
           API_BASE_URL: ${{ vars.VITE_API_BASE_URL || 'https://tool.qastories.com/api/v1' }}
@@ -143,6 +143,10 @@ jobs:
           API_ADMIN_PASSWORD: ${{ secrets.API_ADMIN_PASSWORD }}
           FORCE_UPDATE: ${{ inputs.force_update || false }}
         run: |
+          if ([string]::IsNullOrWhiteSpace($env:API_ADMIN_USERNAME) -or [string]::IsNullOrWhiteSpace($env:API_ADMIN_PASSWORD)) {
+            Write-Host "Bỏ qua bước đăng ký VPS API vì chưa cấu hình API_ADMIN_USERNAME / API_ADMIN_PASSWORD."
+            exit 0
+          }
           $base = $env:API_BASE_URL.TrimEnd('/')
           $version = "${{ steps.meta.outputs.version }}"
           $tag = "${{ steps.meta.outputs.tag }}"
