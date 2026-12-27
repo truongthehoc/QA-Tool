@@ -13,6 +13,7 @@
     "build:admin": "pnpm --filter @it-tool/admin build",
     "build:client": "pnpm --filter @it-tool/client build",
     "build:offline": "node scripts/build-offline.mjs",
+    "bump:client": "node scripts/bump-client-version.mjs",
     "dev:api": "pnpm --filter @it-tool/api dev",
     "dev:admin": "pnpm --filter @it-tool/admin dev",
     "dev:client": "pnpm --filter @it-tool/client tauri:dev",
