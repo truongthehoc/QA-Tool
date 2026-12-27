@@ -11,6 +11,7 @@ import {
   FileCheck2,
   FileWarning,
   Gauge,
+  Headphones,
   Home,
   KeyRound,
   Layers,
@@ -37,6 +38,8 @@ import type { OfflineSoftwareItemDTO, UpdateCheckResponse } from '@it-tool/share
 import { CommandPalette, type CommandPaletteItem } from './components/CommandPalette';
 import { SeasonalBackdrop } from './components/SeasonalBackdrop';
 import { SeasonalCornerOrnament } from './components/SeasonalCornerOrnament';
+import { SimpleHomePage } from './components/SimpleHomePage';
+import { SupportReportModal } from './components/SupportReportModal';
 import { UpdateModal } from './components/UpdateModal';
 import { ThemeProvider, useTheme } from './context/ThemeContext';
 import { AudioFixPage } from './pages/AudioFixPage';
@@ -128,7 +131,7 @@ function loadInstalledIds(): Set<number> {
 }
 
 function AppShell() {
-  const { config, activeSeasonal, setTheme, setSeasonalTheme } = useTheme();
+  const { config, activeSeasonal, setTheme, setSeasonalTheme, setUiMode } = useTheme();
   const [tab, setTab] = useState<TabKey>('overview');
 
   const isDarkActive =
@@ -162,6 +165,7 @@ function AppShell() {
   const [updateStatusMessage, setUpdateStatusMessage] = useState<string | null>(null);
   const [versionNotice, setVersionNotice] = useState<string | null>(null);
   const [paletteOpen, setPaletteOpen] = useState(false);
+  const [reportOpen, setReportOpen] = useState(false);
   const [copiedInfo, setCopiedInfo] = useState(false);
 
   const handleCopySystemSummary = useCallback(() => {
@@ -213,12 +217,14 @@ function AppShell() {
       { id: 'opt-startup', label: 'Quản lý khởi chạy', description: 'Bật/tắt ứng dụng khởi động cùng Windows', group: 'Tối ưu', keywords: 'startup boot', action: () => { setOptimizeOpen(true); setTab('opt-startup'); } },
       { id: 'opt-windows', label: 'Tối ưu Windows', description: 'Tinh chỉnh hiệu năng Windows', group: 'Tối ưu', keywords: 'windows tweak', action: () => { setOptimizeOpen(true); setTab('opt-windows'); } },
       { id: 'netfx', label: '.NET Framework', description: 'Kiểm tra & cài đặt .NET Framework', group: 'Nâng cao', keywords: 'dotnet netfx', action: () => { setAdvancedOpen(true); setTab('tool-netfx'); } },
-      { id: 'settings', label: 'Cài đặt ứng dụng', description: 'Giao diện, theme, log cục bộ', group: 'Hệ thống', keywords: 'settings theme log', action: () => setTab('settings') },
+      { id: 'settings', label: 'Cài đặt ứng dụng', description: 'Giao diện, cỡ chữ, chế độ Đơn giản/IT, liên hệ IT', group: 'Hệ thống', keywords: 'settings theme log font scale', action: () => setTab('settings') },
+      { id: 'support-report', label: 'Báo lỗi cho IT (1-Click)', description: 'Gom thông số máy + log gần nhất gửi Zalo / Teams', group: 'Tiện ích', keywords: 'report bao loi it zalo hotline', action: () => setReportOpen(true) },
+      { id: 'toggle-ui-mode', label: config.ui_mode === 'simple' ? 'Chuyển sang Chế độ IT Pro' : 'Chuyển sang Chế độ Đơn giản', description: 'Đổi giao diện giữa người dùng phổ thông và kỹ thuật viên IT', group: 'Tiện ích', keywords: 'simple pro don gian che do', action: () => { void setUiMode(config.ui_mode === 'simple' ? 'pro' : 'simple'); setTab('overview'); } },
       ...(sysInfo
         ? [{ id: 'copy-info', label: 'Copy thông tin máy (Ticket/Zalo)', description: `${sysInfo.hostname} · ${sysInfo.primary_ipv4 ?? 'N/A'}`, group: 'Tiện ích', keywords: 'copy info ticket zalo', action: handleCopySystemSummary }]
         : []),
     ],
-    [sysInfo, handleCopySystemSummary]
+    [sysInfo, handleCopySystemSummary, config.ui_mode, setUiMode]
   );
 
   const handleMarkInstalled = useCallback((id: number) => {
@@ -449,6 +455,22 @@ function AppShell() {
             className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/80 text-slate-700 shadow-xs ring-1 ring-white/90 backdrop-blur-md transition hover:bg-white dark:bg-slate-900/75 dark:text-amber-300 dark:ring-slate-700/80 dark:hover:bg-slate-800"
           >
             {isDarkActive ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              void setUiMode(config.ui_mode === 'simple' ? 'pro' : 'simple');
+              setTab('overview');
+            }}
+            title="Chuyển nhanh giữa Chế độ Đơn giản (End-user) và Chuyên sâu (IT Pro)"
+            className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-semibold shadow-xs ring-1 backdrop-blur-md transition ${
+              config.ui_mode === 'simple'
+                ? 'bg-emerald-50/90 text-emerald-700 ring-emerald-200 hover:bg-emerald-100 dark:bg-emerald-950/60 dark:text-emerald-300 dark:ring-emerald-800'
+                : 'bg-white/80 text-slate-700 ring-white/90 hover:bg-white dark:bg-slate-900/75 dark:text-slate-200 dark:ring-slate-700/80 dark:hover:bg-slate-800'
+            }`}
+          >
+            {config.ui_mode === 'simple' ? 'Đơn giản' : 'IT Pro'}
           </button>
 
           <button
@@ -723,7 +745,15 @@ function AppShell() {
             </div>
           </nav>
 
-          <div className="mt-auto border-t border-slate-200/70 pt-2 dark:border-slate-700/60">
+          <div className="mt-auto space-y-1 border-t border-slate-200/70 pt-2 dark:border-slate-700/60">
+            <button
+              type="button"
+              onClick={() => setReportOpen(true)}
+              className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-[13px] font-semibold text-sky-700 transition hover:bg-sky-50 dark:text-sky-300 dark:hover:bg-sky-950/40"
+            >
+              <Headphones className="h-4 w-4 shrink-0" />
+              Báo lỗi cho IT
+            </button>
             <button
               type="button"
               disabled={isForceUpdate}
@@ -764,7 +794,16 @@ function AppShell() {
             </div>
           )}
 
-          {tab === 'overview' && (
+          {tab === 'overview' && config.ui_mode === 'simple' && (
+            <SimpleHomePage
+              onOpenSoftware={() => setTab('software')}
+              onOpenReport={() => setReportOpen(true)}
+              onSwitchToPro={() => void setUiMode('pro')}
+              onLogUpdated={() => setLogTick((n) => n + 1)}
+            />
+          )}
+
+          {tab === 'overview' && config.ui_mode !== 'simple' && (
             <OverviewPage
               data={sysInfo}
               loading={sysLoading}
@@ -861,6 +900,13 @@ function AppShell() {
         open={paletteOpen}
         onClose={() => setPaletteOpen(false)}
         items={paletteItems}
+      />
+
+      <SupportReportModal
+        open={reportOpen}
+        onClose={() => setReportOpen(false)}
+        clientVersion={version}
+        systemInfo={sysInfo}
       />
 
       {updateInfo && (

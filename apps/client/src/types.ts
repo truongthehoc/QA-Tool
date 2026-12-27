@@ -99,9 +99,18 @@ export type SeasonalThemeId =
   | 'national-day'
   | 'mid-autumn';
 
+export type UiMode = 'simple' | 'pro';
+export type FontScale = 100 | 115 | 130;
+
 export interface AppConfig {
   theme: ThemeMode;
   seasonal_theme: SeasonalThemeId;
+  ui_mode: UiMode;
+  font_scale: FontScale;
+  it_contact_name: string | null;
+  it_contact_phone: string | null;
+  it_contact_email: string | null;
+  it_contact_note: string | null;
   compact_mode: boolean;
   last_checked_api: string | null;
 }

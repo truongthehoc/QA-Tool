@@ -4,7 +4,7 @@ import {
   resolveSeasonalTheme,
   type SeasonalThemeMeta,
 } from '../themes/seasonalThemes';
-import type { AppConfig, SeasonalThemeId, ThemeMode } from '../types';
+import type { AppConfig, FontScale, SeasonalThemeId, ThemeMode, UiMode } from '../types';
 import { getAppConfig, saveAppConfig } from '../services/tauri';
 
 interface ThemeContextValue {
@@ -12,12 +12,21 @@ interface ThemeContextValue {
   activeSeasonal: SeasonalThemeMeta;
   setTheme: (theme: ThemeMode) => Promise<void>;
   setSeasonalTheme: (seasonal: SeasonalThemeId) => Promise<void>;
+  updateConfig: (patch: Partial<AppConfig>) => Promise<void>;
+  setUiMode: (mode: UiMode) => Promise<void>;
+  setFontScale: (scale: FontScale) => Promise<void>;
   loading: boolean;
 }
 
 const DEFAULT_CONFIG: AppConfig = {
   theme: 'system',
   seasonal_theme: 'auto',
+  ui_mode: 'pro',
+  font_scale: 100,
+  it_contact_name: null,
+  it_contact_phone: null,
+  it_contact_email: null,
+  it_contact_note: null,
   compact_mode: false,
   last_checked_api: null,
 };
@@ -27,8 +36,16 @@ const ThemeContext = createContext<ThemeContextValue>({
   activeSeasonal: SEASONAL_THEMES[0],
   setTheme: async () => {},
   setSeasonalTheme: async () => {},
+  updateConfig: async () => {},
+  setUiMode: async () => {},
+  setFontScale: async () => {},
   loading: false,
 });
+
+function applyFontScaleToDom(scale: FontScale) {
+  const root = document.documentElement;
+  root.style.fontSize = scale === 100 ? '' : `${scale}%`;
+}
 
 function applyThemeToDom(theme: ThemeMode, seasonal: SeasonalThemeId): SeasonalThemeMeta {
   const root = document.documentElement;
@@ -38,7 +55,6 @@ function applyThemeToDom(theme: ThemeMode, seasonal: SeasonalThemeId): SeasonalT
   const isDark = theme === 'dark' || (theme === 'system' && prefersDark);
   root.classList.toggle('dark', isDark);
 
-  // Remove any previous seasonal class and apply the resolved one
   for (const t of SEASONAL_THEMES) {
     if (t.cssClass) root.classList.remove(t.cssClass);
   }
@@ -58,7 +74,6 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     let active = true;
-    // Apply auto holiday theme immediately to avoid flash on startup
     setActiveSeasonal(applyThemeToDom('system', 'auto'));
 
     getAppConfig()
@@ -68,9 +83,13 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
           ...DEFAULT_CONFIG,
           ...loaded,
           seasonal_theme: loaded.seasonal_theme ?? 'auto',
+          ui_mode: loaded.ui_mode === 'simple' ? 'simple' : 'pro',
+          font_scale:
+            loaded.font_scale === 115 || loaded.font_scale === 130 ? loaded.font_scale : 100,
         };
         setConfig(normalized);
         setActiveSeasonal(applyThemeToDom(normalized.theme, normalized.seasonal_theme));
+        applyFontScaleToDom(normalized.font_scale);
       })
       .catch(() => {
         setActiveSeasonal(applyThemeToDom('system', 'auto'));
@@ -91,10 +110,11 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     return () => mq.removeEventListener('change', onChange);
   }, [config.theme, config.seasonal_theme]);
 
-  const setTheme = async (theme: ThemeMode) => {
-    const next: AppConfig = { ...config, theme };
+  const updateConfig = async (patch: Partial<AppConfig>) => {
+    const next: AppConfig = { ...config, ...patch };
     setConfig(next);
     setActiveSeasonal(applyThemeToDom(next.theme, next.seasonal_theme));
+    applyFontScaleToDom(next.font_scale);
     try {
       const saved = await saveAppConfig(next);
       setConfig(saved);
@@ -103,21 +123,23 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     }
   };
 
-  const setSeasonalTheme = async (seasonal_theme: SeasonalThemeId) => {
-    const next: AppConfig = { ...config, seasonal_theme };
-    setConfig(next);
-    setActiveSeasonal(applyThemeToDom(next.theme, next.seasonal_theme));
-    try {
-      const saved = await saveAppConfig(next);
-      setConfig(saved);
-    } catch {
-      // Keep UI responsive
-    }
-  };
+  const setTheme = (theme: ThemeMode) => updateConfig({ theme });
+  const setSeasonalTheme = (seasonal_theme: SeasonalThemeId) => updateConfig({ seasonal_theme });
+  const setUiMode = (ui_mode: UiMode) => updateConfig({ ui_mode });
+  const setFontScale = (font_scale: FontScale) => updateConfig({ font_scale });
 
   return (
     <ThemeContext.Provider
-      value={{ config, activeSeasonal, setTheme, setSeasonalTheme, loading }}
+      value={{
+        config,
+        activeSeasonal,
+        setTheme,
+        setSeasonalTheme,
+        updateConfig,
+        setUiMode,
+        setFontScale,
+        loading,
+      }}
     >
       {children}
     </ThemeContext.Provider>

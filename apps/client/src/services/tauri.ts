@@ -93,6 +93,12 @@ export async function getAppConfig(): Promise<AppConfig> {
     return {
       theme: 'system',
       seasonal_theme: 'auto',
+      ui_mode: 'pro',
+      font_scale: 100,
+      it_contact_name: null,
+      it_contact_phone: null,
+      it_contact_email: null,
+      it_contact_note: null,
       compact_mode: false,
       last_checked_api: null,
     };

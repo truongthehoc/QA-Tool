@@ -1,12 +1,16 @@
 import {
   ArrowUpCircle,
   FolderOpen,
+  Headphones,
   Loader2,
   RefreshCw,
+  Save,
   Trash2,
+  Type,
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Pagination } from '../components/Pagination';
+import { useTheme } from '../context/ThemeContext';
 import { API_BASE_URL } from '../services/logPayload';
 import {
   clearLocalLogs,
@@ -15,7 +19,7 @@ import {
   openAppDataDir,
   openBackupsDir,
 } from '../services/tauri';
-import type { LocalLogEntry } from '../types';
+import type { FontScale, LocalLogEntry } from '../types';
 
 interface SettingsPageProps {
   clientVersion: string;
@@ -45,11 +49,35 @@ export function SettingsPage({
   updateStatusMessage = null,
   onCheckUpdate,
 }: SettingsPageProps) {
+  const { config, setUiMode, setFontScale, updateConfig } = useTheme();
   const [logs, setLogs] = useState<LocalLogEntry[]>([]);
   const [loading, setLoading] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
+
+  const [contactName, setContactName] = useState(config.it_contact_name ?? '');
+  const [contactPhone, setContactPhone] = useState(config.it_contact_phone ?? '');
+  const [contactEmail, setContactEmail] = useState(config.it_contact_email ?? '');
+  const [contactNote, setContactNote] = useState(config.it_contact_note ?? '');
+
+  useEffect(() => {
+    setContactName(config.it_contact_name ?? '');
+    setContactPhone(config.it_contact_phone ?? '');
+    setContactEmail(config.it_contact_email ?? '');
+    setContactNote(config.it_contact_note ?? '');
+  }, [config.it_contact_name, config.it_contact_phone, config.it_contact_email, config.it_contact_note]);
+
+  const handleSaveContact = async () => {
+    await updateConfig({
+      it_contact_name: contactName.trim() || null,
+      it_contact_phone: contactPhone.trim() || null,
+      it_contact_email: contactEmail.trim() || null,
+      it_contact_note: contactNote.trim() || null,
+    });
+    setNotice('Đã lưu thông tin liên hệ bộ phận IT.');
+    setTimeout(() => setNotice(null), 2200);
+  };
 
   const totalPages = Math.max(1, Math.ceil(logs.length / pageSize));
   const safePage = Math.min(page, totalPages);
@@ -87,7 +115,7 @@ export function SettingsPage({
           Cài đặt & Nhật ký cục bộ
         </h1>
         <p className="mt-0.5 text-sm text-slate-500 dark:text-slate-400">
-          Cấu hình giao diện và log gọn nhẹ được lưu tại <code className="font-mono text-xs">%APPDATA%\ITSupportTool\</code>.
+          Cấu hình giao diện, cỡ chữ, thông tin IT hỗ trợ và log lưu tại <code className="font-mono text-xs">%APPDATA%\ITSupportTool\</code>.
         </p>
       </div>
 
@@ -96,6 +124,121 @@ export function SettingsPage({
           {notice}
         </div>
       )}
+
+      {/* Accessibility & UI Mode */}
+      <section className="grid grid-cols-1 gap-4 rounded-xl border border-slate-200 bg-white p-4 shadow-xs md:grid-cols-2 dark:border-slate-800 dark:bg-slate-900">
+        <div>
+          <h2 className="text-sm font-semibold text-slate-900 dark:text-white">
+            Chế độ hiển thị
+          </h2>
+          <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+            Dùng chế độ Đơn giản cho nhân viên văn phòng, hoặc Chuyên sâu IT cho kỹ thuật viên.
+          </p>
+          <div className="mt-2.5 inline-flex rounded-lg border border-slate-200 bg-slate-50 p-1 dark:border-slate-700 dark:bg-slate-800">
+            <button
+              type="button"
+              onClick={() => void setUiMode('simple')}
+              className={`rounded-md px-3 py-1.5 text-xs font-semibold transition ${
+                config.ui_mode === 'simple'
+                  ? 'bg-white text-sky-600 shadow-xs dark:bg-slate-900 dark:text-sky-400'
+                  : 'text-slate-600 hover:text-slate-900 dark:text-slate-400'
+              }`}
+            >
+              Đơn giản (End-user)
+            </button>
+            <button
+              type="button"
+              onClick={() => void setUiMode('pro')}
+              className={`rounded-md px-3 py-1.5 text-xs font-semibold transition ${
+                config.ui_mode !== 'simple'
+                  ? 'bg-white text-sky-600 shadow-xs dark:bg-slate-900 dark:text-sky-400'
+                  : 'text-slate-600 hover:text-slate-900 dark:text-slate-400'
+              }`}
+            >
+              Chuyên sâu (IT Pro)
+            </button>
+          </div>
+        </div>
+
+        <div>
+          <h2 className="flex items-center gap-1.5 text-sm font-semibold text-slate-900 dark:text-white">
+            <Type className="h-4 w-4 text-sky-500" />
+            Cỡ chữ giao diện
+          </h2>
+          <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+            Hữu ích cho màn hình độ phân giải cao (DPI) hoặc người dùng cần chữ lớn hơn.
+          </p>
+          <div className="mt-2.5 inline-flex rounded-lg border border-slate-200 bg-slate-50 p-1 dark:border-slate-700 dark:bg-slate-800">
+            {([100, 115, 130] as FontScale[]).map((scale) => (
+              <button
+                key={scale}
+                type="button"
+                onClick={() => void setFontScale(scale)}
+                className={`rounded-md px-3 py-1.5 font-mono text-xs font-semibold transition ${
+                  config.font_scale === scale
+                    ? 'bg-white text-sky-600 shadow-xs dark:bg-slate-900 dark:text-sky-400'
+                    : 'text-slate-600 hover:text-slate-900 dark:text-slate-400'
+                }`}
+              >
+                {scale}%
+              </button>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* IT Support Contact */}
+      <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs dark:border-slate-800 dark:bg-slate-900">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="flex items-center gap-1.5 text-sm font-semibold text-slate-900 dark:text-white">
+              <Headphones className="h-4 w-4 text-sky-500" />
+              Thông tin liên hệ bộ phận IT (hiện khi Báo lỗi)
+            </h2>
+            <p className="text-xs text-slate-500 dark:text-slate-400">
+              Hiển thị trong hộp thoại &quot;Báo lỗi cho IT&quot; để nhân viên liên hệ nhanh.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => void handleSaveContact()}
+            className="inline-flex items-center gap-1.5 rounded-lg bg-sky-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-sky-700"
+          >
+            <Save className="h-3.5 w-3.5" />
+            Lưu liên hệ
+          </button>
+        </div>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <input
+            type="text"
+            value={contactName}
+            onChange={(e) => setContactName(e.target.value)}
+            placeholder="Tên / Nhóm IT (vd: IT Helpdesk)"
+            className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs outline-none focus:border-sky-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+          />
+          <input
+            type="text"
+            value={contactPhone}
+            onChange={(e) => setContactPhone(e.target.value)}
+            placeholder="Hotline / Zalo"
+            className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs outline-none focus:border-sky-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+          />
+          <input
+            type="text"
+            value={contactEmail}
+            onChange={(e) => setContactEmail(e.target.value)}
+            placeholder="Email hỗ trợ"
+            className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs outline-none focus:border-sky-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+          />
+          <input
+            type="text"
+            value={contactNote}
+            onChange={(e) => setContactNote(e.target.value)}
+            placeholder="Ghi chú (vd: Giờ hành chính 8h-17h)"
+            className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs outline-none focus:border-sky-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+          />
+        </div>
+      </section>
 
       {/* Auto-Update */}
       <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs dark:border-slate-800 dark:bg-slate-900">
