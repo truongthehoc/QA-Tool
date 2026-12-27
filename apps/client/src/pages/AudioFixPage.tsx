@@ -1,17 +1,14 @@
 import {
-  AlertTriangle,
-  CheckCircle2,
   ExternalLink,
   Headphones,
-  Info,
   Loader2,
   RefreshCw,
   Sliders,
   Volume2,
   Wrench,
-  XCircle,
 } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
+import { ActionResultPanel } from '../components/ActionResultPanel';
 import { sendRemoteLogBestEffort } from '../services/api';
 import { buildAudioFixLogPayload } from '../services/logPayload';
 import {
@@ -22,7 +19,7 @@ import {
   runAudioTroubleshooter,
   scanAudioDevices,
 } from '../services/tauri';
-import type { ActionResult, AudioHealthResponse, StepStatus, SystemInfoResponse } from '../types';
+import type { ActionResult, AudioHealthResponse, SystemInfoResponse } from '../types';
 
 interface AudioFixPageProps {
   clientVersion: string;
@@ -38,19 +35,6 @@ type AudioActionKey =
   | 'open_control'
   | 'open_mixer'
   | 'open_devmgmt';
-
-function stepIcon(status: StepStatus) {
-  switch (status) {
-    case 'success':
-      return <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-500" />;
-    case 'warning':
-      return <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-500" />;
-    case 'error':
-      return <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-500" />;
-    default:
-      return <Info className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />;
-  }
-}
 
 export function AudioFixPage({ clientVersion, systemInfo, onLogUpdated }: AudioFixPageProps) {
   const [health, setHealth] = useState<AudioHealthResponse | null>(null);
@@ -275,36 +259,7 @@ export function AudioFixPage({ clientVersion, systemInfo, onLogUpdated }: AudioF
       </div>
 
       {/* Execution Result */}
-      {lastResult && (
-        <div className="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
-          <div className="mb-2 flex items-center justify-between">
-            <div className="flex items-center gap-2 text-sm font-semibold text-slate-900 dark:text-slate-100">
-              {lastResult.ok ? (
-                <CheckCircle2 className="h-4 w-4 text-emerald-500" />
-              ) : (
-                <XCircle className="h-4 w-4 text-rose-500" />
-              )}
-              <span>{lastResult.message}</span>
-            </div>
-            <span className="text-[11px] text-slate-500 dark:text-slate-400">
-              {lastResult.duration_ms} ms
-            </span>
-          </div>
-          <ul className="space-y-2 border-t border-slate-100 pt-2.5 dark:border-slate-800">
-            {lastResult.steps.map((step, idx) => (
-              <li key={idx} className="flex items-start gap-2 text-xs">
-                {stepIcon(step.status)}
-                <div>
-                  <div className="font-semibold text-slate-800 dark:text-slate-200">
-                    {step.label}
-                  </div>
-                  <div className="text-slate-500 dark:text-slate-400">{step.detail}</div>
-                </div>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
+      {lastResult && <ActionResultPanel result={lastResult} />}
     </div>
   );
 }

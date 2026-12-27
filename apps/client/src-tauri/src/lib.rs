@@ -2,8 +2,8 @@ pub mod commands;
 pub mod utils;
 
 use commands::{
-    agent, audio_fix, installer, license, network_fix, office_fix, optimize, printer_fix, signing,
-    system_info, tools,
+    agent, audio_fix, diagnostics, installer, license, network_fix, office_fix, optimize,
+    printer_fix, signing, system_info, tools,
 };
 use utils::{config, logger, offline, shell};
 
@@ -39,6 +39,15 @@ pub fn run() {
             check_is_admin,
             get_app_version,
             system_info::get_system_info,
+            diagnostics::get_quick_health_check,
+            diagnostics::sync_windows_time,
+            diagnostics::get_disk_smart_status,
+            diagnostics::reset_windows_update,
+            diagnostics::run_sfc_scan,
+            diagnostics::run_dism_restore,
+            diagnostics::get_remote_support_status,
+            diagnostics::launch_remote_tool,
+            diagnostics::set_rdp_enabled,
             printer_fix::get_printer_service_status,
             printer_fix::reset_print_spooler,
             printer_fix::fix_lan_printer_errors,

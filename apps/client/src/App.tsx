@@ -1,8 +1,11 @@
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import {
+  Activity,
   ArrowUpCircle,
+  Check,
   ChevronDown,
   ChevronUp,
+  Copy,
   Cpu,
   Download,
   FileCheck2,
@@ -18,6 +21,7 @@ import {
   Network,
   RefreshCw,
   Rocket,
+  Search,
   Settings,
   SlidersHorizontal,
   Sparkles,
@@ -28,13 +32,15 @@ import {
   Wrench,
   X,
 } from 'lucide-react';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { OfflineSoftwareItemDTO, UpdateCheckResponse } from '@it-tool/shared';
+import { CommandPalette, type CommandPaletteItem } from './components/CommandPalette';
 import { SeasonalBackdrop } from './components/SeasonalBackdrop';
 import { SeasonalCornerOrnament } from './components/SeasonalCornerOrnament';
 import { UpdateModal } from './components/UpdateModal';
 import { ThemeProvider, useTheme } from './context/ThemeContext';
 import { AudioFixPage } from './pages/AudioFixPage';
+import { HealthToolsPage } from './pages/HealthToolsPage';
 import { LicensePage } from './pages/LicensePage';
 import { NetFxPage } from './pages/NetFxPage';
 import { NetworkFixPage } from './pages/NetworkFixPage';
@@ -72,6 +78,7 @@ type TabKey =
   | 'tool-netfx'
   | 'tool-license'
   | 'software'
+  | 'health'
   | 'printer'
   | 'audio'
   | 'network'
@@ -93,54 +100,19 @@ const ADVANCED_ITEMS: { key: TabKey; label: string; icon: typeof Layers }[] = [
 
 const INSTALLED_STORAGE_KEY = 'it_tool_installed_software_ids';
 
-const NAV_ITEMS: {
-  key: TabKey;
-  label: string;
-  subtitle: string;
-  icon: typeof Home;
-}[] = [
-  {
-    key: 'software',
-    label: 'Ứng dụng & Phần mềm',
-    subtitle: 'Cài đặt ngầm hàng loạt',
-    icon: Download,
-  },
-  {
-    key: 'printer',
-    label: 'Sửa lỗi máy in',
-    subtitle: 'Spooler & Registry LAN',
-    icon: Wrench,
-  },
-  {
-    key: 'audio',
-    label: 'Sửa lỗi âm thanh',
-    subtitle: 'Audio Service & Thiết bị',
-    icon: Volume2,
-  },
-  {
-    key: 'network',
-    label: 'Sửa lỗi mạng & DNS',
-    subtitle: 'DNS, DHCP & Winsock',
-    icon: Network,
-  },
-  {
-    key: 'signing',
-    label: 'Ký số & Trình duyệt',
-    subtitle: 'Chứng thư số, Cache, TLS',
-    icon: FileCheck2,
-  },
-  {
-    key: 'office',
-    label: 'Office & File lock',
-    subtitle: 'Cache, treo, quyền SMB',
-    icon: FileWarning,
-  },
-  {
-    key: 'system',
-    label: 'Phần cứng & Hệ thống',
-    subtitle: 'Thông tin chi tiết thiết bị',
-    icon: Cpu,
-  },
+const PRIMARY_ITEMS: { key: TabKey; label: string; icon: typeof Home }[] = [
+  { key: 'overview', label: 'Tổng quan', icon: Home },
+  { key: 'software', label: 'Ứng dụng & Phần mềm', icon: Download },
+  { key: 'system', label: 'Phần cứng & Hệ thống', icon: Cpu },
+];
+
+const QUICK_FIX_ITEMS: { key: TabKey; label: string; icon: typeof Home }[] = [
+  { key: 'health', label: 'Chẩn đoán 1-Click', icon: Activity },
+  { key: 'printer', label: 'Sửa lỗi máy in', icon: Wrench },
+  { key: 'audio', label: 'Sửa lỗi âm thanh', icon: Volume2 },
+  { key: 'network', label: 'Mạng & DNS', icon: Network },
+  { key: 'signing', label: 'Ký số & Trình duyệt', icon: FileCheck2 },
+  { key: 'office', label: 'Office & File lock', icon: FileWarning },
 ];
 
 function loadInstalledIds(): Set<number> {
@@ -189,6 +161,65 @@ function AppShell() {
   const [checkingUpdate, setCheckingUpdate] = useState(false);
   const [updateStatusMessage, setUpdateStatusMessage] = useState<string | null>(null);
   const [versionNotice, setVersionNotice] = useState<string | null>(null);
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const [copiedInfo, setCopiedInfo] = useState(false);
+
+  const handleCopySystemSummary = useCallback(() => {
+    if (!sysInfo) return;
+    const primaryNet =
+      sysInfo.networks.find((n) => n.ipv4 === sysInfo.primary_ipv4) ?? sysInfo.networks[0];
+    const diskSummary = sysInfo.disks
+      .map((d) => `${d.mount_point} ${d.available_gb.toFixed(1)}/${d.total_gb.toFixed(0)}GB trống`)
+      .join(', ');
+    const lines = [
+      `Hostname: ${sysInfo.hostname}`,
+      `Windows: ${sysInfo.windows_version} (Build ${sysInfo.windows_build}, ${sysInfo.architecture})`,
+      `IPv4: ${sysInfo.primary_ipv4 ?? 'N/A'} | MAC: ${primaryNet?.mac_address ?? 'N/A'}`,
+      `CPU: ${sysInfo.cpu_name} (${sysInfo.cpu_cores}C/${sysInfo.cpu_threads}T)`,
+      `RAM: ${sysInfo.ram_used_gb.toFixed(1)} / ${sysInfo.ram_total_gb.toFixed(1)} GB (${sysInfo.ram_used_percent.toFixed(0)}%)`,
+      `Ổ cứng: ${diskSummary || 'N/A'}`,
+      `QA AIO Tool: v${version}`,
+    ];
+    void navigator.clipboard.writeText(lines.join('\n')).then(() => {
+      setCopiedInfo(true);
+      window.setTimeout(() => setCopiedInfo(false), 1800);
+    });
+  }, [sysInfo, version]);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setPaletteOpen((open) => !open);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+
+  const paletteItems = useMemo<CommandPaletteItem[]>(
+    () => [
+      { id: 'overview', label: 'Tổng quan', description: 'Màn hình chính & thông số nhanh', group: 'Điều hướng', keywords: 'home dashboard', action: () => setTab('overview') },
+      { id: 'software', label: 'Ứng dụng & Phần mềm', description: 'Cài đặt ngầm & gói cài nhanh (bundles)', group: 'Điều hướng', keywords: 'install bundle offline', action: () => setTab('software') },
+      { id: 'system', label: 'Phần cứng & Hệ thống', description: 'CPU, RAM, GPU, ổ cứng, IP/MAC', group: 'Điều hướng', keywords: 'hardware ip mac spec', action: () => setTab('system') },
+      { id: 'health', label: 'Chẩn đoán 1-Click & Remote Support', description: 'Health Check, w32tm, SMART, SFC/DISM, AnyDesk/UltraViewer/RDP', group: 'Sửa lỗi', keywords: 'health smart sfc dism time w32tm anydesk ultraviewer rdp', action: () => setTab('health') },
+      { id: 'printer', label: 'Sửa lỗi máy in', description: 'Reset Spooler, lỗi 0x0000011b / 0x00000709 / 0x0000007c', group: 'Sửa lỗi', keywords: 'printer spooler 11b 709 7c 6d9 3e3', action: () => setTab('printer') },
+      { id: 'audio', label: 'Sửa lỗi âm thanh', description: 'Restart Audiosrv, quét thiết bị, Sound Control Panel', group: 'Sửa lỗi', keywords: 'audio sound loa tai nghe mic', action: () => setTab('audio') },
+      { id: 'network', label: 'Sửa lỗi mạng & DNS', description: 'Flush DNS, renew DHCP, reset Winsock/TCP-IP', group: 'Sửa lỗi', keywords: 'network dns dhcp winsock ping wifi lan', action: () => setTab('network') },
+      { id: 'signing', label: 'Ký số & Trình duyệt', description: 'Kiểm tra hạn chứng thư số, dọn cache trình duyệt, reset Proxy/TLS', group: 'Sửa lỗi', keywords: 'cert chu ky so token tls proxy cache chrome edge', action: () => setTab('signing') },
+      { id: 'office', label: 'Office & File lock', description: 'Đóng tiến trình treo, xoá cache Office, kiểm tra quyền SMB', group: 'Sửa lỗi', keywords: 'word excel outlook cache lock smb', action: () => setTab('office') },
+      { id: 'license', label: 'Bản quyền Windows & Office', description: 'Kiểm tra trạng thái kích hoạt Win + Office (ospp.vbs)', group: 'Nâng cao', keywords: 'license key kich hoat win office 365', action: () => { setAdvancedOpen(true); setTab('tool-license'); } },
+      { id: 'opt-cleanup', label: 'Dọn dẹp hệ thống', description: 'Xoá file tạm & giải phóng ổ đĩa', group: 'Tối ưu', keywords: 'clean temp disk', action: () => { setOptimizeOpen(true); setTab('opt-cleanup'); } },
+      { id: 'opt-startup', label: 'Quản lý khởi chạy', description: 'Bật/tắt ứng dụng khởi động cùng Windows', group: 'Tối ưu', keywords: 'startup boot', action: () => { setOptimizeOpen(true); setTab('opt-startup'); } },
+      { id: 'opt-windows', label: 'Tối ưu Windows', description: 'Tinh chỉnh hiệu năng Windows', group: 'Tối ưu', keywords: 'windows tweak', action: () => { setOptimizeOpen(true); setTab('opt-windows'); } },
+      { id: 'netfx', label: '.NET Framework', description: 'Kiểm tra & cài đặt .NET Framework', group: 'Nâng cao', keywords: 'dotnet netfx', action: () => { setAdvancedOpen(true); setTab('tool-netfx'); } },
+      { id: 'settings', label: 'Cài đặt ứng dụng', description: 'Giao diện, theme, log cục bộ', group: 'Hệ thống', keywords: 'settings theme log', action: () => setTab('settings') },
+      ...(sysInfo
+        ? [{ id: 'copy-info', label: 'Copy thông tin máy (Ticket/Zalo)', description: `${sysInfo.hostname} · ${sysInfo.primary_ipv4 ?? 'N/A'}`, group: 'Tiện ích', keywords: 'copy info ticket zalo', action: handleCopySystemSummary }]
+        : []),
+    ],
+    [sysInfo, handleCopySystemSummary]
+  );
 
   const handleMarkInstalled = useCallback((id: number) => {
     setInstalledIds((prev) => {
@@ -422,6 +453,34 @@ function AppShell() {
 
           <button
             type="button"
+            onClick={() => setPaletteOpen(true)}
+            title="Tìm nhanh công cụ (Ctrl+K)"
+            className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-white/80 px-3 py-1.5 text-xs font-medium text-slate-600 shadow-xs ring-1 ring-white/90 backdrop-blur-md transition hover:bg-white dark:bg-slate-900/75 dark:text-slate-300 dark:ring-slate-700/80 dark:hover:bg-slate-800"
+          >
+            <Search className="h-3.5 w-3.5 shrink-0 text-sky-500" />
+            <span>Tìm nhanh</span>
+            <kbd className="rounded bg-slate-100 px-1 py-0.5 font-mono text-[10px] text-slate-500 dark:bg-slate-800 dark:text-slate-400">
+              Ctrl K
+            </kbd>
+          </button>
+
+          {sysInfo && (
+            <button
+              type="button"
+              onClick={handleCopySystemSummary}
+              title="Copy thông tin máy nhanh để gửi Zalo / Ticket"
+              className="inline-flex items-center justify-center rounded-full bg-white/80 p-1.5 text-slate-600 shadow-xs ring-1 ring-white/90 backdrop-blur-md transition hover:bg-white dark:bg-slate-900/75 dark:text-slate-300 dark:ring-slate-700/80 dark:hover:bg-slate-800"
+            >
+              {copiedInfo ? (
+                <Check className="h-3.5 w-3.5 text-emerald-500" />
+              ) : (
+                <Copy className="h-3.5 w-3.5 text-slate-500 dark:text-slate-300" />
+              )}
+            </button>
+          )}
+
+          <button
+            type="button"
             disabled={sysLoading}
             onClick={loadSystemInfo}
             className="inline-flex w-[124px] items-center justify-center gap-1.5 whitespace-nowrap rounded-full bg-white/80 px-3 py-1.5 text-xs font-medium text-slate-700 shadow-xs ring-1 ring-white/90 backdrop-blur-md transition hover:bg-white disabled:opacity-60 dark:bg-slate-900/75 dark:text-slate-200 dark:ring-slate-700/80 dark:hover:bg-slate-800"
@@ -504,50 +563,88 @@ function AppShell() {
         {/* LEFT ZONE: Glassmorphic Sidebar */}
         <aside className="glass-panel relative flex w-60 shrink-0 flex-col rounded-2xl p-3">
           <SeasonalCornerOrnament slot="sidebar-top-left" />
-          <button
-            type="button"
-            disabled={isForceUpdate}
-            onClick={() => setTab('overview')}
-            className={`mb-2 flex w-full items-center gap-2.5 rounded-xl px-3.5 py-2.5 text-left text-sm font-semibold transition disabled:opacity-50 ${
-              tab === 'overview'
-                ? 'bg-sky-50 text-sky-600 shadow-xs ring-1 ring-sky-200/80 dark:bg-sky-950/60 dark:text-sky-300 dark:ring-sky-800/60'
-                : 'text-slate-700 hover:bg-white/60 dark:text-slate-300 dark:hover:bg-slate-800/50'
-            }`}
-          >
-            <Home className="h-4 w-4 shrink-0" />
-            Tổng quan
-          </button>
 
-          <div className="my-1 border-t border-slate-200/70 dark:border-slate-700/60" />
+          <nav className="flex-1 space-y-3 overflow-y-auto pr-0.5">
+            {/* Group 1: Primary */}
+            <div className="space-y-0.5">
+              <div className="px-2.5 pb-1 text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+                Tổng quan &amp; Cài đặt
+              </div>
+              {PRIMARY_ITEMS.map((item) => {
+                const Icon = item.icon;
+                const active = tab === item.key;
+                return (
+                  <button
+                    key={item.key}
+                    type="button"
+                    disabled={isForceUpdate}
+                    onClick={() => setTab(item.key)}
+                    className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-[13px] font-semibold transition disabled:opacity-50 ${
+                      active
+                        ? 'bg-sky-50 text-sky-600 shadow-xs ring-1 ring-sky-200/80 dark:bg-sky-950/60 dark:text-sky-300 dark:ring-sky-800/60'
+                        : 'text-slate-700 hover:bg-white/55 dark:text-slate-300 dark:hover:bg-slate-800/45'
+                    }`}
+                  >
+                    <Icon
+                      className={`h-4 w-4 shrink-0 ${
+                        active ? 'text-sky-500' : 'text-slate-500 dark:text-slate-400'
+                      }`}
+                    />
+                    <span className="truncate">{item.label}</span>
+                  </button>
+                );
+              })}
+            </div>
 
-          <nav className="mt-1 flex-1 space-y-1 overflow-y-auto pr-0.5">
-            {/* Expandable Tối ưu hóa Group */}
-            <div className="space-y-1">
+            {/* Group 2: Quick Fixes */}
+            <div className="space-y-0.5">
+              <div className="px-2.5 pb-1 text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+                Sửa lỗi nhanh
+              </div>
+              {QUICK_FIX_ITEMS.map((item) => {
+                const Icon = item.icon;
+                const active = tab === item.key;
+                return (
+                  <button
+                    key={item.key}
+                    type="button"
+                    disabled={isForceUpdate}
+                    onClick={() => setTab(item.key)}
+                    className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-[13px] font-semibold transition disabled:opacity-50 ${
+                      active
+                        ? 'bg-white/90 text-sky-600 shadow-xs ring-1 ring-sky-200/80 dark:bg-slate-800/80 dark:text-sky-300 dark:ring-sky-800/50'
+                        : 'text-slate-700 hover:bg-white/55 dark:text-slate-300 dark:hover:bg-slate-800/45'
+                    }`}
+                  >
+                    <Icon
+                      className={`h-4 w-4 shrink-0 ${
+                        active ? 'text-sky-500' : 'text-slate-500 dark:text-slate-400'
+                      }`}
+                    />
+                    <span className="truncate">{item.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Group 3: Expandable Tối ưu & Nâng cao */}
+            <div className="space-y-1 border-t border-slate-200/60 pt-2 dark:border-slate-700/50">
+              <div className="px-2.5 pb-0.5 text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+                Tối ưu &amp; Nâng cao
+              </div>
+
               <button
                 type="button"
                 disabled={isForceUpdate}
-                onClick={() => {
-                  const next = !optimizeOpen;
-                  setOptimizeOpen(next);
-                  if (next && !tab.startsWith('tool-')) {
-                    setAdvancedOpen(false);
-                  }
-                }}
-                className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left transition disabled:opacity-50 ${
+                onClick={() => setOptimizeOpen((v) => !v)}
+                className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-[13px] font-semibold transition disabled:opacity-50 ${
                   tab.startsWith('opt-')
                     ? 'bg-white/75 text-slate-900 shadow-xs ring-1 ring-white/90 dark:bg-slate-800/70 dark:text-white dark:ring-slate-700/60'
                     : 'text-slate-700 hover:bg-white/55 dark:text-slate-300 dark:hover:bg-slate-800/45'
                 }`}
               >
-                <Gauge className="h-4 w-4 shrink-0 text-slate-600 dark:text-slate-300" />
-                <div className="min-w-0 flex-1">
-                  <div className="truncate text-[13px] font-semibold leading-tight">
-                    Tối ưu hóa
-                  </div>
-                  <div className="mt-0.5 truncate text-[11px] text-slate-400 dark:text-slate-500">
-                    Tối ưu hiệu năng
-                  </div>
-                </div>
+                <Gauge className="h-4 w-4 shrink-0 text-slate-500 dark:text-slate-400" />
+                <span className="flex-1 truncate">Tối ưu hóa</span>
                 {optimizeOpen ? (
                   <ChevronUp className="h-3.5 w-3.5 shrink-0 text-slate-400" />
                 ) : (
@@ -566,84 +663,32 @@ function AppShell() {
                         type="button"
                         disabled={isForceUpdate}
                         onClick={() => setTab(sub.key)}
-                        className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-[13px] font-medium transition disabled:opacity-50 ${
+                        className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-1.5 text-left text-[13px] font-medium transition disabled:opacity-50 ${
                           active
                             ? 'bg-white/90 text-sky-600 shadow-xs ring-1 ring-sky-200/80 dark:bg-slate-800/80 dark:text-sky-300 dark:ring-sky-800/50'
                             : 'text-slate-600 hover:bg-white/55 dark:text-slate-400 dark:hover:bg-slate-800/45'
                         }`}
                       >
-                        <SubIcon
-                          className={`h-4 w-4 shrink-0 ${
-                            active ? 'text-sky-500' : 'text-slate-400'
-                          }`}
-                        />
+                        <SubIcon className={`h-3.5 w-3.5 shrink-0 ${active ? 'text-sky-500' : 'text-slate-400'}`} />
                         {sub.label}
                       </button>
                     );
                   })}
                 </div>
               )}
-            </div>
 
-            {NAV_ITEMS.map((item) => {
-              const Icon = item.icon;
-              const active = tab === item.key;
-              return (
-                <button
-                  key={item.key}
-                  type="button"
-                  disabled={isForceUpdate}
-                  onClick={() => setTab(item.key)}
-                  className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left transition disabled:opacity-50 ${
-                    active
-                      ? 'bg-white/90 text-sky-600 shadow-xs ring-1 ring-sky-200/80 dark:bg-slate-800/80 dark:text-sky-300 dark:ring-sky-800/50'
-                      : 'text-slate-700 hover:bg-white/55 dark:text-slate-300 dark:hover:bg-slate-800/45'
-                  }`}
-                >
-                  <Icon
-                    className={`h-4 w-4 shrink-0 ${
-                      active ? 'text-sky-500' : 'text-slate-500 dark:text-slate-400'
-                    }`}
-                  />
-                  <div className="min-w-0">
-                    <div className="truncate text-[13px] font-semibold leading-tight">
-                      {item.label}
-                    </div>
-                    <div className="mt-0.5 truncate text-[11px] text-slate-400 dark:text-slate-500">
-                      {item.subtitle}
-                    </div>
-                  </div>
-                </button>
-              );
-            })}
-
-            {/* Expandable Công cụ nâng cao Group */}
-            <div className="space-y-1 pt-0.5">
               <button
                 type="button"
                 disabled={isForceUpdate}
-                onClick={() => {
-                  const next = !advancedOpen;
-                  setAdvancedOpen(next);
-                  if (next && !tab.startsWith('opt-')) {
-                    setOptimizeOpen(false);
-                  }
-                }}
-                className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left transition disabled:opacity-50 ${
+                onClick={() => setAdvancedOpen((v) => !v)}
+                className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-[13px] font-semibold transition disabled:opacity-50 ${
                   tab.startsWith('tool-')
                     ? 'bg-white/75 text-slate-900 shadow-xs ring-1 ring-white/90 dark:bg-slate-800/70 dark:text-white dark:ring-slate-700/60'
                     : 'text-slate-700 hover:bg-white/55 dark:text-slate-300 dark:hover:bg-slate-800/45'
                 }`}
               >
-                <SlidersHorizontal className="h-4 w-4 shrink-0 text-slate-600 dark:text-slate-300" />
-                <div className="min-w-0 flex-1">
-                  <div className="truncate text-[13px] font-semibold leading-tight">
-                    Công cụ nâng cao
-                  </div>
-                  <div className="mt-0.5 truncate text-[11px] text-slate-400 dark:text-slate-500">
-                    Công cụ chuyên sâu
-                  </div>
-                </div>
+                <SlidersHorizontal className="h-4 w-4 shrink-0 text-slate-500 dark:text-slate-400" />
+                <span className="flex-1 truncate">Công cụ nâng cao</span>
                 {advancedOpen ? (
                   <ChevronUp className="h-3.5 w-3.5 shrink-0 text-slate-400" />
                 ) : (
@@ -662,17 +707,13 @@ function AppShell() {
                         type="button"
                         disabled={isForceUpdate}
                         onClick={() => setTab(sub.key)}
-                        className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-[13px] font-medium transition disabled:opacity-50 ${
+                        className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-1.5 text-left text-[13px] font-medium transition disabled:opacity-50 ${
                           active
                             ? 'bg-white/90 text-sky-600 shadow-xs ring-1 ring-sky-200/80 dark:bg-slate-800/80 dark:text-sky-300 dark:ring-sky-800/50'
                             : 'text-slate-600 hover:bg-white/55 dark:text-slate-400 dark:hover:bg-slate-800/45'
                         }`}
                       >
-                        <SubIcon
-                          className={`h-4 w-4 shrink-0 ${
-                            active ? 'text-sky-500' : 'text-slate-400'
-                          }`}
-                        />
+                        <SubIcon className={`h-3.5 w-3.5 shrink-0 ${active ? 'text-sky-500' : 'text-slate-400'}`} />
                         {sub.label}
                       </button>
                     );
@@ -769,6 +810,12 @@ function AppShell() {
               {tab === 'tool-license' && (
                 <LicensePage onLogUpdated={() => setLogTick((n) => n + 1)} />
               )}
+              {tab === 'health' && (
+                <HealthToolsPage
+                  onNavigate={(nextTab) => setTab(nextTab as TabKey)}
+                  onLogUpdated={() => setLogTick((n) => n + 1)}
+                />
+              )}
               {tab === 'network' && (
                 <NetworkFixPage onLogUpdated={() => setLogTick((n) => n + 1)} />
               )}
@@ -809,6 +856,12 @@ function AppShell() {
           )}
         </main>
       </div>
+
+      <CommandPalette
+        open={paletteOpen}
+        onClose={() => setPaletteOpen(false)}
+        items={paletteItems}
+      />
 
       {updateInfo && (
         <UpdateModal

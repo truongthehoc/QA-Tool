@@ -270,6 +270,35 @@ export interface ToolActionResult {
   detail: string | null;
 }
 
+export interface HealthCheckItem {
+  id: string;
+  label: string;
+  status: 'ok' | 'warning' | 'error';
+  detail: string;
+  fix_tab: string | null;
+  fix_label: string | null;
+}
+
+export interface DiskSmartItem {
+  friendly_name: string;
+  media_type: string;
+  health_status: string;
+  operational_status: string;
+  size_gb: number;
+}
+
+export interface RemoteToolItem {
+  id: string;
+  name: string;
+  installed: boolean;
+  path: string | null;
+}
+
+export interface RemoteSupportStatus {
+  rdp_enabled: boolean;
+  tools: RemoteToolItem[];
+}
+
 export interface CertificateItem {
   subject_cn: string;
   issuer_cn: string;

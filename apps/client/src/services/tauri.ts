@@ -8,6 +8,8 @@ import type {
   CertificateItem,
   CleanupRequest,
   CleanupResult,
+  DiskSmartItem,
+  HealthCheckItem,
   LicenseActionResult,
   LicenseInfo,
   LocalLogEntry,
@@ -15,6 +17,7 @@ import type {
   OfficeLicenseInfo,
   OfflineStatusResponse,
   PrinterHealthResponse,
+  RemoteSupportStatus,
   StartInstallQueueRequest,
   StartupItem,
   SystemInfoResponse,
@@ -361,4 +364,49 @@ export async function checkFolderAccess(targetPath: string): Promise<ActionResul
 export async function openOfficeSafeMode(app: 'word' | 'excel' | 'outlook'): Promise<void> {
   assertTauri();
   return invoke<void>('open_office_safe_mode', { app });
+}
+
+export async function getQuickHealthCheck(): Promise<HealthCheckItem[]> {
+  assertTauri();
+  return invoke<HealthCheckItem[]>('get_quick_health_check');
+}
+
+export async function syncWindowsTime(): Promise<ActionResult> {
+  assertTauri();
+  return invoke<ActionResult>('sync_windows_time');
+}
+
+export async function getDiskSmartStatus(): Promise<DiskSmartItem[]> {
+  assertTauri();
+  return invoke<DiskSmartItem[]>('get_disk_smart_status');
+}
+
+export async function resetWindowsUpdate(): Promise<ActionResult> {
+  assertTauri();
+  return invoke<ActionResult>('reset_windows_update');
+}
+
+export async function runSfcScan(): Promise<void> {
+  assertTauri();
+  return invoke<void>('run_sfc_scan');
+}
+
+export async function runDismRestore(): Promise<void> {
+  assertTauri();
+  return invoke<void>('run_dism_restore');
+}
+
+export async function getRemoteSupportStatus(): Promise<RemoteSupportStatus> {
+  assertTauri();
+  return invoke<RemoteSupportStatus>('get_remote_support_status');
+}
+
+export async function launchRemoteTool(toolId: string): Promise<void> {
+  assertTauri();
+  return invoke<void>('launch_remote_tool', { toolId });
+}
+
+export async function setRdpEnabled(enabled: boolean): Promise<ActionResult> {
+  assertTauri();
+  return invoke<ActionResult>('set_rdp_enabled', { enabled });
 }

@@ -1,15 +1,12 @@
 import {
-  AlertTriangle,
-  CheckCircle2,
   ExternalLink,
   FileWarning,
   FolderSearch,
-  Info,
   Loader2,
   Trash2,
-  XCircle,
 } from 'lucide-react';
 import { useState } from 'react';
+import { ActionResultPanel } from '../components/ActionResultPanel';
 import {
   checkFolderAccess,
   cleanOfficeCache,
@@ -17,26 +14,13 @@ import {
   isTauriRuntime,
   openOfficeSafeMode,
 } from '../services/tauri';
-import type { ActionResult, StepStatus } from '../types';
+import type { ActionResult } from '../types';
 
 interface OfficeFixPageProps {
   onLogUpdated?: () => void;
 }
 
 type OfficeActionKey = 'kill' | 'cache' | 'access';
-
-function stepIcon(status: StepStatus) {
-  switch (status) {
-    case 'success':
-      return <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-500" />;
-    case 'warning':
-      return <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-500" />;
-    case 'error':
-      return <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-500" />;
-    default:
-      return <Info className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />;
-  }
-}
 
 export function OfficeFixPage({ onLogUpdated }: OfficeFixPageProps) {
   const [busy, setBusy] = useState<OfficeActionKey | null>(null);
@@ -175,32 +159,7 @@ export function OfficeFixPage({ onLogUpdated }: OfficeFixPageProps) {
         </div>
       </section>
 
-      {lastResult && (
-        <div className="rounded-2xl border border-slate-200/80 bg-white/90 p-4 dark:border-slate-700/60 dark:bg-slate-800/50">
-          <div className="mb-2 flex items-center justify-between text-sm font-semibold">
-            <span className="flex items-center gap-2 text-slate-900 dark:text-white">
-              {lastResult.ok ? (
-                <CheckCircle2 className="h-4 w-4 text-emerald-500" />
-              ) : (
-                <XCircle className="h-4 w-4 text-rose-500" />
-              )}
-              {lastResult.message}
-            </span>
-            <span className="text-[11px] font-normal text-slate-500">{lastResult.duration_ms} ms</span>
-          </div>
-          <ul className="space-y-1.5 border-t border-slate-100 pt-2 text-xs dark:border-slate-700/60">
-            {lastResult.steps.map((step, i) => (
-              <li key={i} className="flex items-start gap-2">
-                {stepIcon(step.status)}
-                <div>
-                  <div className="font-semibold text-slate-800 dark:text-slate-200">{step.label}</div>
-                  <div className="text-slate-500 dark:text-slate-400">{step.detail}</div>
-                </div>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
+      {lastResult && <ActionResultPanel result={lastResult} />}
     </div>
   );
 }

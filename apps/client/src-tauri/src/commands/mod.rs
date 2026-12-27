@@ -1,5 +1,6 @@
 pub mod agent;
 pub mod audio_fix;
+pub mod diagnostics;
 pub mod installer;
 pub mod license;
 pub mod network_fix;
