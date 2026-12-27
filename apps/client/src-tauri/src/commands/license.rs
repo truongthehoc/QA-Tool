@@ -21,6 +21,26 @@ pub struct LicenseInfo {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct OfficeLicenseEntry {
+    pub license_name: String,
+    pub license_description: String,
+    pub status: String,         // "licensed" | "grace" | "unlicensed" | "unknown"
+    pub status_text: String,
+    pub partial_key: Option<String>,
+    pub remaining_grace: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct OfficeLicenseInfo {
+    pub installed: bool,
+    pub product_release_ids: Option<String>,
+    pub version: Option<String>,
+    pub architecture: Option<String>,
+    pub ospp_found: bool,
+    pub entries: Vec<OfficeLicenseEntry>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct LicenseActionResult {
     pub ok: bool,
     pub message: String,
@@ -208,4 +228,81 @@ pub fn open_activation_settings() -> Result<(), String> {
         .spawn()
         .map(|_| ())
         .map_err(|e| format!("Không thể mở trang Activation Settings: {}", e))
+}
+
+#[tauri::command]
+pub async fn get_office_license_info() -> Result<OfficeLicenseInfo, String> {
+    tauri::async_runtime::spawn_blocking(|| {
+        let script = r#"
+$c2r = Get-ItemProperty -Path 'HKLM:\SOFTWARE\Microsoft\Office\ClickToRun\Configuration' -ErrorAction SilentlyContinue
+$releaseIds = if ($c2r -and $c2r.ProductReleaseIds) { [string]$c2r.ProductReleaseIds } else { $null }
+$version = if ($c2r -and $c2r.VersionToReport) { [string]$c2r.VersionToReport } else { $null }
+$arch = if ($c2r -and $c2r.Platform) { [string]$c2r.Platform } else { $null }
+
+$osppCandidates = @(
+  'C:\Program Files\Microsoft Office\Office16\ospp.vbs',
+  'C:\Program Files (x86)\Microsoft Office\Office16\ospp.vbs',
+  'C:\Program Files\Microsoft Office\Office15\ospp.vbs',
+  'C:\Program Files (x86)\Microsoft Office\Office15\ospp.vbs',
+  'C:\Program Files\Microsoft Office\Office14\ospp.vbs',
+  'C:\Program Files (x86)\Microsoft Office\Office14\ospp.vbs'
+)
+$ospp = $osppCandidates | Where-Object { Test-Path $_ } | Select-Object -First 1
+
+$entries = @()
+if ($ospp) {
+  $raw = & cscript.exe //Nologo $ospp /dstatus 2>$null
+  $blocks = ($raw -join "`n") -split '-{10,}'
+  foreach ($block in $blocks) {
+    if ($block -match 'LICENSE NAME:\s*(.+)') {
+      $licName = $matches[1].Trim()
+      $licDesc = if ($block -match 'LICENSE DESCRIPTION:\s*(.+)') { $matches[1].Trim() } else { '' }
+      $licStatRaw = if ($block -match 'LICENSE STATUS:\s*(.+)') { $matches[1].Trim() } else { '' }
+      $partial = if ($block -match 'Last 5 characters of installed product key:\s*([A-Z0-9]{5})') { $matches[1].Trim() } else { $null }
+      $grace = if ($block -match 'REMAINING GRACE:\s*(.+)') { $matches[1].Trim() } else { $null }
+
+      $status = if ($licStatRaw -match 'LICENSED') { 'licensed' }
+        elseif ($licStatRaw -match 'GRACE') { 'grace' }
+        elseif ($licStatRaw -match 'NOTIFICATIONS|OOB_GRACE|UNLICENSED') { 'unlicensed' }
+        else { 'unknown' }
+
+      $statusText = switch ($status) {
+        'licensed' { 'Đã kích hoạt' }
+        'grace' { 'Thời gian ân hạn / Dùng thử' }
+        'unlicensed' { 'Chưa kích hoạt / Hết hạn' }
+        default { if ($licStatRaw) { $licStatRaw } else { 'Không xác định' } }
+      }
+
+      $entries += [PSCustomObject]@{
+        license_name = $licName
+        license_description = $licDesc
+        status = $status
+        status_text = $statusText
+        partial_key = $partial
+        remaining_grace = $grace
+      }
+    }
+  }
+}
+
+$installed = [bool]($releaseIds -or $ospp -or ($entries.Count -gt 0))
+[PSCustomObject]@{
+  installed = $installed
+  product_release_ids = $releaseIds
+  version = $version
+  architecture = $arch
+  ospp_found = [bool]$ospp
+  entries = $entries
+} | ConvertTo-Json -Depth 4 -Compress
+"#;
+
+        let out = shell::run_powershell(script)?;
+        if !out.success || out.stdout.trim().is_empty() {
+            return Err("Không thể đọc thông tin bản quyền Office.".to_string());
+        }
+        serde_json::from_str::<OfficeLicenseInfo>(out.stdout.trim())
+            .map_err(|e| format!("Lỗi phân tích thông tin bản quyền Office: {}", e))
+    })
+    .await
+    .map_err(|e| format!("Lỗi luồng đọc bản quyền Office: {}", e))?
 }

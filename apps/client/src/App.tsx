@@ -5,6 +5,8 @@ import {
   ChevronUp,
   Cpu,
   Download,
+  FileCheck2,
+  FileWarning,
   Gauge,
   Home,
   KeyRound,
@@ -13,6 +15,7 @@ import {
   Minus,
   Monitor,
   Moon,
+  Network,
   RefreshCw,
   Rocket,
   Settings,
@@ -34,12 +37,15 @@ import { ThemeProvider, useTheme } from './context/ThemeContext';
 import { AudioFixPage } from './pages/AudioFixPage';
 import { LicensePage } from './pages/LicensePage';
 import { NetFxPage } from './pages/NetFxPage';
+import { NetworkFixPage } from './pages/NetworkFixPage';
+import { OfficeFixPage } from './pages/OfficeFixPage';
 import { OptimizeCleanupPage } from './pages/OptimizeCleanupPage';
 import { OptimizeStartupPage } from './pages/OptimizeStartupPage';
 import { OptimizeWindowsPage } from './pages/OptimizeWindowsPage';
 import { OverviewPage } from './pages/OverviewPage';
 import { PrinterFixPage } from './pages/PrinterFixPage';
 import { SettingsPage } from './pages/SettingsPage';
+import { SigningPage } from './pages/SigningPage';
 import { SoftwarePage } from './pages/SoftwarePage';
 import { SystemInfoPage } from './pages/SystemInfoPage';
 import { fetchAutoInstallAgents } from './services/api';
@@ -68,6 +74,9 @@ type TabKey =
   | 'software'
   | 'printer'
   | 'audio'
+  | 'network'
+  | 'signing'
+  | 'office'
   | 'system'
   | 'settings';
 
@@ -107,6 +116,24 @@ const NAV_ITEMS: {
     label: 'Sửa lỗi âm thanh',
     subtitle: 'Audio Service & Thiết bị',
     icon: Volume2,
+  },
+  {
+    key: 'network',
+    label: 'Sửa lỗi mạng & DNS',
+    subtitle: 'DNS, DHCP & Winsock',
+    icon: Network,
+  },
+  {
+    key: 'signing',
+    label: 'Ký số & Trình duyệt',
+    subtitle: 'Chứng thư số, Cache, TLS',
+    icon: FileCheck2,
+  },
+  {
+    key: 'office',
+    label: 'Office & File lock',
+    subtitle: 'Cache, treo, quyền SMB',
+    icon: FileWarning,
   },
   {
     key: 'system',
@@ -741,6 +768,15 @@ function AppShell() {
               )}
               {tab === 'tool-license' && (
                 <LicensePage onLogUpdated={() => setLogTick((n) => n + 1)} />
+              )}
+              {tab === 'network' && (
+                <NetworkFixPage onLogUpdated={() => setLogTick((n) => n + 1)} />
+              )}
+              {tab === 'signing' && (
+                <SigningPage onLogUpdated={() => setLogTick((n) => n + 1)} />
+              )}
+              {tab === 'office' && (
+                <OfficeFixPage onLogUpdated={() => setLogTick((n) => n + 1)} />
               )}
               {tab === 'system' && (
                 <SystemInfoPage

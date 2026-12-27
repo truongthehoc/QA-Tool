@@ -5,12 +5,14 @@ import type {
   AgentDetectRequest,
   AppConfig,
   AudioHealthResponse,
+  CertificateItem,
   CleanupRequest,
   CleanupResult,
   LicenseActionResult,
   LicenseInfo,
   LocalLogEntry,
   NetFxVersionStatus,
+  OfficeLicenseInfo,
   OfflineStatusResponse,
   PrinterHealthResponse,
   StartInstallQueueRequest,
@@ -282,4 +284,81 @@ export async function flushPendingLogs(apiBaseUrl: string): Promise<number> {
 export async function queuePendingLog(payloadJson: string): Promise<void> {
   if (!isTauriRuntime()) return;
   return invoke<void>('queue_pending_log', { payloadJson });
+}
+
+export async function getOfficeLicenseInfo(): Promise<OfficeLicenseInfo> {
+  assertTauri();
+  return invoke<OfficeLicenseInfo>('get_office_license_info');
+}
+
+export async function getDigitalCertificates(): Promise<CertificateItem[]> {
+  assertTauri();
+  return invoke<CertificateItem[]>('get_digital_certificates');
+}
+
+export async function cleanBrowserCache(targets: string[]): Promise<ActionResult> {
+  assertTauri();
+  return invoke<ActionResult>('clean_browser_cache', { targets });
+}
+
+export async function resetProxyAndTls(): Promise<ActionResult> {
+  assertTauri();
+  return invoke<ActionResult>('reset_proxy_and_tls');
+}
+
+export async function openCertManager(): Promise<void> {
+  assertTauri();
+  return invoke<void>('open_cert_manager');
+}
+
+export async function openInternetOptions(): Promise<void> {
+  assertTauri();
+  return invoke<void>('open_internet_options');
+}
+
+export async function flushDns(): Promise<ActionResult> {
+  assertTauri();
+  return invoke<ActionResult>('flush_dns');
+}
+
+export async function renewDhcp(): Promise<ActionResult> {
+  assertTauri();
+  return invoke<ActionResult>('renew_dhcp');
+}
+
+export async function resetWinsockTcpip(): Promise<ActionResult> {
+  assertTauri();
+  return invoke<ActionResult>('reset_winsock_tcpip');
+}
+
+export async function checkNetworkConnectivity(apiHost?: string | null): Promise<ActionResult> {
+  assertTauri();
+  return invoke<ActionResult>('check_network_connectivity', {
+    apiHost: apiHost ?? null,
+  });
+}
+
+export async function openNetworkConnections(): Promise<void> {
+  assertTauri();
+  return invoke<void>('open_network_connections');
+}
+
+export async function closeHungOfficeProcesses(): Promise<ActionResult> {
+  assertTauri();
+  return invoke<ActionResult>('close_hung_office_processes');
+}
+
+export async function cleanOfficeCache(): Promise<ActionResult> {
+  assertTauri();
+  return invoke<ActionResult>('clean_office_cache');
+}
+
+export async function checkFolderAccess(targetPath: string): Promise<ActionResult> {
+  assertTauri();
+  return invoke<ActionResult>('check_folder_access', { targetPath });
+}
+
+export async function openOfficeSafeMode(app: 'word' | 'excel' | 'outlook'): Promise<void> {
+  assertTauri();
+  return invoke<void>('open_office_safe_mode', { app });
 }

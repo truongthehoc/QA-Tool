@@ -16,12 +16,13 @@ import {
   activateWindowsKey,
   backupLicenseInfo,
   clearCurrentProductKey,
+  getOfficeLicenseInfo,
   getWindowsLicenseInfo,
   isTauriRuntime,
   openActivationSettings,
   openBackupsDir,
 } from '../services/tauri';
-import type { LicenseActionResult, LicenseInfo } from '../types';
+import type { LicenseActionResult, LicenseInfo, OfficeLicenseInfo } from '../types';
 
 interface LicensePageProps {
   onLogUpdated?: () => void;
@@ -29,6 +30,8 @@ interface LicensePageProps {
 
 export function LicensePage({ onLogUpdated }: LicensePageProps) {
   const [info, setInfo] = useState<LicenseInfo | null>(null);
+  const [officeInfo, setOfficeInfo] = useState<OfficeLicenseInfo | null>(null);
+  const [officeError, setOfficeError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [productKey, setProductKey] = useState('');
   const [busy, setBusy] = useState<'activate' | 'backup' | 'clear' | null>(null);
@@ -38,15 +41,28 @@ export function LicensePage({ onLogUpdated }: LicensePageProps) {
   const loadInfo = useCallback(async () => {
     if (!isTauriRuntime()) return;
     setLoading(true);
+    setOfficeError(null);
     try {
-      const data = await getWindowsLicenseInfo();
-      setInfo(data);
-    } catch (err) {
-      setResult({
-        ok: false,
-        message: err instanceof Error ? err.message : String(err),
-        detail: null,
-      });
+      const [winData, officeRes] = await Promise.allSettled([
+        getWindowsLicenseInfo(),
+        getOfficeLicenseInfo(),
+      ]);
+      if (winData.status === 'fulfilled') {
+        setInfo(winData.value);
+      } else {
+        setResult({
+          ok: false,
+          message: winData.reason instanceof Error ? winData.reason.message : String(winData.reason),
+          detail: null,
+        });
+      }
+      if (officeRes.status === 'fulfilled') {
+        setOfficeInfo(officeRes.value);
+      } else {
+        setOfficeError(
+          officeRes.reason instanceof Error ? officeRes.reason.message : String(officeRes.reason)
+        );
+      }
     } finally {
       setLoading(false);
     }
@@ -437,6 +453,74 @@ export function LicensePage({ onLogUpdated }: LicensePageProps) {
           </section>
         </div>
       </div>
+
+      {/* Microsoft Office License Section */}
+      <section className="rounded-2xl border border-slate-200/70 bg-white/80 p-4 dark:border-slate-700/60 dark:bg-slate-800/50">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="text-sm font-semibold text-slate-900 dark:text-white">
+              Bản quyền Microsoft Office
+            </h2>
+            <p className="text-[11px] text-slate-500 dark:text-slate-400">
+              Đọc phiên bản Click-to-Run &amp; trạng thái kích hoạt từ <code className="font-mono">ospp.vbs /dstatus</code>.
+            </p>
+          </div>
+          {officeInfo?.version && (
+            <span className="rounded-full bg-slate-100 px-2.5 py-0.5 font-mono text-[11px] font-medium text-slate-700 dark:bg-slate-700 dark:text-slate-200">
+              v{officeInfo.version} {officeInfo.architecture ? `(${officeInfo.architecture})` : ''}
+            </span>
+          )}
+        </div>
+
+        {!isTauriRuntime() ? (
+          <p className="text-xs text-slate-500 dark:text-slate-400">
+            Chạy trên Tauri Desktop (Windows) để kiểm tra bản quyền Office.
+          </p>
+        ) : officeError ? (
+          <p className="text-xs text-rose-600 dark:text-rose-400">{officeError}</p>
+        ) : !officeInfo ? (
+          <p className="text-xs text-slate-500 dark:text-slate-400">Đang kiểm tra bản quyền Office...</p>
+        ) : !officeInfo.installed ? (
+          <p className="text-xs text-slate-500 dark:text-slate-400">
+            Không phát hiện Microsoft Office được cài đặt trên máy này.
+          </p>
+        ) : officeInfo.entries.length === 0 ? (
+          <p className="text-xs text-slate-600 dark:text-slate-300">
+            Đã cài Office ({officeInfo.product_release_ids || 'ClickToRun'}), nhưng chưa tìm thấy bản ghi license từ <code className="font-mono">ospp.vbs</code> (có thể đang dùng Microsoft 365 đăng nhập tài khoản).
+          </p>
+        ) : (
+          <div className="space-y-2.5">
+            {officeInfo.entries.map((entry, idx) => {
+              const badge =
+                entry.status === 'licensed'
+                  ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300'
+                  : entry.status === 'grace'
+                    ? 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300'
+                    : 'bg-rose-100 text-rose-800 dark:bg-rose-950/60 dark:text-rose-300';
+              return (
+                <div
+                  key={`${entry.license_name}-${idx}`}
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200/70 bg-white/70 px-3.5 py-2.5 text-xs dark:border-slate-700/60 dark:bg-slate-900/40"
+                >
+                  <div className="min-w-0">
+                    <div className="font-semibold text-slate-900 dark:text-slate-100">
+                      {entry.license_name}
+                    </div>
+                    <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                      {entry.license_description}
+                      {entry.partial_key ? ` · Key cuối: ${entry.partial_key}` : ''}
+                      {entry.remaining_grace ? ` · Còn lại: ${entry.remaining_grace}` : ''}
+                    </div>
+                  </div>
+                  <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${badge}`}>
+                    {entry.status_text}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </section>
     </div>
   );
 }

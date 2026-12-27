@@ -270,6 +270,35 @@ export interface ToolActionResult {
   detail: string | null;
 }
 
+export interface CertificateItem {
+  subject_cn: string;
+  issuer_cn: string;
+  thumbprint: string;
+  not_before: string;
+  not_after: string;
+  days_remaining: number;
+  status: 'valid' | 'expiring_soon' | 'expired';
+  has_private_key: boolean;
+}
+
+export interface OfficeLicenseEntry {
+  license_name: string;
+  license_description: string;
+  status: 'licensed' | 'grace' | 'unlicensed' | 'unknown';
+  status_text: string;
+  partial_key: string | null;
+  remaining_grace: string | null;
+}
+
+export interface OfficeLicenseInfo {
+  installed: boolean;
+  product_release_ids: string | null;
+  version: string | null;
+  architecture: string | null;
+  ospp_found: boolean;
+  entries: OfficeLicenseEntry[];
+}
+
 export interface LicenseInfo {
   activated: boolean;
   status_text: string;

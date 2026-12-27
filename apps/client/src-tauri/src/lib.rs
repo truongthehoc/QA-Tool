@@ -1,7 +1,10 @@
 pub mod commands;
 pub mod utils;
 
-use commands::{agent, audio_fix, installer, license, optimize, printer_fix, system_info, tools};
+use commands::{
+    agent, audio_fix, installer, license, network_fix, office_fix, optimize, printer_fix, signing,
+    system_info, tools,
+};
 use utils::{config, logger, offline, shell};
 
 #[tauri::command]
@@ -48,6 +51,20 @@ pub fn run() {
             audio_fix::scan_audio_devices,
             audio_fix::run_audio_troubleshooter,
             audio_fix::open_audio_utility,
+            signing::get_digital_certificates,
+            signing::clean_browser_cache,
+            signing::reset_proxy_and_tls,
+            signing::open_cert_manager,
+            signing::open_internet_options,
+            network_fix::flush_dns,
+            network_fix::renew_dhcp,
+            network_fix::reset_winsock_tcpip,
+            network_fix::check_network_connectivity,
+            network_fix::open_network_connections,
+            office_fix::close_hung_office_processes,
+            office_fix::clean_office_cache,
+            office_fix::check_folder_access,
+            office_fix::open_office_safe_mode,
             agent::check_agents,
             offline::get_offline_status,
             offline::load_offline_manifest,
@@ -65,6 +82,7 @@ pub fn run() {
             tools::get_netfx_status,
             tools::install_netfx,
             license::get_windows_license_info,
+            license::get_office_license_info,
             license::activate_windows_key,
             license::backup_license_info,
             license::clear_current_product_key,
