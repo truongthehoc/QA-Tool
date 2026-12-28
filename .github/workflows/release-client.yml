@@ -140,6 +140,7 @@ jobs:
         if: steps.meta.outputs.release_exists == 'false'
         shell: pwsh
         env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           API_BASE_URL: ${{ vars.VITE_API_BASE_URL || 'https://tool.qastories.com/api/v1' }}
           API_ADMIN_USERNAME: ${{ secrets.API_ADMIN_USERNAME }}
           API_ADMIN_PASSWORD: ${{ secrets.API_ADMIN_PASSWORD }}
@@ -152,8 +153,18 @@ jobs:
           $base = $env:API_BASE_URL.TrimEnd('/')
           $version = "${{ steps.meta.outputs.version }}"
           $tag = "${{ steps.meta.outputs.tag }}"
-          $exeName = [System.Uri]::EscapeDataString("${{ steps.artifacts.outputs.exe_name }}")
-          $downloadUrl = "https://github.com/${{ github.repository }}/releases/download/$tag/$exeName"
+          # GitHub Releases normalizes spaces in uploaded asset filenames to dots (e.g. "QA AIO Tool" -> "QA.AIO.Tool").
+          # Always read the exact published URL directly from GitHub API.
+          $assetsJson = gh release view $tag --json assets | ConvertFrom-Json
+          $exeAsset = $assetsJson.assets | Where-Object { $_.name -like '*-setup.exe' } | Select-Object -First 1
+          if ($exeAsset -and $exeAsset.url) {
+            $downloadUrl = $exeAsset.url
+          } else {
+            $normalizedName = "${{ steps.artifacts.outputs.exe_name }}" -replace ' ', '.'
+            $exeName = [System.Uri]::EscapeDataString($normalizedName)
+            $downloadUrl = "https://github.com/${{ github.repository }}/releases/download/$tag/$exeName"
+          }
+          Write-Host "Using release asset URL: $downloadUrl"
           $signature = $null
           if ("${{ steps.artifacts.outputs.has_sig }}" -eq "True") {
             $signature = (Get-Content "${{ steps.artifacts.outputs.sig_path }}" -Raw).Trim()

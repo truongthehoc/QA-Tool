@@ -6,7 +6,11 @@ import { requireAuth, requireRole } from '../../middlewares/auth';
 import { validate } from '../../middlewares/validate';
 import { asyncHandler } from '../../utils/asyncHandler';
 import { AppError } from '../../utils/errors';
-import { toAppReleaseAdminDTO, toAppReleasePublicDTO } from '../../utils/mappers';
+import {
+  normalizeGithubReleaseAssetUrl,
+  toAppReleaseAdminDTO,
+  toAppReleasePublicDTO,
+} from '../../utils/mappers';
 import {
   adminReleasesQuerySchema,
   createReleaseBodySchema,
@@ -134,7 +138,7 @@ updaterRouter.get(
       version: latest.version,
       notes: latest.changelog ?? '',
       pub_date: latest.publishedAt.toISOString(),
-      url: latest.downloadUrl,
+      url: normalizeGithubReleaseAssetUrl(latest.downloadUrl),
       signature: latest.signature,
     });
   })

@@ -64,12 +64,26 @@ export function toSoftwareAdminDTO(software: Software): SoftwareAdminDTO {
   };
 }
 
+/** GitHub Releases renames spaces in uploaded asset filenames to dots (e.g. %20 -> .) */
+export function normalizeGithubReleaseAssetUrl(url: string): string {
+  const marker = '/releases/download/';
+  const idx = url.indexOf(marker);
+  if (idx === -1 || !url.includes('github.com/')) return url;
+  const prefix = url.slice(0, idx + marker.length);
+  const rest = url.slice(idx + marker.length);
+  const slashIdx = rest.indexOf('/');
+  if (slashIdx === -1) return url;
+  const tag = rest.slice(0, slashIdx + 1);
+  const filename = rest.slice(slashIdx + 1).replace(/%20|\s+/g, '.');
+  return `${prefix}${tag}${filename}`;
+}
+
 export function toAppReleasePublicDTO(release: AppRelease): AppReleasePublicDTO {
   return {
     version: release.version,
     platform: release.platform,
     changelog: release.changelog,
-    download_url: release.downloadUrl,
+    download_url: normalizeGithubReleaseAssetUrl(release.downloadUrl),
     sha256: release.sha256,
     published_at: release.publishedAt.toISOString(),
   };

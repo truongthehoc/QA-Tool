@@ -25,6 +25,20 @@ import { apiFetch } from '../api/client';
 const GITHUB_RELEASES_URL = 'https://github.com/truongthehoc/QA-Tool/releases/latest';
 const VISIT_TRACK_KEY = 'qa_aio_tool_visit_tracked';
 
+/** GitHub Releases renames spaces in uploaded asset filenames to dots (e.g. %20 -> .) */
+function normalizeGithubReleaseAssetUrl(url: string): string {
+  const marker = '/releases/download/';
+  const idx = url.indexOf(marker);
+  if (idx === -1 || !url.includes('github.com/')) return url;
+  const prefix = url.slice(0, idx + marker.length);
+  const rest = url.slice(idx + marker.length);
+  const slashIdx = rest.indexOf('/');
+  if (slashIdx === -1) return url;
+  const tag = rest.slice(0, slashIdx + 1);
+  const filename = rest.slice(slashIdx + 1).replace(/%20|\s+/g, '.');
+  return `${prefix}${tag}${filename}`;
+}
+
 const DEFAULT_SCREENS: LandingScreenshotItem[] = [
   {
     id: 'simple',
@@ -172,7 +186,9 @@ export function LandingPage() {
     });
   }, [release?.version]);
 
-  const downloadHref = release?.download_url || GITHUB_RELEASES_URL;
+  const downloadHref = release?.download_url
+    ? normalizeGithubReleaseAssetUrl(release.download_url)
+    : GITHUB_RELEASES_URL;
   const isDirectExe = Boolean(release?.download_url);
 
   const handleCopySha = () => {
