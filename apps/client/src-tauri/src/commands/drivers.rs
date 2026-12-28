@@ -395,8 +395,8 @@ $instRes = $installer.Install()
         let out = shell::run_powershell(&script)?;
         if !out.success {
             steps.push(StepResult {
-                name: "Tải & cài đặt driver qua Windows Update".to_string(),
-                ok: false,
+                label: "Tải & cài đặt driver qua Windows Update".to_string(),
+                status: "error".to_string(),
                 detail: out.stderr.clone(),
             });
             return Ok(finalize_result(
@@ -420,8 +420,8 @@ $instRes = $installer.Install()
             .map_err(|e| format!("Lỗi đọc kết quả cài driver: {} ({})", e, out.stdout))?;
 
         steps.push(StepResult {
-            name: format!("Tải & cài {} driver chính hãng (Windows Update)", summary.downloaded),
-            ok: summary.ok,
+            label: format!("Tải & cài {} driver chính hãng (Windows Update)", summary.downloaded),
+            status: if summary.ok { "success" } else { "error" }.to_string(),
             detail: summary.message.clone(),
         });
 

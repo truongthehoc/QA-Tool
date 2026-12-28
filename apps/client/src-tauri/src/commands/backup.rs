@@ -186,7 +186,7 @@ pub async fn create_restore_point(description: Option<String>) -> Result<ActionR
         let mut steps = Vec::new();
         let script = format!(
             r#"
-$sysDrive = if ($env:SystemDrive) { "$env:SystemDrive\" } else { 'C:\' }
+$sysDrive = if ($env:SystemDrive) {{ "$env:SystemDrive\" }} else {{ 'C:\' }}
 try {{ Enable-ComputerRestore -Drive $sysDrive -ErrorAction SilentlyContinue }} catch {{}}
 $srKey = 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\SystemRestore'
 if (Test-Path $srKey) {{
@@ -200,8 +200,8 @@ Checkpoint-Computer -Description '{desc}' -RestorePointType 'MODIFY_SETTINGS'
         let out = shell::run_powershell(&script)?;
         if out.success {
             steps.push(StepResult {
-                name: "Bật System Protection & tạo Restore Point".to_string(),
-                ok: true,
+                label: "Bật System Protection & tạo Restore Point".to_string(),
+                status: "success".to_string(),
                 detail: format!("Đã tạo điểm khôi phục: {}", safe_desc),
             });
             Ok(finalize_result(
@@ -215,8 +215,8 @@ Checkpoint-Computer -Description '{desc}' -RestorePointType 'MODIFY_SETTINGS'
         } else {
             let err = if out.stderr.is_empty() { out.stdout } else { out.stderr };
             steps.push(StepResult {
-                name: "Tạo System Restore Point".to_string(),
-                ok: false,
+                label: "Tạo System Restore Point".to_string(),
+                status: "error".to_string(),
                 detail: err.clone(),
             });
             Ok(finalize_result(
@@ -278,8 +278,8 @@ $apps | Export-Csv -Path (Join-Path $dest 'Installed_Apps.csv') -NoTypeInformati
         );
         let apps_out = shell::run_powershell(&apps_script)?;
         steps.push(StepResult {
-            name: "Sao lưu danh sách phần mềm & cấu hình mạng".to_string(),
-            ok: apps_out.success,
+            label: "Sao lưu danh sách phần mềm & cấu hình mạng".to_string(),
+            status: if apps_out.success { "success" } else { "error" }.to_string(),
             detail: if apps_out.success {
                 "Đã lưu Installed_Apps.csv và Network_Info.txt".to_string()
             } else {
@@ -294,15 +294,15 @@ $apps | Export-Csv -Path (Join-Path $dest 'Installed_Apps.csv') -NoTypeInformati
 $dest = '{dest}'
 $oem = (Get-CimInstance -ClassName SoftwareLicensingService -ErrorAction SilentlyContinue).OA3xOriginalProductKey
 $dli = cscript //nologo "$env:SystemRoot\System32\slmgr.vbs" /dli
-$content = @("OEM BIOS Key: $(if ($oem) { $oem } else { 'Không có' })", "", ($dli -join "`r`n"))
+$content = @("OEM BIOS Key: $(if ($oem) {{ $oem }} else {{ 'Không có' }})", "", ($dli -join "`r`n"))
 Set-Content -Path (Join-Path $dest 'License_Info.txt') -Value $content -Encoding UTF8
 "#,
                 dest = root_dir.to_string_lossy().replace('\'', "''")
             );
             let lic_out = shell::run_powershell(&lic_script)?;
             steps.push(StepResult {
-                name: "Sao lưu thông tin bản quyền Windows".to_string(),
-                ok: lic_out.success,
+                label: "Sao lưu thông tin bản quyền Windows".to_string(),
+                status: if lic_out.success { "success" } else { "error" }.to_string(),
                 detail: if lic_out.success {
                     "Đã lưu License_Info.txt".to_string()
                 } else {
@@ -319,8 +319,8 @@ Set-Content -Path (Join-Path $dest 'License_Info.txt') -Value $content -Encoding
             let wifi_out = shell::run_hidden("netsh.exe", &["wlan", "export", "profile", "key=clear", &wifi_arg]);
             match wifi_out {
                 Ok(out) => steps.push(StepResult {
-                    name: "Sao lưu hồ sơ Wi-Fi & mật khẩu".to_string(),
-                    ok: out.success,
+                    label: "Sao lưu hồ sơ Wi-Fi & mật khẩu".to_string(),
+                    status: if out.success { "success" } else { "warning" }.to_string(),
                     detail: if out.success {
                         "Đã xuất file XML Wi-Fi vào thư mục \\WiFi".to_string()
                     } else {
@@ -328,8 +328,8 @@ Set-Content -Path (Join-Path $dest 'License_Info.txt') -Value $content -Encoding
                     },
                 }),
                 Err(e) => steps.push(StepResult {
-                    name: "Sao lưu hồ sơ Wi-Fi & mật khẩu".to_string(),
-                    ok: false,
+                    label: "Sao lưu hồ sơ Wi-Fi & mật khẩu".to_string(),
+                    status: "error".to_string(),
                     detail: e,
                 }),
             }
@@ -343,8 +343,8 @@ Set-Content -Path (Join-Path $dest 'License_Info.txt') -Value $content -Encoding
             let drv_out = shell::run_hidden("pnputil.exe", &["/export-driver", "*", &drv_str]);
             match drv_out {
                 Ok(out) => steps.push(StepResult {
-                    name: "Xuất toàn bộ Driver bên thứ 3 (pnputil)".to_string(),
-                    ok: out.success,
+                    label: "Xuất toàn bộ Driver bên thứ 3 (pnputil)".to_string(),
+                    status: if out.success { "success" } else { "error" }.to_string(),
                     detail: if out.success {
                         format!("Đã xuất driver vào {}", drv_str)
                     } else {
@@ -352,8 +352,8 @@ Set-Content -Path (Join-Path $dest 'License_Info.txt') -Value $content -Encoding
                     },
                 }),
                 Err(e) => steps.push(StepResult {
-                    name: "Xuất toàn bộ Driver bên thứ 3 (pnputil)".to_string(),
-                    ok: false,
+                    label: "Xuất toàn bộ Driver bên thứ 3 (pnputil)".to_string(),
+                    status: "error".to_string(),
                     detail: e,
                 }),
             }
@@ -363,12 +363,12 @@ Set-Content -Path (Join-Path $dest 'License_Info.txt') -Value $content -Encoding
         let guide_path = root_dir.join("HUONG_DAN_KHOI_PHUC.txt");
         let _ = fs::write(&guide_path, restore_guide_text(&root_dir.to_string_lossy()));
         steps.push(StepResult {
-            name: "Tạo file hướng dẫn khôi phục".to_string(),
-            ok: true,
+            label: "Tạo file hướng dẫn khôi phục".to_string(),
+            status: "success".to_string(),
             detail: guide_path.to_string_lossy().to_string(),
         });
 
-        let ok_count = steps.iter().filter(|s| s.ok).count();
+        let ok_count = steps.iter().filter(|s| s.status == "success").count();
         let all_ok = ok_count >= steps.len().saturating_sub(1);
         let msg = format!(
             "Đã tạo bản backup Windows chuẩn ({}/{} bước thành công) tại {}",
@@ -427,8 +427,8 @@ pub async fn create_system_image_backup(target_drive: String) -> Result<ActionRe
         };
 
         steps.push(StepResult {
-            name: format!("Tạo Full System Image ({} → {})", sys_drive, drive),
-            ok: out.success,
+            label: format!("Tạo Full System Image ({} → {})", sys_drive, drive),
+            status: if out.success { "success" } else { "error" }.to_string(),
             detail: short_detail.clone(),
         });
 

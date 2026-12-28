@@ -310,14 +310,6 @@ $installed = [bool]($releaseIds -or $ospp -or ($entries.Count -gt 0))
 /// Official Microsoft generic Pro upgrade-only key (switches edition Home -> Pro, does NOT activate illegally).
 const MS_GENERIC_PRO_UPGRADE_KEY: &str = "VK7JG-NPHTM-C97JM-9MPGT-3V66T";
 
-fn is_valid_product_key(key: &str) -> bool {
-    let parts: Vec<&str> = key.split('-').collect();
-    parts.len() == 5
-        && parts
-            .iter()
-            .all(|p| p.len() == 5 && p.chars().all(|c| c.is_ascii_alphanumeric()))
-}
-
 #[tauri::command]
 pub async fn upgrade_windows_home_to_pro(
     product_key: Option<String>,
@@ -346,8 +338,8 @@ pub async fn upgrade_windows_home_to_pro(
         let edition = ed_out.stdout.trim().to_string();
         if !edition.is_empty() && !edition.to_lowercase().contains("core") {
             steps.push(super::printer_fix::StepResult {
-                name: "Kiểm tra phiên bản Windows hiện tại".to_string(),
-                ok: true,
+                label: "Kiểm tra phiên bản Windows hiện tại".to_string(),
+                status: "success".to_string(),
                 detail: format!("Máy đang chạy phiên bản `{}` (không phải Home).", edition),
             });
             return Ok(super::printer_fix::ActionResult {
@@ -364,8 +356,8 @@ pub async fn upgrade_windows_home_to_pro(
         }
 
         steps.push(super::printer_fix::StepResult {
-            name: "Kiểm tra phiên bản Windows hiện tại".to_string(),
-            ok: true,
+            label: "Kiểm tra phiên bản Windows hiện tại".to_string(),
+            status: "success".to_string(),
             detail: format!("Phát hiện phiên bản Home (`{}`)", if edition.is_empty() { "Core" } else { &edition }),
         });
 
@@ -375,9 +367,9 @@ pub async fn upgrade_windows_home_to_pro(
         );
 
         // 3. Run changepk.exe with chosen key (official Microsoft edition upgrade utility)
-        let pk_arg = format!("/ProductKey");
+        let pk_arg = "/ProductKey";
         let spawn_res = std::process::Command::new("changepk.exe")
-            .args([&pk_arg, &chosen_key])
+            .args([pk_arg, &chosen_key])
             .spawn();
 
         match spawn_res {
@@ -388,8 +380,8 @@ pub async fn upgrade_windows_home_to_pro(
                     "Đã khởi chạy nâng cấp Windows Home → Pro bằng key bạn cung cấp. Vui lòng lưu công việc và làm theo cửa sổ hệ thống."
                 };
                 steps.push(super::printer_fix::StepResult {
-                    name: "Chạy changepk.exe để chuyển Edition sang Pro".to_string(),
-                    ok: true,
+                    label: "Chạy changepk.exe để chuyển Edition sang Pro".to_string(),
+                    status: "success".to_string(),
                     detail: "Đã mở trình nâng cấp chính thức của Windows.".to_string(),
                 });
                 logger::write_log("success", "license", "upgrade_windows_home_to_pro", note);
@@ -405,8 +397,8 @@ pub async fn upgrade_windows_home_to_pro(
             Err(e) => {
                 let msg = format!("Không thể khởi chạy changepk.exe: {}", e);
                 steps.push(super::printer_fix::StepResult {
-                    name: "Chạy changepk.exe để chuyển Edition sang Pro".to_string(),
-                    ok: false,
+                    label: "Chạy changepk.exe để chuyển Edition sang Pro".to_string(),
+                    status: "error".to_string(),
                     detail: msg.clone(),
                 });
                 logger::write_log("error", "license", "upgrade_windows_home_to_pro", &msg);
@@ -472,8 +464,8 @@ pub async fn export_home_to_pro_script() -> Result<super::printer_fix::ActionRes
         action_name: "export_home_to_pro_script".to_string(),
         message: format!("Đã xuất file script nâng cấp tại {}", path_str),
         steps: vec![super::printer_fix::StepResult {
-            name: "Xuất file upgrade_windows_home_to_pro.bat".to_string(),
-            ok: true,
+            label: "Xuất file upgrade_windows_home_to_pro.bat".to_string(),
+            status: "success".to_string(),
             detail: path_str.clone(),
         }],
         duration_ms: started.elapsed().as_millis() as u64,
