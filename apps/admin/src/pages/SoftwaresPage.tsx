@@ -24,6 +24,7 @@ interface SoftwareFormState {
   file_size_mb: string;
   timeout_seconds: string;
   sort_order: string;
+  icon_url: string;
   is_private_repo: boolean;
   is_auto_install: boolean;
   detect_service_name: string;
@@ -53,6 +54,7 @@ const emptyForm: SoftwareFormState = {
   file_size_mb: '',
   timeout_seconds: '600',
   sort_order: '0',
+  icon_url: '',
   is_private_repo: false,
   is_auto_install: false,
   detect_service_name: '',
@@ -214,6 +216,7 @@ export function SoftwaresPage() {
       file_size_mb: item.file_size_mb !== null ? String(item.file_size_mb) : '',
       timeout_seconds: String(item.timeout_seconds),
       sort_order: String(item.sort_order),
+      icon_url: item.icon_url ?? '',
       is_private_repo: item.is_private_repo,
       is_auto_install: item.is_auto_install,
       detect_service_name: item.detect_service_name ?? '',
@@ -265,6 +268,7 @@ export function SoftwaresPage() {
       file_size_mb: form.file_size_mb.trim() ? Number(form.file_size_mb) : null,
       timeout_seconds: Number(form.timeout_seconds) || 600,
       sort_order: Number(form.sort_order) || 0,
+      icon_url: form.icon_url.trim() || null,
       is_private_repo: form.is_private_repo,
       is_auto_install: form.is_auto_install,
       detect_service_name: form.detect_service_name.trim() || null,
@@ -433,29 +437,43 @@ export function SoftwaresPage() {
                 items.map((item) => (
                   <tr key={item.id} className="hover:bg-slate-50/70">
                     <td className="px-4 py-3">
-                      <div className="flex items-center gap-2 font-medium text-slate-900">
-                        <span>{item.name}</span>
-                        {item.is_auto_install && (
-                          <span
-                            title="Tự kiểm tra & cài/cập nhật ngầm khi mở Client (vd: Agent quản lý tài sản)"
-                            className="inline-flex items-center rounded bg-blue-100 px-1.5 py-0.5 text-[11px] font-medium text-blue-800"
-                          >
-                            Auto
-                          </span>
+                      <div className="flex items-center gap-2.5">
+                        {item.icon_url && (
+                          <img
+                            src={item.icon_url}
+                            alt=""
+                            className="h-8 w-8 shrink-0 rounded-lg border border-slate-200 bg-white object-contain p-0.5"
+                            onError={(e) => {
+                              e.currentTarget.style.display = 'none';
+                            }}
+                          />
                         )}
-                        {item.is_private_repo && (
-                          <span
-                            title="Repo GitHub Private (tải qua redirect API)"
-                            className="inline-flex items-center gap-0.5 rounded bg-amber-100 px-1.5 py-0.5 text-[11px] font-medium text-amber-800"
-                          >
-                            <Lock className="h-3 w-3" />
-                            Private
-                          </span>
-                        )}
-                      </div>
-                      <div className="text-xs text-slate-500">
-                        {item.slug} · v{item.version}
-                        {item.sha256 ? ' · SHA-256' : ''}
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-2 font-medium text-slate-900">
+                            <span>{item.name}</span>
+                            {item.is_auto_install && (
+                              <span
+                                title="Tự kiểm tra & cài/cập nhật ngầm khi mở Client (vd: Agent quản lý tài sản)"
+                                className="inline-flex items-center rounded bg-blue-100 px-1.5 py-0.5 text-[11px] font-medium text-blue-800"
+                              >
+                                Auto
+                              </span>
+                            )}
+                            {item.is_private_repo && (
+                              <span
+                                title="Repo GitHub Private (tải qua redirect API)"
+                                className="inline-flex items-center gap-0.5 rounded bg-amber-100 px-1.5 py-0.5 text-[11px] font-medium text-amber-800"
+                              >
+                                <Lock className="h-3 w-3" />
+                                Private
+                              </span>
+                            )}
+                          </div>
+                          <div className="text-xs text-slate-500">
+                            {item.slug} · v{item.version}
+                            {item.sha256 ? ' · SHA-256' : ''}
+                          </div>
+                        </div>
                       </div>
                     </td>
                     <td className="px-4 py-3">
@@ -654,6 +672,38 @@ export function SoftwaresPage() {
               placeholder="Nhập đường dẫn tải HTTPS"
               className="w-full rounded-lg border border-amber-300 bg-amber-50/70 px-3 py-2 text-sm outline-none transition focus:border-blue-500 focus:bg-white focus:ring-2 focus:ring-blue-500/15"
             />
+          </div>
+
+          <div>
+            <label className="mb-1 block text-xs font-medium text-slate-700">
+              Icon / Logo URL (HTTPS, tùy chọn)
+            </label>
+            <div className="flex items-center gap-2.5">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-slate-200 bg-slate-50">
+                {form.icon_url.trim().startsWith('https://') ? (
+                  <img
+                    src={form.icon_url.trim()}
+                    alt="Preview"
+                    className="h-8 w-8 object-contain"
+                    onError={(e) => {
+                      e.currentTarget.style.display = 'none';
+                    }}
+                  />
+                ) : (
+                  <span className="text-[10px] text-slate-400">Logo</span>
+                )}
+              </div>
+              <input
+                type="url"
+                value={form.icon_url}
+                onChange={(e) => setForm({ ...form, icon_url: e.target.value })}
+                placeholder="https://.../logo.png (hiển thị trên Desktop Client)"
+                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-500/15"
+              />
+            </div>
+            <p className="mt-1 text-[11px] text-slate-400">
+              Chỉ chấp nhận link HTTPS (PNG, SVG, JPG, WebP, ICO). Để trống sẽ dùng icon mặc định theo danh mục.
+            </p>
           </div>
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
