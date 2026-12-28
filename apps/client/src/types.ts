@@ -427,4 +427,47 @@ export interface ComputerIdentity {
   dns_domain: string | null;
 }
 
+export interface SavedWifiProfile {
+  ssid: string;
+  security: string;
+  password: string;
+}
+
+export interface FolderSizeItem {
+  name: string;
+  path: string;
+  size_mb: number;
+  size_label: string;
+}
+
+export interface LargeFileItem {
+  name: string;
+  path: string;
+  size_mb: number;
+  modified: string;
+}
+
+export interface DiskUsageReport {
+  folders: FolderSizeItem[];
+  large_files: LargeFileItem[];
+  summary: string;
+}
+
+export interface InstalledAppItem {
+  display_name: string;
+  version: string;
+  publisher: string;
+  size_mb: number;
+  uninstall_string: string;
+}
+
+export interface PowerStatus {
+  active_plan: 'saver' | 'balanced' | 'high' | 'other';
+  active_plan_name: string;
+  hibernate_enabled: boolean;
+  hiberfil_gb: number;
+  fast_startup_enabled: boolean;
+}
+
+
 

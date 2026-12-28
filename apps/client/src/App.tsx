@@ -62,6 +62,8 @@ import { SettingsPage } from './pages/SettingsPage';
 import { SigningPage } from './pages/SigningPage';
 import { SoftwarePage } from './pages/SoftwarePage';
 import { SystemInfoPage } from './pages/SystemInfoPage';
+import { UtilitiesPage } from './pages/UtilitiesPage';
+import { WindowsFixesPage } from './pages/WindowsFixesPage';
 import { fetchAutoInstallAgents } from './services/api';
 import { API_BASE_URL } from './services/logPayload';
 import {
@@ -89,6 +91,8 @@ type TabKey =
   | 'tool-drivers'
   | 'tool-backup'
   | 'software'
+  | 'utilities'
+  | 'win-fixes'
   | 'health'
   | 'printer'
   | 'audio'
@@ -117,11 +121,13 @@ const INSTALLED_STORAGE_KEY = 'it_tool_installed_software_ids';
 const PRIMARY_ITEMS: { key: TabKey; label: string; icon: typeof Home }[] = [
   { key: 'overview', label: 'Tổng quan', icon: Home },
   { key: 'software', label: 'Ứng dụng & Phần mềm', icon: Download },
+  { key: 'utilities', label: 'Tiện ích hằng ngày', icon: SlidersHorizontal },
   { key: 'system', label: 'Phần cứng & Hệ thống', icon: Cpu },
 ];
 
 const QUICK_FIX_ITEMS: { key: TabKey; label: string; icon: typeof Home }[] = [
   { key: 'health', label: 'Chẩn đoán 1-Click', icon: Activity },
+  { key: 'win-fixes', label: 'Lỗi lặt vặt Windows', icon: Sparkles },
   { key: 'printer', label: 'Sửa lỗi máy in', icon: Wrench },
   { key: 'audio', label: 'Sửa lỗi âm thanh', icon: Volume2 },
   { key: 'network', label: 'Mạng & DNS', icon: Network },
@@ -216,8 +222,10 @@ function AppShell() {
     () => [
       { id: 'overview', label: 'Tổng quan', description: 'Màn hình chính & thông số nhanh', group: 'Điều hướng', keywords: 'home dashboard', action: () => setTab('overview') },
       { id: 'software', label: 'Ứng dụng & Phần mềm', description: 'Cài đặt ngầm & gói cài nhanh (bundles)', group: 'Điều hướng', keywords: 'install bundle offline', action: () => setTab('software') },
+      { id: 'utilities', label: 'Tiện ích hằng ngày', description: 'Xem mật khẩu Wi-Fi, tìm file nặng, gỡ app, Pin & Nguồn', group: 'Điều hướng', keywords: 'wifi password mat khau dung luong file nang uninstall go app pin hibernate', action: () => setTab('utilities') },
       { id: 'system', label: 'Phần cứng & Hệ thống', description: 'CPU, RAM, GPU, ổ cứng, IP/MAC', group: 'Điều hướng', keywords: 'hardware ip mac spec', action: () => setTab('system') },
       { id: 'health', label: 'Chẩn đoán 1-Click & Remote Support', description: 'Health Check, w32tm, SMART, SFC/DISM, AnyDesk/UltraViewer/RDP', group: 'Sửa lỗi', keywords: 'health smart sfc dism time w32tm anydesk ultraviewer rdp', action: () => setTab('health') },
+      { id: 'win-fixes', label: 'Sửa lỗi lặt vặt Windows', description: 'Explorer/icon trắng, Bluetooth/Wi-Fi, Webcam/Mic, Microsoft Store', group: 'Sửa lỗi', keywords: 'explorer taskbar icon bluetooth wifi webcam camera mic store wsreset', action: () => setTab('win-fixes') },
       { id: 'printer', label: 'Sửa lỗi máy in', description: 'Reset Spooler, lỗi 0x0000011b / 0x00000709 / 0x0000007c', group: 'Sửa lỗi', keywords: 'printer spooler 11b 709 7c 6d9 3e3', action: () => setTab('printer') },
       { id: 'audio', label: 'Sửa lỗi âm thanh', description: 'Restart Audiosrv, quét thiết bị, Sound Control Panel', group: 'Sửa lỗi', keywords: 'audio sound loa tai nghe mic', action: () => setTab('audio') },
       { id: 'network', label: 'Sửa lỗi mạng & DNS', description: 'Flush DNS, renew DHCP, reset Winsock/TCP-IP', group: 'Sửa lỗi', keywords: 'network dns dhcp winsock ping wifi lan', action: () => setTab('network') },
@@ -812,6 +820,7 @@ function AppShell() {
             <SimpleHomePage
               onOpenSoftware={() => setTab('software')}
               onOpenReport={() => setReportOpen(true)}
+              onNavigate={(nextTab) => setTab(nextTab as TabKey)}
               onSwitchToPro={() => void setUiMode('pro')}
               onLogUpdated={() => setLogTick((n) => n + 1)}
             />
@@ -874,6 +883,12 @@ function AppShell() {
               )}
               {tab === 'tool-license' && (
                 <LicensePage onLogUpdated={() => setLogTick((n) => n + 1)} />
+              )}
+              {tab === 'utilities' && (
+                <UtilitiesPage onLogUpdated={() => setLogTick((n) => n + 1)} />
+              )}
+              {tab === 'win-fixes' && (
+                <WindowsFixesPage onLogUpdated={() => setLogTick((n) => n + 1)} />
               )}
               {tab === 'health' && (
                 <HealthToolsPage

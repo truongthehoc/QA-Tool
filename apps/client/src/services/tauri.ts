@@ -12,16 +12,20 @@ import type {
   CleanupResult,
   ComputerIdentity,
   DiskSmartItem,
+  DiskUsageReport,
   DriverScanResult,
   HealthCheckItem,
+  InstalledAppItem,
   LicenseActionResult,
   LicenseInfo,
   LocalLogEntry,
   NetFxVersionStatus,
   OfficeLicenseInfo,
   OfflineStatusResponse,
+  PowerStatus,
   PrinterHealthResponse,
   RemoteSupportStatus,
+  SavedWifiProfile,
   StartInstallQueueRequest,
   StartupItem,
   SystemInfoResponse,
@@ -525,5 +529,76 @@ export async function openSystemProperties(): Promise<void> {
   assertTauri();
   return invoke<void>('open_system_properties');
 }
+
+export async function fixExplorerAndIconCache(): Promise<ActionResult> {
+  assertTauri();
+  return invoke<ActionResult>('fix_explorer_and_icon_cache');
+}
+
+export async function fixBluetoothWifi(): Promise<ActionResult> {
+  assertTauri();
+  return invoke<ActionResult>('fix_bluetooth_wifi');
+}
+
+export async function checkAndFixCameraMic(): Promise<ActionResult> {
+  assertTauri();
+  return invoke<ActionResult>('check_and_fix_camera_mic');
+}
+
+export async function resetMicrosoftStore(): Promise<ActionResult> {
+  assertTauri();
+  return invoke<ActionResult>('reset_microsoft_store');
+}
+
+export async function openWindowsUtility(target: string): Promise<void> {
+  assertTauri();
+  return invoke<void>('open_windows_utility', { target });
+}
+
+export async function getSavedWifiProfiles(): Promise<SavedWifiProfile[]> {
+  assertTauri();
+  return invoke<SavedWifiProfile[]>('get_saved_wifi_profiles');
+}
+
+export async function scanDiskUsage(): Promise<DiskUsageReport> {
+  assertTauri();
+  return invoke<DiskUsageReport>('scan_disk_usage');
+}
+
+export async function getInstalledApps(): Promise<InstalledAppItem[]> {
+  assertTauri();
+  return invoke<InstalledAppItem[]>('get_installed_apps');
+}
+
+export async function uninstallApp(uninstallString: string): Promise<void> {
+  assertTauri();
+  return invoke<void>('uninstall_app', { uninstallString });
+}
+
+export async function openFolderPath(path: string): Promise<void> {
+  assertTauri();
+  return invoke<void>('open_folder_path', { path });
+}
+
+export async function getPowerStatus(): Promise<PowerStatus> {
+  assertTauri();
+  return invoke<PowerStatus>('get_power_status');
+}
+
+export async function setPowerPlan(plan: 'saver' | 'balanced' | 'high'): Promise<ActionResult> {
+  assertTauri();
+  return invoke<ActionResult>('set_power_plan', { plan });
+}
+
+export async function setHibernateEnabled(enabled: boolean): Promise<ActionResult> {
+  assertTauri();
+  return invoke<ActionResult>('set_hibernate_enabled', { enabled });
+}
+
+export async function setFastStartupEnabled(enabled: boolean): Promise<ActionResult> {
+  assertTauri();
+  return invoke<ActionResult>('set_fast_startup_enabled', { enabled });
+}
+
 
 

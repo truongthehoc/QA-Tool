@@ -3,7 +3,7 @@ pub mod utils;
 
 use commands::{
     agent, audio_fix, backup, diagnostics, domain, drivers, installer, license, network_fix,
-    office_fix, optimize, printer_fix, signing, system_info, tools,
+    office_fix, optimize, printer_fix, signing, system_info, tools, utilities, windows_fixes,
 };
 use utils::{config, logger, offline, shell};
 
@@ -62,6 +62,20 @@ pub fn run() {
             backup::create_standard_backup,
             backup::create_system_image_backup,
             backup::open_backup_utility,
+            windows_fixes::fix_explorer_and_icon_cache,
+            windows_fixes::fix_bluetooth_wifi,
+            windows_fixes::check_and_fix_camera_mic,
+            windows_fixes::reset_microsoft_store,
+            windows_fixes::open_windows_utility,
+            utilities::get_saved_wifi_profiles,
+            utilities::scan_disk_usage,
+            utilities::get_installed_apps,
+            utilities::uninstall_app,
+            utilities::open_folder_path,
+            utilities::get_power_status,
+            utilities::set_power_plan,
+            utilities::set_hibernate_enabled,
+            utilities::set_fast_startup_enabled,
             printer_fix::get_printer_service_status,
             printer_fix::reset_print_spooler,
             printer_fix::fix_lan_printer_errors,
