@@ -4,6 +4,7 @@ import {
   ArrowDown,
   ArrowUp,
   ExternalLink,
+  Heart,
   Image as ImageIcon,
   Plus,
   RotateCcw,
@@ -14,11 +15,13 @@ import {
 } from 'lucide-react';
 import { ApiError, apiFetch } from '../api/client';
 import { useAuth } from '../auth/AuthContext';
+import { DonateSettingsSection } from '../components/DonateSettingsSection';
 
 export function SiteSettingsPage() {
   const { user } = useAuth();
   const isAdmin = user?.role === 'admin';
 
+  const [activeTab, setActiveTab] = useState<'screenshots' | 'donate'>('screenshots');
   const [items, setItems] = useState<LandingScreenshotItem[]>([]);
   const [defaults, setDefaults] = useState<LandingScreenshotItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -164,6 +167,38 @@ export function SiteSettingsPage() {
 
   return (
     <div className="space-y-4 sm:space-y-5">
+      {/* Tabs */}
+      <div className="inline-flex rounded-xl border border-slate-200 bg-white p-1">
+        <button
+          type="button"
+          onClick={() => setActiveTab('screenshots')}
+          className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-semibold transition sm:text-sm ${
+            activeTab === 'screenshots'
+              ? 'bg-slate-900 text-white shadow-xs'
+              : 'text-slate-600 hover:text-slate-900'
+          }`}
+        >
+          <ImageIcon className="h-4 w-4" />
+          Hình ảnh trang chủ
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveTab('donate')}
+          className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-semibold transition sm:text-sm ${
+            activeTab === 'donate'
+              ? 'bg-rose-600 text-white shadow-xs'
+              : 'text-slate-600 hover:text-slate-900'
+          }`}
+        >
+          <Heart className="h-4 w-4" />
+          Donate &amp; QR Ngân hàng
+        </button>
+      </div>
+
+      {activeTab === 'donate' ? (
+        <DonateSettingsSection />
+      ) : (
+        <>
       {/* Header */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
@@ -350,6 +385,8 @@ export function SiteSettingsPage() {
             </div>
           ))}
         </div>
+      )}
+        </>
       )}
     </div>
   );

@@ -14,6 +14,7 @@ import {
   Gauge,
   HardDrive,
   Headphones,
+  Heart,
   Home,
   KeyRound,
   Layers,
@@ -44,6 +45,7 @@ import { UpdateModal } from './components/UpdateModal';
 import { ThemeProvider, useTheme } from './context/ThemeContext';
 import { AudioFixPage } from './pages/AudioFixPage';
 import { BackupPage } from './pages/BackupPage';
+import { DonatePage } from './pages/DonatePage';
 import { DomainPage } from './pages/DomainPage';
 import { DriverPage } from './pages/DriverPage';
 import { HealthToolsPage } from './pages/HealthToolsPage';
@@ -97,6 +99,7 @@ type TabKey =
   | 'signing'
   | 'office'
   | 'system'
+  | 'donate'
   | 'settings';
 
 const OPTIMIZE_ITEMS: { key: TabKey; label: string; icon: typeof Monitor }[] = [
@@ -246,6 +249,7 @@ function AppShell() {
       { id: 'opt-startup', label: 'Quản lý khởi chạy', description: 'Bật/tắt ứng dụng khởi động cùng Windows', group: 'Tối ưu', keywords: 'startup boot', action: () => { setOptimizeOpen(true); setTab('opt-startup'); } },
       { id: 'opt-windows', label: 'Tối ưu Windows', description: 'Tinh chỉnh hiệu năng Windows', group: 'Tối ưu', keywords: 'windows tweak', action: () => { setOptimizeOpen(true); setTab('opt-windows'); } },
       { id: 'netfx', label: '.NET Framework', description: 'Kiểm tra & cài đặt .NET Framework', group: 'Nâng cao', keywords: 'dotnet netfx', action: () => { setAdvancedOpen(true); setTab('tool-netfx'); } },
+      { id: 'donate', label: 'Donate / Ủng hộ tác giả', description: 'Thông điệp cảm ơn và mã QR ngân hàng', group: 'Tiện ích', keywords: 'donate ung ho qr bank cafe tac gia', action: () => setTab('donate') },
       { id: 'settings', label: 'Cài đặt ứng dụng', description: 'Giao diện, cỡ chữ, chế độ Đơn giản/IT, liên hệ IT', group: 'Hệ thống', keywords: 'settings theme log font scale', action: () => setTab('settings') },
       { id: 'support-report', label: 'Báo lỗi cho IT (1-Click)', description: 'Gom thông số máy + log gần nhất gửi Zalo / Teams', group: 'Tiện ích', keywords: 'report bao loi it zalo hotline', action: () => setReportOpen(true) },
       { id: 'toggle-ui-mode', label: config.ui_mode === 'simple' ? 'Chuyển sang Chế độ IT Pro' : 'Chuyển sang Chế độ Đơn giản', description: 'Đổi giao diện giữa người dùng phổ thông và kỹ thuật viên IT', group: 'Tiện ích', keywords: 'simple pro don gian che do', action: () => { void setUiMode(config.ui_mode === 'simple' ? 'pro' : 'simple'); setTab('overview'); } },
@@ -804,6 +808,19 @@ function AppShell() {
             <button
               type="button"
               disabled={isForceUpdate}
+              onClick={() => setTab('donate')}
+              className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-[13px] font-semibold transition disabled:opacity-50 ${
+                tab === 'donate'
+                  ? 'bg-rose-50 text-rose-600 shadow-xs ring-1 ring-rose-200/80 dark:bg-rose-950/60 dark:text-rose-300 dark:ring-rose-800/60'
+                  : 'text-rose-600 hover:bg-rose-50/70 dark:text-rose-300 dark:hover:bg-rose-950/35'
+              }`}
+            >
+              <Heart className="h-4 w-4 shrink-0" />
+              Donate
+            </button>
+            <button
+              type="button"
+              disabled={isForceUpdate}
               onClick={() => setTab('settings')}
               className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-[13px] font-semibold transition disabled:opacity-50 ${
                 tab === 'settings'
@@ -948,6 +965,7 @@ function AppShell() {
                   onLogUpdated={() => setLogTick((n) => n + 1)}
                 />
               )}
+              {tab === 'donate' && <DonatePage />}
               {tab === 'settings' && (
                 <SettingsPage
                   clientVersion={version}

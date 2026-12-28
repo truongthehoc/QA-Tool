@@ -1,6 +1,7 @@
 import type {
   CreateInstallLogRequest,
   DataResponse,
+  DonateConfigDTO,
   OfflineManifestDTO,
   SoftwareBundlePublicDTO,
   SoftwarePublicDTO,
@@ -211,4 +212,56 @@ export async function sendRemoteLogBestEffort(payload: CreateInstallLogRequest):
   } catch {
     await queuePendingLog(serialized);
   }
+}
+
+function resolveApiAssetUrl(url: string): string {
+  if (!url || !url.startsWith('/')) return url;
+  if (!API_BASE_URL) return url;
+  try {
+    const origin = new URL(API_BASE_URL).origin;
+    return `${origin}${url}`;
+  } catch {
+    return url;
+  }
+}
+
+export async function fetchDonateConfig(): Promise<DonateConfigDTO | null> {
+  const normalize = (cfg: DonateConfigDTO): DonateConfigDTO => ({
+    ...cfg,
+    items: Array.isArray(cfg.items)
+      ? cfg.items.map((item) => ({
+          ...item,
+          qr_url: resolveApiAssetUrl(item.qr_url),
+        }))
+      : [],
+  });
+
+  if (API_BASE_URL) {
+    try {
+      const base = API_BASE_URL.replace(/\/+$/, '');
+      const res = await fetchWithTimeout(`${base}/site/donate`, {
+        method: 'GET',
+        headers: { Accept: 'application/json' },
+      });
+      if (res.ok) {
+        const json = (await res.json()) as DataResponse<DonateConfigDTO>;
+        const data = normalize(json.data);
+        void saveMetadataCache('donate.json', JSON.stringify(data));
+        return data;
+      }
+    } catch {
+      // fallback to cache below
+    }
+  }
+
+  const cached = await loadMetadataCache('donate.json');
+  if (cached) {
+    try {
+      return normalize(JSON.parse(cached) as DonateConfigDTO);
+    } catch {
+      // ignore invalid cache
+    }
+  }
+
+  return null;
 }

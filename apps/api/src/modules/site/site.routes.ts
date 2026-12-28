@@ -1,6 +1,10 @@
 import { Router } from 'express';
 import { z } from 'zod';
-import type { LandingScreenshotItem, SiteAnalyticsSummaryDTO } from '@it-tool/shared';
+import type {
+  DonateConfigDTO,
+  LandingScreenshotItem,
+  SiteAnalyticsSummaryDTO,
+} from '@it-tool/shared';
 import { prisma } from '../../db/prisma';
 import { requireAuth, requireRole } from '../../middlewares/auth';
 import { validate } from '../../middlewares/validate';
@@ -10,6 +14,14 @@ export const publicSiteRouter = Router();
 export const adminSiteRouter = Router();
 
 const SCREENSHOTS_KEY = 'landing_screenshots';
+const DONATE_KEY = 'donate_config';
+
+export const DEFAULT_DONATE_CONFIG: DonateConfigDTO = {
+  title: 'Ủng hộ tác giả QA AIO Tool',
+  message:
+    'Nếu QA AIO Tool giúp công việc của bạn nhanh hơn và thuận tiện hơn, bạn có thể mời tác giả một ly cà phê để tiếp thêm động lực duy trì và phát triển thêm nhiều tính năng miễn phí mới. Cảm ơn bạn rất nhiều!',
+  items: [],
+};
 
 export const DEFAULT_LANDING_SCREENSHOTS: LandingScreenshotItem[] = [
   {
@@ -69,6 +81,23 @@ const analyticsQuerySchema = z.object({
   days: z.coerce.number().int().min(7).max(90).default(14),
 });
 
+const updateDonateSchema = z.object({
+  title: z.string().trim().min(1, 'Cần nhập tiêu đề').max(120),
+  message: z.string().trim().min(1, 'Cần nhập thông điệp').max(1500),
+  items: z
+    .array(
+      z.object({
+        id: z.string().trim().min(1).max(64),
+        bank_name: z.string().trim().min(1, 'Cần nhập tên ngân hàng / ví').max(100),
+        account_name: z.string().trim().min(1, 'Cần nhập tên chủ tài khoản').max(120),
+        account_number: z.string().trim().min(1, 'Cần nhập số tài khoản').max(64),
+        qr_url: screenshotSrcSchema,
+        note: z.string().trim().max(240).optional().default(''),
+      })
+    )
+    .max(10, 'Tối đa 10 mã QR ngân hàng'),
+});
+
 async function loadScreenshots(): Promise<LandingScreenshotItem[]> {
   try {
     const row = await prisma.siteSetting.findUnique({ where: { key: SCREENSHOTS_KEY } });
@@ -80,6 +109,24 @@ async function loadScreenshots(): Promise<LandingScreenshotItem[]> {
     return DEFAULT_LANDING_SCREENSHOTS;
   } catch {
     return DEFAULT_LANDING_SCREENSHOTS;
+  }
+}
+
+async function loadDonateConfig(): Promise<DonateConfigDTO> {
+  try {
+    const row = await prisma.siteSetting.findUnique({ where: { key: DONATE_KEY } });
+    if (!row) return DEFAULT_DONATE_CONFIG;
+    const parsed = JSON.parse(row.valueJson) as Partial<DonateConfigDTO>;
+    return {
+      title: typeof parsed.title === 'string' && parsed.title.trim() ? parsed.title : DEFAULT_DONATE_CONFIG.title,
+      message:
+        typeof parsed.message === 'string' && parsed.message.trim()
+          ? parsed.message
+          : DEFAULT_DONATE_CONFIG.message,
+      items: Array.isArray(parsed.items) ? parsed.items : [],
+    };
+  } catch {
+    return DEFAULT_DONATE_CONFIG;
   }
 }
 
@@ -96,6 +143,15 @@ publicSiteRouter.get(
   asyncHandler(async (_req, res) => {
     const items = await loadScreenshots();
     res.json({ data: items });
+  })
+);
+
+// Public: GET /api/v1/site/donate
+publicSiteRouter.get(
+  '/donate',
+  asyncHandler(async (_req, res) => {
+    const config = await loadDonateConfig();
+    res.json({ data: config });
   })
 );
 
@@ -155,6 +211,34 @@ adminSiteRouter.put(
     });
 
     res.json({ data: items });
+  })
+);
+
+// GET /api/v1/admin/site/donate
+adminSiteRouter.get(
+  '/donate',
+  asyncHandler(async (_req, res) => {
+    const config = await loadDonateConfig();
+    res.json({ data: config, defaults: DEFAULT_DONATE_CONFIG });
+  })
+);
+
+// PUT /api/v1/admin/site/donate
+adminSiteRouter.put(
+  '/donate',
+  requireRole('admin'),
+  validate(updateDonateSchema, 'body'),
+  asyncHandler(async (req, res) => {
+    const payload = req.body as DonateConfigDTO;
+    const valueJson = JSON.stringify(payload);
+
+    await prisma.siteSetting.upsert({
+      where: { key: DONATE_KEY },
+      update: { valueJson },
+      create: { key: DONATE_KEY, valueJson },
+    });
+
+    res.json({ data: payload });
   })
 );
 

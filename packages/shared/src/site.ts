@@ -31,3 +31,18 @@ export interface SiteAnalyticsSummaryDTO {
   conversion_rate: number;
   daily: SiteDailyMetric[];
 }
+
+export interface DonateQrItem {
+  id: string;
+  bank_name: string;
+  account_name: string;
+  account_number: string;
+  qr_url: string;
+  note?: string;
+}
+
+export interface DonateConfigDTO {
+  title: string;
+  message: string;
+  items: DonateQrItem[];
+}
