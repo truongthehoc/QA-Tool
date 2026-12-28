@@ -2,8 +2,8 @@ pub mod commands;
 pub mod utils;
 
 use commands::{
-    agent, audio_fix, diagnostics, installer, license, network_fix, office_fix, optimize,
-    printer_fix, signing, system_info, tools,
+    agent, audio_fix, backup, diagnostics, drivers, installer, license, network_fix, office_fix,
+    optimize, printer_fix, signing, system_info, tools,
 };
 use utils::{config, logger, offline, shell};
 
@@ -48,6 +48,15 @@ pub fn run() {
             diagnostics::get_remote_support_status,
             diagnostics::launch_remote_tool,
             diagnostics::set_rdp_enabled,
+            drivers::scan_system_drivers,
+            drivers::check_driver_updates,
+            drivers::install_driver_updates,
+            drivers::open_driver_utility,
+            backup::get_backup_overview,
+            backup::create_restore_point,
+            backup::create_standard_backup,
+            backup::create_system_image_backup,
+            backup::open_backup_utility,
             printer_fix::get_printer_service_status,
             printer_fix::reset_print_spooler,
             printer_fix::fix_lan_printer_errors,
@@ -96,6 +105,8 @@ pub fn run() {
             license::backup_license_info,
             license::clear_current_product_key,
             license::open_activation_settings,
+            license::upgrade_windows_home_to_pro,
+            license::export_home_to_pro_script,
             open_programs_and_features,
             installer::start_install_queue,
             installer::cancel_install_queue,

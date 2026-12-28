@@ -306,3 +306,178 @@ $installed = [bool]($releaseIds -or $ospp -or ($entries.Count -gt 0))
     .await
     .map_err(|e| format!("Lỗi luồng đọc bản quyền Office: {}", e))?
 }
+
+/// Official Microsoft generic Pro upgrade-only key (switches edition Home -> Pro, does NOT activate illegally).
+const MS_GENERIC_PRO_UPGRADE_KEY: &str = "VK7JG-NPHTM-C97JM-9MPGT-3V66T";
+
+fn is_valid_product_key(key: &str) -> bool {
+    let parts: Vec<&str> = key.split('-').collect();
+    parts.len() == 5
+        && parts
+            .iter()
+            .all(|p| p.len() == 5 && p.chars().all(|c| c.is_ascii_alphanumeric()))
+}
+
+#[tauri::command]
+pub async fn upgrade_windows_home_to_pro(
+    product_key: Option<String>,
+    use_generic_upgrade_key: bool,
+) -> Result<super::printer_fix::ActionResult, String> {
+    let started = std::time::Instant::now();
+    let chosen_key = if use_generic_upgrade_key {
+        MS_GENERIC_PRO_UPGRADE_KEY.to_string()
+    } else {
+        let k = product_key.unwrap_or_default().trim().to_uppercase();
+        if !is_valid_product_key(&k) {
+            return Err(
+                "Key không hợp lệ. Vui lòng nhập đúng định dạng XXXXX-XXXXX-XXXXX-XXXXX-XXXXX hoặc chọn dùng key chuyển phiên bản chính hãng của Microsoft.".to_string()
+            );
+        }
+        k
+    };
+
+    tauri::async_runtime::spawn_blocking(move || {
+        let mut steps = Vec::new();
+
+        // 1. Check current edition
+        let ed_out = shell::run_powershell(
+            "(Get-ItemProperty -Path 'HKLM:\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion' -Name EditionID -ErrorAction SilentlyContinue).EditionID",
+        )?;
+        let edition = ed_out.stdout.trim().to_string();
+        if !edition.is_empty() && !edition.to_lowercase().contains("core") {
+            steps.push(super::printer_fix::StepResult {
+                name: "Kiểm tra phiên bản Windows hiện tại".to_string(),
+                ok: true,
+                detail: format!("Máy đang chạy phiên bản `{}` (không phải Home).", edition),
+            });
+            return Ok(super::printer_fix::ActionResult {
+                ok: true,
+                action_name: "upgrade_windows_home_to_pro".to_string(),
+                message: format!(
+                    "Máy đã ở phiên bản {} (không cần nâng cấp từ Home lên Pro).",
+                    edition
+                ),
+                steps,
+                duration_ms: started.elapsed().as_millis() as u64,
+                backup_path: None,
+            });
+        }
+
+        steps.push(super::printer_fix::StepResult {
+            name: "Kiểm tra phiên bản Windows hiện tại".to_string(),
+            ok: true,
+            detail: format!("Phát hiện phiên bản Home (`{}`)", if edition.is_empty() { "Core" } else { &edition }),
+        });
+
+        // 2. Ensure LicenseManager service is started
+        let _ = shell::run_powershell(
+            "Start-Service -Name LicenseManager -ErrorAction SilentlyContinue; Set-Service -Name wuauserv -StartupType Manual -ErrorAction SilentlyContinue",
+        );
+
+        // 3. Run changepk.exe with chosen key (official Microsoft edition upgrade utility)
+        let pk_arg = format!("/ProductKey");
+        let spawn_res = std::process::Command::new("changepk.exe")
+            .args([&pk_arg, &chosen_key])
+            .spawn();
+
+        match spawn_res {
+            Ok(_) => {
+                let note = if use_generic_upgrade_key {
+                    "Đã khởi chạy nâng cấp bằng key chuyển phiên bản công khai của Microsoft (sau khi máy khởi động lại, vui lòng kích hoạt bằng bản quyền Pro hợp lệ của bạn)."
+                } else {
+                    "Đã khởi chạy nâng cấp Windows Home → Pro bằng key bạn cung cấp. Vui lòng lưu công việc và làm theo cửa sổ hệ thống."
+                };
+                steps.push(super::printer_fix::StepResult {
+                    name: "Chạy changepk.exe để chuyển Edition sang Pro".to_string(),
+                    ok: true,
+                    detail: "Đã mở trình nâng cấp chính thức của Windows.".to_string(),
+                });
+                logger::write_log("success", "license", "upgrade_windows_home_to_pro", note);
+                Ok(super::printer_fix::ActionResult {
+                    ok: true,
+                    action_name: "upgrade_windows_home_to_pro".to_string(),
+                    message: note.to_string(),
+                    steps,
+                    duration_ms: started.elapsed().as_millis() as u64,
+                    backup_path: None,
+                })
+            }
+            Err(e) => {
+                let msg = format!("Không thể khởi chạy changepk.exe: {}", e);
+                steps.push(super::printer_fix::StepResult {
+                    name: "Chạy changepk.exe để chuyển Edition sang Pro".to_string(),
+                    ok: false,
+                    detail: msg.clone(),
+                });
+                logger::write_log("error", "license", "upgrade_windows_home_to_pro", &msg);
+                Ok(super::printer_fix::ActionResult {
+                    ok: false,
+                    action_name: "upgrade_windows_home_to_pro".to_string(),
+                    message: msg,
+                    steps,
+                    duration_ms: started.elapsed().as_millis() as u64,
+                    backup_path: None,
+                })
+            }
+        }
+    })
+    .await
+    .map_err(|e| format!("Lỗi tác vụ nâng cấp Windows: {}", e))?
+}
+
+#[tauri::command]
+pub async fn export_home_to_pro_script() -> Result<super::printer_fix::ActionResult, String> {
+    let started = std::time::Instant::now();
+    let dir = shell::backups_dir();
+    let file_path = dir.join("upgrade_windows_home_to_pro.bat");
+
+    let script_content = format!(
+        "@echo off\r\n\
+         chcp 65001 >nul\r\n\
+         title Upgrade Windows Home to Pro (QA AIO Tool)\r\n\
+         echo ====================================================\r\n\
+         echo   NANG CAP WINDOWS 10/11 HOME -> PRO (CHINH HANG)\r\n\
+         echo ====================================================\r\n\
+         echo.\r\n\
+         echo Luu y: Chay file nay bang quyen Administrator.\r\n\
+         echo Script dung changepk.exe voi key chuyen phien ban cong khai\r\n\
+         echo cua Microsoft ({key}) - KHONG phai crack.\r\n\
+         echo Sau khi khoi dong lai, hay kich hoat bang key Pro hop le.\r\n\
+         echo.\r\n\
+         pause\r\n\
+         echo Dang kiem tra va bat dich vu LicenseManager...\r\n\
+         sc config LicenseManager start= demand >nul 2>&1\r\n\
+         net start LicenseManager >nul 2>&1\r\n\
+         echo Dang khoi chay nang cap Edition...\r\n\
+         changepk.exe /ProductKey {key}\r\n\
+         echo.\r\n\
+         echo Hoan tat lenh. Vui long theo doi cua so Windows Upgrade.\r\n\
+         pause\r\n",
+        key = MS_GENERIC_PRO_UPGRADE_KEY
+    );
+
+    std::fs::write(&file_path, script_content)
+        .map_err(|e| format!("Không thể ghi file script: {}", e))?;
+
+    let path_str = file_path.to_string_lossy().to_string();
+    logger::write_log(
+        "success",
+        "license",
+        "export_home_to_pro_script",
+        &format!("Đã xuất script tại {}", path_str),
+    );
+
+    Ok(super::printer_fix::ActionResult {
+        ok: true,
+        action_name: "export_home_to_pro_script".to_string(),
+        message: format!("Đã xuất file script nâng cấp tại {}", path_str),
+        steps: vec![super::printer_fix::StepResult {
+            name: "Xuất file upgrade_windows_home_to_pro.bat".to_string(),
+            ok: true,
+            detail: path_str.clone(),
+        }],
+        duration_ms: started.elapsed().as_millis() as u64,
+        backup_path: Some(path_str),
+    })
+}
+

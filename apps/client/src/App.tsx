@@ -11,6 +11,7 @@ import {
   FileCheck2,
   FileWarning,
   Gauge,
+  HardDrive,
   Headphones,
   Home,
   KeyRound,
@@ -43,6 +44,8 @@ import { SupportReportModal } from './components/SupportReportModal';
 import { UpdateModal } from './components/UpdateModal';
 import { ThemeProvider, useTheme } from './context/ThemeContext';
 import { AudioFixPage } from './pages/AudioFixPage';
+import { BackupPage } from './pages/BackupPage';
+import { DriverPage } from './pages/DriverPage';
 import { HealthToolsPage } from './pages/HealthToolsPage';
 import { LicensePage } from './pages/LicensePage';
 import { NetFxPage } from './pages/NetFxPage';
@@ -80,6 +83,8 @@ type TabKey =
   | 'opt-cleanup'
   | 'tool-netfx'
   | 'tool-license'
+  | 'tool-drivers'
+  | 'tool-backup'
   | 'software'
   | 'health'
   | 'printer'
@@ -97,6 +102,8 @@ const OPTIMIZE_ITEMS: { key: TabKey; label: string; icon: typeof Monitor }[] = [
 ];
 
 const ADVANCED_ITEMS: { key: TabKey; label: string; icon: typeof Layers }[] = [
+  { key: 'tool-drivers', label: 'Cập nhật Driver', icon: Cpu },
+  { key: 'tool-backup', label: 'Backup & Restore', icon: HardDrive },
   { key: 'tool-license', label: 'Quản lý bản quyền', icon: KeyRound },
   { key: 'tool-netfx', label: '.NET Framework', icon: Layers },
 ];
@@ -212,7 +219,9 @@ function AppShell() {
       { id: 'network', label: 'Sửa lỗi mạng & DNS', description: 'Flush DNS, renew DHCP, reset Winsock/TCP-IP', group: 'Sửa lỗi', keywords: 'network dns dhcp winsock ping wifi lan', action: () => setTab('network') },
       { id: 'signing', label: 'Ký số & Trình duyệt', description: 'Kiểm tra hạn chứng thư số, dọn cache trình duyệt, reset Proxy/TLS', group: 'Sửa lỗi', keywords: 'cert chu ky so token tls proxy cache chrome edge', action: () => setTab('signing') },
       { id: 'office', label: 'Office & File lock', description: 'Đóng tiến trình treo, xoá cache Office, kiểm tra quyền SMB', group: 'Sửa lỗi', keywords: 'word excel outlook cache lock smb', action: () => setTab('office') },
-      { id: 'license', label: 'Bản quyền Windows & Office', description: 'Kiểm tra trạng thái kích hoạt Win + Office (ospp.vbs)', group: 'Nâng cao', keywords: 'license key kich hoat win office 365', action: () => { setAdvancedOpen(true); setTab('tool-license'); } },
+      { id: 'drivers', label: 'Quét & Cập nhật Driver', description: 'Tự nhận diện hãng máy, tìm driver WHQL qua Windows Update', group: 'Nâng cao', keywords: 'driver dell lenovo hp asus acer cap nhat', action: () => { setAdvancedOpen(true); setTab('tool-drivers'); } },
+      { id: 'backup', label: 'Backup Windows & Hướng dẫn Restore', description: 'Restore Point, sao lưu Driver/Wi-Fi/App, System Image (wbadmin)', group: 'Nâng cao', keywords: 'backup restore sao luu khoi phuc ghost wbadmin rstrui', action: () => { setAdvancedOpen(true); setTab('tool-backup'); } },
+      { id: 'license', label: 'Bản quyền Windows & Office / Home→Pro', description: 'Kiểm tra kích hoạt Win + Office & nâng cấp Home lên Pro', group: 'Nâng cao', keywords: 'license key kich hoat win office 365 home pro upgrade', action: () => { setAdvancedOpen(true); setTab('tool-license'); } },
       { id: 'opt-cleanup', label: 'Dọn dẹp hệ thống', description: 'Xoá file tạm & giải phóng ổ đĩa', group: 'Tối ưu', keywords: 'clean temp disk', action: () => { setOptimizeOpen(true); setTab('opt-cleanup'); } },
       { id: 'opt-startup', label: 'Quản lý khởi chạy', description: 'Bật/tắt ứng dụng khởi động cùng Windows', group: 'Tối ưu', keywords: 'startup boot', action: () => { setOptimizeOpen(true); setTab('opt-startup'); } },
       { id: 'opt-windows', label: 'Tối ưu Windows', description: 'Tinh chỉnh hiệu năng Windows', group: 'Tối ưu', keywords: 'windows tweak', action: () => { setOptimizeOpen(true); setTab('opt-windows'); } },
@@ -845,6 +854,12 @@ function AppShell() {
               )}
               {tab === 'tool-netfx' && (
                 <NetFxPage onLogUpdated={() => setLogTick((n) => n + 1)} />
+              )}
+              {tab === 'tool-drivers' && (
+                <DriverPage onLogUpdated={() => setLogTick((n) => n + 1)} />
+              )}
+              {tab === 'tool-backup' && (
+                <BackupPage onLogUpdated={() => setLogTick((n) => n + 1)} />
               )}
               {tab === 'tool-license' && (
                 <LicensePage onLogUpdated={() => setLogTick((n) => n + 1)} />

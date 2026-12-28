@@ -1,9 +1,11 @@
 import {
+  ArrowUpCircle,
   Check,
   CheckCircle2,
   Copy,
   Download,
   ExternalLink,
+  FileCode2,
   KeyRound,
   Loader2,
   RefreshCw,
@@ -12,17 +14,20 @@ import {
   XCircle,
 } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
+import { ActionResultPanel } from '../components/ActionResultPanel';
 import {
   activateWindowsKey,
   backupLicenseInfo,
   clearCurrentProductKey,
+  exportHomeToProScript,
   getOfficeLicenseInfo,
   getWindowsLicenseInfo,
   isTauriRuntime,
   openActivationSettings,
   openBackupsDir,
+  upgradeWindowsHomeToPro,
 } from '../services/tauri';
-import type { LicenseActionResult, LicenseInfo, OfficeLicenseInfo } from '../types';
+import type { ActionResult, LicenseActionResult, LicenseInfo, OfficeLicenseInfo } from '../types';
 
 interface LicensePageProps {
   onLogUpdated?: () => void;
@@ -37,6 +42,10 @@ export function LicensePage({ onLogUpdated }: LicensePageProps) {
   const [busy, setBusy] = useState<'activate' | 'backup' | 'clear' | null>(null);
   const [result, setResult] = useState<LicenseActionResult | null>(null);
   const [copiedField, setCopiedField] = useState<string | null>(null);
+  const [upgradeKey, setUpgradeKey] = useState('');
+  const [useGenericKey, setUseGenericKey] = useState(true);
+  const [upgradeBusy, setUpgradeBusy] = useState<'upgrade' | 'export' | null>(null);
+  const [upgradeResult, setUpgradeResult] = useState<ActionResult | null>(null);
 
   const loadInfo = useCallback(async () => {
     if (!isTauriRuntime()) return;
@@ -520,6 +529,128 @@ export function LicensePage({ onLogUpdated }: LicensePageProps) {
             })}
           </div>
         )}
+      </section>
+
+      {/* Windows Home -> Pro Upgrade */}
+      <section className="glass-card rounded-2xl p-5 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <ArrowUpCircle className="h-4 w-4 text-indigo-500" />
+            <h2 className="text-sm font-bold text-slate-900 dark:text-white">
+              Nâng cấp Windows Home → Pro (chính hãng)
+            </h2>
+          </div>
+          {info?.windows_edition && (
+            <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-semibold text-slate-700 dark:bg-slate-800 dark:text-slate-300">
+              Hiện tại: {info.windows_edition}
+            </span>
+          )}
+        </div>
+
+        <p className="text-xs text-slate-600 dark:text-slate-400">
+          Dùng lệnh chính thức <code className="font-mono">changepk.exe</code> của Microsoft để chuyển phiên bản Home lên Pro.
+          Key chuyển phiên bản công khai (<code className="font-mono">VK7JG-NPHTM-C97JM-9MPGT-3V66T</code>) chỉ đổi Edition — sau khi khởi động lại, hãy kích hoạt bằng bản quyền Pro hợp lệ của bạn.
+        </p>
+
+        <label className="inline-flex cursor-pointer items-center gap-2 text-xs text-slate-700 dark:text-slate-300">
+          <input
+            type="checkbox"
+            checked={useGenericKey}
+            onChange={(e) => setUseGenericKey(e.target.checked)}
+            className="h-4 w-4 rounded border-slate-300 text-indigo-600"
+          />
+          Dùng key chuyển phiên bản công khai của Microsoft (khuyên dùng nếu kích hoạt bằng Digital License)
+        </label>
+
+        {!useGenericKey && (
+          <input
+            type="text"
+            value={upgradeKey}
+            onChange={(e) => setUpgradeKey(e.target.value.toUpperCase())}
+            placeholder="Nhập Windows Pro Key: XXXXX-XXXXX-XXXXX-XXXXX-XXXXX"
+            className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 font-mono text-xs outline-none focus:border-indigo-500 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+          />
+        )}
+
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            disabled={upgradeBusy !== null || (!useGenericKey && !upgradeKey.trim())}
+            onClick={async () => {
+              if (
+                !window.confirm(
+                  'Hãy lưu toàn bộ công việc đang mở. Quá trình nâng cấp Windows Home → Pro sẽ cần khởi động lại máy. Tiếp tục?'
+                )
+              ) {
+                return;
+              }
+              setUpgradeBusy('upgrade');
+              setUpgradeResult(null);
+              try {
+                const res = await upgradeWindowsHomeToPro(
+                  useGenericKey ? null : upgradeKey.trim(),
+                  useGenericKey
+                );
+                setUpgradeResult(res);
+                onLogUpdated?.();
+              } catch (err) {
+                setUpgradeResult({
+                  ok: false,
+                  action_name: 'upgrade_windows_home_to_pro',
+                  message: err instanceof Error ? err.message : String(err),
+                  steps: [],
+                  duration_ms: 0,
+                  backup_path: null,
+                });
+              } finally {
+                setUpgradeBusy(null);
+              }
+            }}
+            className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-indigo-700 disabled:opacity-50"
+          >
+            {upgradeBusy === 'upgrade' ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            ) : (
+              <ArrowUpCircle className="h-3.5 w-3.5" />
+            )}
+            Chạy nâng cấp Home → Pro
+          </button>
+
+          <button
+            type="button"
+            disabled={upgradeBusy !== null}
+            onClick={async () => {
+              setUpgradeBusy('export');
+              setUpgradeResult(null);
+              try {
+                const res = await exportHomeToProScript();
+                setUpgradeResult(res);
+                onLogUpdated?.();
+              } catch (err) {
+                setUpgradeResult({
+                  ok: false,
+                  action_name: 'export_home_to_pro_script',
+                  message: err instanceof Error ? err.message : String(err),
+                  steps: [],
+                  duration_ms: 0,
+                  backup_path: null,
+                });
+              } finally {
+                setUpgradeBusy(null);
+              }
+            }}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-medium text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+          >
+            {upgradeBusy === 'export' ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            ) : (
+              <FileCode2 className="h-3.5 w-3.5" />
+            )}
+            Xuất file script .bat
+          </button>
+        </div>
+
+        {upgradeResult && <ActionResultPanel result={upgradeResult} />}
       </section>
     </div>
   );

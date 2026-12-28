@@ -5,10 +5,13 @@ import type {
   AgentDetectRequest,
   AppConfig,
   AudioHealthResponse,
+  AvailableDriverUpdate,
+  BackupOverview,
   CertificateItem,
   CleanupRequest,
   CleanupResult,
   DiskSmartItem,
+  DriverScanResult,
   HealthCheckItem,
   LicenseActionResult,
   LicenseInfo,
@@ -416,3 +419,70 @@ export async function setRdpEnabled(enabled: boolean): Promise<ActionResult> {
   assertTauri();
   return invoke<ActionResult>('set_rdp_enabled', { enabled });
 }
+
+export async function upgradeWindowsHomeToPro(
+  productKey: string | null,
+  useGenericUpgradeKey: boolean
+): Promise<ActionResult> {
+  assertTauri();
+  return invoke<ActionResult>('upgrade_windows_home_to_pro', {
+    productKey,
+    useGenericUpgradeKey,
+  });
+}
+
+export async function exportHomeToProScript(): Promise<ActionResult> {
+  assertTauri();
+  return invoke<ActionResult>('export_home_to_pro_script');
+}
+
+export async function scanSystemDrivers(): Promise<DriverScanResult> {
+  assertTauri();
+  return invoke<DriverScanResult>('scan_system_drivers');
+}
+
+export async function checkDriverUpdates(): Promise<AvailableDriverUpdate[]> {
+  assertTauri();
+  return invoke<AvailableDriverUpdate[]>('check_driver_updates');
+}
+
+export async function installDriverUpdates(updateIds: string[]): Promise<ActionResult> {
+  assertTauri();
+  return invoke<ActionResult>('install_driver_updates', { updateIds });
+}
+
+export async function openDriverUtility(utility: string): Promise<void> {
+  assertTauri();
+  return invoke<void>('open_driver_utility', { utility });
+}
+
+export async function getBackupOverview(): Promise<BackupOverview> {
+  assertTauri();
+  return invoke<BackupOverview>('get_backup_overview');
+}
+
+export async function createRestorePoint(description?: string | null): Promise<ActionResult> {
+  assertTauri();
+  return invoke<ActionResult>('create_restore_point', { description: description ?? null });
+}
+
+export async function createStandardBackup(options: {
+  targetDrive: string;
+  includeDrivers: boolean;
+  includeWifi: boolean;
+  includeLicense: boolean;
+}): Promise<ActionResult> {
+  assertTauri();
+  return invoke<ActionResult>('create_standard_backup', options);
+}
+
+export async function createSystemImageBackup(targetDrive: string): Promise<ActionResult> {
+  assertTauri();
+  return invoke<ActionResult>('create_system_image_backup', { targetDrive });
+}
+
+export async function openBackupUtility(target: string): Promise<void> {
+  assertTauri();
+  return invoke<void>('open_backup_utility', { target });
+}
+

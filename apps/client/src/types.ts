@@ -357,3 +357,64 @@ export interface LicenseActionResult {
   message: string;
   detail: string | null;
 }
+
+export interface HardwareVendorInfo {
+  manufacturer: string;
+  model: string;
+  serial_number: string;
+  motherboard: string;
+  vendor_key: string;
+  vendor_label: string;
+  support_url: string;
+}
+
+export interface InstalledDriverItem {
+  device_name: string;
+  device_class: string;
+  manufacturer: string;
+  driver_version: string;
+  driver_date: string | null;
+  is_signed: boolean;
+  status: string;
+}
+
+export interface DriverScanResult {
+  vendor: HardwareVendorInfo;
+  problem_devices: InstalledDriverItem[];
+  key_drivers: InstalledDriverItem[];
+  scanned_at: string;
+}
+
+export interface AvailableDriverUpdate {
+  update_id: string;
+  title: string;
+  driver_class: string;
+  manufacturer: string;
+  model: string;
+  version_date: string | null;
+  size_mb: number;
+  is_downloaded: boolean;
+}
+
+export interface BackupDriveItem {
+  letter: string;
+  label: string;
+  file_system: string;
+  free_gb: number;
+  total_gb: number;
+  is_system: boolean;
+}
+
+export interface RestorePointItem {
+  sequence_number: number;
+  description: string;
+  creation_time: string;
+  restore_point_type: string;
+}
+
+export interface BackupOverview {
+  drives: BackupDriveItem[];
+  restore_points: RestorePointItem[];
+  default_backup_dir: string;
+}
+
