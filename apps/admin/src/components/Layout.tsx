@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import {
+  Image,
   Layers,
   LayoutDashboard,
   LogOut,
@@ -19,6 +20,7 @@ const navItems = [
   { to: '/admin/bundles', label: 'Gói cài đặt', icon: Layers, adminOnly: false },
   { to: '/admin/releases', label: 'Phát hành Tool', icon: Rocket, adminOnly: false },
   { to: '/admin/logs', label: 'Nhật ký cài đặt', icon: ScrollText, adminOnly: false },
+  { to: '/admin/website', label: 'Hình ảnh Web', icon: Image, adminOnly: true },
   { to: '/admin/users', label: 'Người dùng', icon: Users, adminOnly: true },
 ];
 

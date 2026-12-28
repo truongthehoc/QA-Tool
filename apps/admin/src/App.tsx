@@ -8,6 +8,7 @@ import { LandingPage } from './pages/LandingPage';
 import { LoginPage } from './pages/LoginPage';
 import { LogsPage } from './pages/LogsPage';
 import { ReleasesPage } from './pages/ReleasesPage';
+import { SiteSettingsPage } from './pages/SiteSettingsPage';
 import { SoftwaresPage } from './pages/SoftwaresPage';
 import { UsersPage } from './pages/UsersPage';
 
@@ -32,6 +33,7 @@ export function App() {
               <Route path="bundles" element={<BundlesPage />} />
               <Route path="releases" element={<ReleasesPage />} />
               <Route path="logs" element={<LogsPage />} />
+              <Route path="website" element={<SiteSettingsPage />} />
               <Route path="users" element={<UsersPage />} />
             </Route>
           </Route>

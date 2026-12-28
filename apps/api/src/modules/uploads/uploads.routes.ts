@@ -11,7 +11,7 @@ import { AppError } from '../../utils/errors';
 export const publicUploadsRouter = Router();
 export const adminUploadsRouter = Router();
 
-const MAX_ICON_BYTES = 1024 * 1024; // 1 MB
+const MAX_ICON_BYTES = 3 * 1024 * 1024; // 3 MB
 const UPLOAD_ROOT = path.resolve(process.env.UPLOAD_DIR || path.join(process.cwd(), 'uploads'));
 const ICONS_DIR = path.join(UPLOAD_ROOT, 'icons');
 
@@ -27,7 +27,7 @@ const SAFE_FILENAME_RE = /^[a-f0-9-]{36}\.(png|jpg|webp|gif|ico)$/;
 
 const uploadIconSchema = z.object({
   filename: z.string().trim().min(1).max(200).optional(),
-  data_url: z.string().min(1, 'Thiếu dữ liệu ảnh').max(2_000_000, 'File ảnh quá lớn (tối đa 1 MB)'),
+  data_url: z.string().min(1, 'Thiếu dữ liệu ảnh').max(5_000_000, 'File ảnh quá lớn (tối đa 3 MB)'),
 });
 
 function detectImageExtension(buffer: Buffer): string | null {

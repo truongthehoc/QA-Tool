@@ -164,3 +164,31 @@ model InstallLog {
   @@index([softwareId], map: "idx_logs_software_id")
   @@map("install_logs")
 }
+
+enum SiteEventType {
+  page_view
+  download_click
+}
+
+model SiteSetting {
+  key       String   @id @db.VarChar(64)
+  valueJson String   @map("value_json") @db.LongText
+  updatedAt DateTime @updatedAt @map("updated_at") @db.DateTime(3)
+
+  @@map("site_settings")
+}
+
+model SiteEvent {
+  id        BigInt        @id @default(autoincrement()) @db.UnsignedBigInt
+  eventType SiteEventType @map("event_type")
+  path      String        @default("/") @db.VarChar(255)
+  version   String?       @db.VarChar(32)
+  userAgent String?       @map("user_agent") @db.VarChar(255)
+  referrer  String?       @db.VarChar(255)
+  createdAt DateTime      @default(now()) @map("created_at") @db.DateTime(3)
+
+  @@index([eventType, createdAt], map: "idx_site_events_type_created")
+  @@index([createdAt], map: "idx_site_events_created_at")
+  @@map("site_events")
+}
+

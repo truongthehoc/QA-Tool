@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import type { UpdateCheckResponse } from '@it-tool/shared';
+import type { LandingScreenshotItem, UpdateCheckResponse } from '@it-tool/shared';
 import {
   ArrowRight,
   Check,
@@ -23,8 +23,9 @@ import {
 import { apiFetch } from '../api/client';
 
 const GITHUB_RELEASES_URL = 'https://github.com/truongthehoc/QA-Tool/releases/latest';
+const VISIT_TRACK_KEY = 'qa_aio_tool_visit_tracked';
 
-const SHOWCASE_SCREENS = [
+const DEFAULT_SCREENS: LandingScreenshotItem[] = [
   {
     id: 'simple',
     label: 'Chế độ Đơn giản',
@@ -88,11 +89,11 @@ export function LandingPage() {
   const [release, setRelease] = useState<UpdateCheckResponse['latest']>(null);
   const [loading, setLoading] = useState(true);
   const [copiedSha, setCopiedSha] = useState(false);
-  const [activeScreenId, setActiveScreenId] = useState<string>(SHOWCASE_SCREENS[0].id);
+  const [screens, setScreens] = useState<LandingScreenshotItem[]>(DEFAULT_SCREENS);
+  const [activeScreenId, setActiveScreenId] = useState<string>(DEFAULT_SCREENS[0].id);
   const [lightboxOpen, setLightboxOpen] = useState(false);
 
-  const activeScreen =
-    SHOWCASE_SCREENS.find((s) => s.id === activeScreenId) ?? SHOWCASE_SCREENS[0];
+  const activeScreen = screens.find((s) => s.id === activeScreenId) ?? screens[0] ?? DEFAULT_SCREENS[0];
 
   useEffect(() => {
     if (!lightboxOpen) return;
@@ -103,27 +104,73 @@ export function LandingPage() {
     return () => window.removeEventListener('keydown', onKey);
   }, [lightboxOpen]);
 
+  // Load latest release & dynamic screenshots
   useEffect(() => {
     let active = true;
     (async () => {
-      try {
-        const res = await apiFetch<UpdateCheckResponse>('/releases/latest?platform=windows-x86_64', {
+      const [relRes, scrRes] = await Promise.allSettled([
+        apiFetch<UpdateCheckResponse>('/releases/latest?platform=windows-x86_64', {
           skipAuth: true,
           skipUnauthorizedRedirect: true,
-        });
-        if (active && res.latest) {
-          setRelease(res.latest);
-        }
-      } catch {
-        // Fallback to GitHub Releases link silently
-      } finally {
-        if (active) setLoading(false);
+        }),
+        apiFetch<{ data: LandingScreenshotItem[] }>('/site/screenshots', {
+          skipAuth: true,
+          skipUnauthorizedRedirect: true,
+        }),
+      ]);
+
+      if (!active) return;
+
+      if (relRes.status === 'fulfilled' && relRes.value.latest) {
+        setRelease(relRes.value.latest);
       }
+      if (
+        scrRes.status === 'fulfilled' &&
+        Array.isArray(scrRes.value.data) &&
+        scrRes.value.data.length > 0
+      ) {
+        setScreens(scrRes.value.data);
+        setActiveScreenId(scrRes.value.data[0].id);
+      }
+      setLoading(false);
     })();
     return () => {
       active = false;
     };
   }, []);
+
+  // Track page view once per browser tab session
+  useEffect(() => {
+    try {
+      if (sessionStorage.getItem(VISIT_TRACK_KEY)) return;
+      sessionStorage.setItem(VISIT_TRACK_KEY, '1');
+    } catch {
+      // ignore storage errors
+    }
+    void apiFetch('/site/events', {
+      method: 'POST',
+      skipAuth: true,
+      skipUnauthorizedRedirect: true,
+      body: { event_type: 'page_view', path: '/' },
+    }).catch(() => {
+      // ignore tracking errors
+    });
+  }, []);
+
+  const handleDownloadClick = useCallback(() => {
+    void apiFetch('/site/events', {
+      method: 'POST',
+      skipAuth: true,
+      skipUnauthorizedRedirect: true,
+      body: {
+        event_type: 'download_click',
+        path: '/',
+        version: release?.version ?? null,
+      },
+    }).catch(() => {
+      // ignore tracking errors
+    });
+  }, [release?.version]);
 
   const downloadHref = release?.download_url || GITHUB_RELEASES_URL;
   const isDirectExe = Boolean(release?.download_url);
@@ -170,6 +217,7 @@ export function LandingPage() {
               href={downloadHref}
               target="_blank"
               rel="noreferrer"
+              onClick={handleDownloadClick}
               className="inline-flex items-center gap-1.5 rounded-full bg-slate-900 px-3.5 py-1.5 text-xs font-semibold text-white transition hover:bg-slate-800 sm:px-4 sm:py-2 sm:text-sm"
             >
               <Download className="h-3.5 w-3.5" />
@@ -221,6 +269,7 @@ export function LandingPage() {
               href={downloadHref}
               target="_blank"
               rel="noreferrer"
+              onClick={handleDownloadClick}
               className="inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-[#259eb0] via-[#4f62c9] to-[#9b59a3] px-7 py-3.5 text-sm font-bold text-white shadow-lg shadow-indigo-500/20 transition hover:opacity-95 sm:w-auto sm:text-base"
             >
               <Download className="h-5 w-5" />
@@ -280,74 +329,76 @@ export function LandingPage() {
       </section>
 
       {/* App UI Preview Showcase */}
-      <section className="mx-auto max-w-6xl px-4 pb-10 sm:px-6 sm:pb-16">
-        <div className="mb-5 flex flex-wrap items-center justify-center gap-2">
-          {SHOWCASE_SCREENS.map((screen) => {
-            const active = screen.id === activeScreen.id;
-            return (
-              <button
-                key={screen.id}
-                type="button"
-                onClick={() => setActiveScreenId(screen.id)}
-                className={`rounded-full px-4 py-2 text-xs font-semibold transition sm:text-sm ${
-                  active
-                    ? 'bg-slate-900 text-white shadow-sm'
-                    : 'border border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:text-slate-900'
-                }`}
-              >
-                {screen.label}
-              </button>
-            );
-          })}
-        </div>
+      {screens.length > 0 && (
+        <section className="mx-auto max-w-6xl px-4 pb-10 sm:px-6 sm:pb-16">
+          <div className="mb-5 flex flex-wrap items-center justify-center gap-2">
+            {screens.map((screen) => {
+              const active = screen.id === activeScreen.id;
+              return (
+                <button
+                  key={screen.id}
+                  type="button"
+                  onClick={() => setActiveScreenId(screen.id)}
+                  className={`rounded-full px-4 py-2 text-xs font-semibold transition sm:text-sm ${
+                    active
+                      ? 'bg-slate-900 text-white shadow-sm'
+                      : 'border border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:text-slate-900'
+                  }`}
+                >
+                  {screen.label}
+                </button>
+              );
+            })}
+          </div>
 
-        <button
-          type="button"
-          onClick={() => setLightboxOpen(true)}
-          className="group relative mx-auto block w-full max-w-5xl overflow-hidden rounded-2xl border border-slate-200/90 bg-white p-1.5 shadow-xl shadow-slate-200/70 transition hover:border-sky-300 sm:rounded-3xl sm:p-2"
-          aria-label="Phóng to ảnh giao diện"
-        >
-          <img
-            src={activeScreen.src}
-            alt={activeScreen.label}
-            className="aspect-video w-full rounded-xl object-cover sm:rounded-2xl"
-          />
-          <span className="absolute bottom-4 right-4 inline-flex items-center gap-1.5 rounded-full bg-slate-900/75 px-3 py-1.5 text-xs font-medium text-white opacity-90 backdrop-blur-sm transition group-hover:opacity-100">
-            <ZoomIn className="h-3.5 w-3.5" />
-            Phóng to
-          </span>
-        </button>
+          <button
+            type="button"
+            onClick={() => setLightboxOpen(true)}
+            className="group relative mx-auto block w-full max-w-5xl overflow-hidden rounded-2xl border border-slate-200/90 bg-white p-1.5 shadow-xl shadow-slate-200/70 transition hover:border-sky-300 sm:rounded-3xl sm:p-2"
+            aria-label="Phóng to ảnh giao diện"
+          >
+            <img
+              src={activeScreen.src}
+              alt={activeScreen.label}
+              className="aspect-video w-full rounded-xl object-cover sm:rounded-2xl"
+            />
+            <span className="absolute bottom-4 right-4 inline-flex items-center gap-1.5 rounded-full bg-slate-900/75 px-3 py-1.5 text-xs font-medium text-white opacity-90 backdrop-blur-sm transition group-hover:opacity-100">
+              <ZoomIn className="h-3.5 w-3.5" />
+              Phóng to
+            </span>
+          </button>
 
-        <p className="mt-3 text-center text-xs text-slate-500 sm:text-sm">
-          {activeScreen.caption}{' '}
-          <span className="text-slate-400">(Hình ảnh minh họa giao diện QA AIO Tool.)</span>
-        </p>
+          <p className="mt-3 text-center text-xs text-slate-500 sm:text-sm">
+            {activeScreen.caption}
+          </p>
 
-        {/* Thumbnail strip */}
-        <div className="mx-auto mt-5 grid max-w-3xl grid-cols-3 gap-3">
-          {SHOWCASE_SCREENS.map((screen) => {
-            const active = screen.id === activeScreen.id;
-            return (
-              <button
-                key={`thumb-${screen.id}`}
-                type="button"
-                onClick={() => setActiveScreenId(screen.id)}
-                className={`overflow-hidden rounded-xl border-2 bg-white p-0.5 transition ${
-                  active
-                    ? 'border-sky-500 shadow-md'
-                    : 'border-transparent opacity-70 hover:opacity-100'
-                }`}
-              >
-                <img
-                  src={screen.src}
-                  alt={screen.label}
-                  className="aspect-video w-full rounded-lg object-cover"
-                />
-              </button>
-            );
-          })}
-        </div>
-      </section>
+          {screens.length > 1 && (
+            <div className="mx-auto mt-5 flex max-w-3xl flex-wrap justify-center gap-3">
+              {screens.map((screen) => {
+                const active = screen.id === activeScreen.id;
+                return (
+                  <button
+                    key={`thumb-${screen.id}`}
+                    type="button"
+                    onClick={() => setActiveScreenId(screen.id)}
+                    className={`w-28 overflow-hidden rounded-xl border-2 bg-white p-0.5 transition sm:w-40 ${
+                      active
+                        ? 'border-sky-500 shadow-md'
+                        : 'border-transparent opacity-70 hover:opacity-100'
+                    }`}
+                  >
+                    <img
+                      src={screen.src}
+                      alt={screen.label}
+                      className="aspect-video w-full rounded-lg object-cover"
+                    />
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </section>
+      )}
 
       {/* Features */}
       <section id="features" className="mx-auto max-w-6xl px-4 py-14 sm:px-6 sm:py-20">
@@ -464,6 +515,7 @@ export function LandingPage() {
               href={downloadHref}
               target="_blank"
               rel="noreferrer"
+              onClick={handleDownloadClick}
               className="mt-6 inline-flex items-center justify-center gap-2 rounded-xl bg-slate-900 px-5 py-3 text-sm font-semibold text-white transition hover:bg-slate-800"
             >
               <Download className="h-4 w-4" />
@@ -516,16 +568,15 @@ export function LandingPage() {
           >
             <X className="h-5 w-5" />
           </button>
-          <div
-            className="max-h-[90vh] w-full max-w-6xl"
-            onClick={(e) => e.stopPropagation()}
-          >
+          <div className="max-h-[90vh] w-full max-w-6xl" onClick={(e) => e.stopPropagation()}>
             <img
               src={activeScreen.src}
               alt={activeScreen.label}
               className="mx-auto max-h-[82vh] w-auto rounded-2xl shadow-2xl"
             />
-            <p className="mt-3 text-center text-sm text-slate-200">{activeScreen.label} — {activeScreen.caption}</p>
+            <p className="mt-3 text-center text-sm text-slate-200">
+              {activeScreen.label} — {activeScreen.caption}
+            </p>
           </div>
         </div>
       )}

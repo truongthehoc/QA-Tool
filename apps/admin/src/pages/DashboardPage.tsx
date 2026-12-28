@@ -4,17 +4,22 @@ import type {
   AppReleaseAdminDTO,
   InstallLogDTO,
   PaginatedResponse,
+  SiteAnalyticsSummaryDTO,
   SoftwareAdminDTO,
   SoftwareBundleAdminDTO,
 } from '@it-tool/shared';
 import {
   AlertTriangle,
   CheckCircle2,
+  Download,
+  Eye,
+  Globe,
   Layers,
   Package,
   RefreshCw,
   Rocket,
   ScrollText,
+  TrendingUp,
 } from 'lucide-react';
 import { ApiError, apiFetch } from '../api/client';
 
@@ -23,6 +28,7 @@ export function DashboardPage() {
   const [bundles, setBundles] = useState<SoftwareBundleAdminDTO[]>([]);
   const [releases, setReleases] = useState<AppReleaseAdminDTO[]>([]);
   const [logs, setLogs] = useState<InstallLogDTO[]>([]);
+  const [siteStats, setSiteStats] = useState<SiteAnalyticsSummaryDTO | null>(null);
   const [totalLogs, setTotalLogs] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -31,17 +37,23 @@ export function DashboardPage() {
     setLoading(true);
     setError(null);
     try {
-      const [swRes, bdRes, rlRes, lgRes] = await Promise.all([
+      const [swRes, bdRes, rlRes, lgRes, siteRes] = await Promise.all([
         apiFetch<PaginatedResponse<SoftwareAdminDTO>>('/admin/softwares?limit=100'),
         apiFetch<PaginatedResponse<SoftwareBundleAdminDTO>>('/admin/bundles?limit=100'),
         apiFetch<PaginatedResponse<AppReleaseAdminDTO>>('/admin/releases?limit=20'),
         apiFetch<PaginatedResponse<InstallLogDTO>>('/admin/logs?limit=100'),
+        apiFetch<{ data: SiteAnalyticsSummaryDTO }>('/admin/site/analytics?days=14').catch(
+          () => null
+        ),
       ]);
       setSoftwares(swRes.data);
       setBundles(bdRes.data);
       setReleases(rlRes.data);
       setLogs(lgRes.data);
       setTotalLogs(lgRes.meta.total);
+      if (siteRes?.data) {
+        setSiteStats(siteRes.data);
+      }
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Không thể tải dữ liệu thống kê.');
     } finally {
@@ -114,13 +126,23 @@ export function DashboardPage() {
     { label: 'Sửa lỗi âm thanh', count: stats.actionCounts.audio_fix },
   ];
 
+  const maxDaily = useMemo(() => {
+    if (!siteStats?.daily.length) return 1;
+    let maxVal = 1;
+    for (const d of siteStats.daily) {
+      if (d.visits > maxVal) maxVal = d.visits;
+      if (d.downloads > maxVal) maxVal = d.downloads;
+    }
+    return maxVal;
+  }, [siteStats]);
+
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-xl font-semibold text-slate-900">Tổng quan hệ thống</h1>
           <p className="text-sm text-slate-500">
-            Thống kê nhanh danh mục phần mềm, bản phát hành và nhật ký cài đặt từ các máy trạm
+            Thống kê nhanh lượt truy cập web, lượt tải tool, danh mục phần mềm và nhật ký cài đặt
           </p>
         </div>
         <button
@@ -139,6 +161,134 @@ export function DashboardPage() {
           {error}
         </div>
       )}
+
+      {/* Website & App Download Analytics */}
+      <div className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2 text-sm font-semibold text-slate-900">
+            <Globe className="h-4 w-4 text-blue-600" />
+            <span>Website &amp; Lượt tải ứng dụng</span>
+          </div>
+          <Link
+            to="/admin/website"
+            className="text-xs font-medium text-blue-600 hover:underline"
+          >
+            Quản lý ảnh trang chủ →
+          </Link>
+        </div>
+
+        <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+          <div className="rounded-lg border border-slate-100 bg-slate-50/70 p-3.5">
+            <div className="flex items-center justify-between text-xs font-medium text-slate-500">
+              <span>Tổng lượt truy cập</span>
+              <Eye className="h-4 w-4 text-sky-600" />
+            </div>
+            <div className="mt-1.5 text-xl font-bold text-slate-900 sm:text-2xl">
+              {siteStats ? siteStats.total_visits.toLocaleString('vi-VN') : '—'}
+            </div>
+            <div className="mt-1 text-xs text-slate-500">
+              {siteStats
+                ? `${siteStats.visits_7d.toLocaleString('vi-VN')} (7 ngày) · ${siteStats.visits_30d.toLocaleString('vi-VN')} (30 ngày)`
+                : 'Chưa có dữ liệu'}
+            </div>
+          </div>
+
+          <div className="rounded-lg border border-slate-100 bg-slate-50/70 p-3.5">
+            <div className="flex items-center justify-between text-xs font-medium text-slate-500">
+              <span>Tổng lượt tải .exe</span>
+              <Download className="h-4 w-4 text-emerald-600" />
+            </div>
+            <div className="mt-1.5 text-xl font-bold text-slate-900 sm:text-2xl">
+              {siteStats ? siteStats.total_downloads.toLocaleString('vi-VN') : '—'}
+            </div>
+            <div className="mt-1 text-xs text-slate-500">
+              {siteStats
+                ? `${siteStats.downloads_7d.toLocaleString('vi-VN')} (7 ngày) · ${siteStats.downloads_30d.toLocaleString('vi-VN')} (30 ngày)`
+                : 'Chưa có dữ liệu'}
+            </div>
+          </div>
+
+          <div className="rounded-lg border border-slate-100 bg-slate-50/70 p-3.5">
+            <div className="flex items-center justify-between text-xs font-medium text-slate-500">
+              <span>Hôm nay</span>
+              <Globe className="h-4 w-4 text-indigo-600" />
+            </div>
+            <div className="mt-1.5 text-xl font-bold text-slate-900 sm:text-2xl">
+              {siteStats ? siteStats.visits_today.toLocaleString('vi-VN') : '—'}
+              <span className="ml-1.5 text-xs font-normal text-slate-500">truy cập</span>
+            </div>
+            <div className="mt-1 text-xs text-slate-500">
+              {siteStats
+                ? `${siteStats.downloads_today.toLocaleString('vi-VN')} lượt tải hôm nay`
+                : 'Chưa có dữ liệu'}
+            </div>
+          </div>
+
+          <div className="rounded-lg border border-slate-100 bg-slate-50/70 p-3.5">
+            <div className="flex items-center justify-between text-xs font-medium text-slate-500">
+              <span>Tỷ lệ chuyển đổi</span>
+              <TrendingUp className="h-4 w-4 text-amber-600" />
+            </div>
+            <div className="mt-1.5 text-xl font-bold text-slate-900 sm:text-2xl">
+              {siteStats ? `${siteStats.conversion_rate}%` : '—'}
+            </div>
+            <div className="mt-1 text-xs text-slate-500">Lượt tải / Lượt truy cập</div>
+          </div>
+        </div>
+
+        {/* 14-day comparative bar chart */}
+        {siteStats && siteStats.daily.length > 0 && (
+          <div className="mt-5 border-t border-slate-100 pt-4">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+              <span className="font-medium text-slate-700">Biểu đồ 14 ngày gần nhất</span>
+              <div className="flex items-center gap-4">
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="h-2.5 w-2.5 rounded-sm bg-sky-500" />
+                  Lượt truy cập
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="h-2.5 w-2.5 rounded-sm bg-emerald-500" />
+                  Lượt tải (.exe)
+                </span>
+              </div>
+            </div>
+            <div className="flex h-36 items-end gap-1.5 overflow-x-auto pb-1 sm:gap-2">
+              {siteStats.daily.map((day) => {
+                const visitPct = Math.max(
+                  day.visits > 0 ? 6 : 0,
+                  Math.round((day.visits / maxDaily) * 100)
+                );
+                const dlPct = Math.max(
+                  day.downloads > 0 ? 6 : 0,
+                  Math.round((day.downloads / maxDaily) * 100)
+                );
+                const shortLabel = day.date.slice(5); // MM-DD
+                return (
+                  <div
+                    key={day.date}
+                    title={`${day.date}: ${day.visits} truy cập · ${day.downloads} lượt tải`}
+                    className="group flex h-full min-w-[24px] flex-1 flex-col items-center justify-end"
+                  >
+                    <div className="flex h-[calc(100%-20px)] w-full max-w-[32px] items-end justify-center gap-0.5 sm:gap-1">
+                      <div
+                        className="w-1/2 rounded-t bg-sky-500/85 transition-colors group-hover:bg-sky-600"
+                        style={{ height: `${visitPct}%` }}
+                      />
+                      <div
+                        className="w-1/2 rounded-t bg-emerald-500/85 transition-colors group-hover:bg-emerald-600"
+                        style={{ height: `${dlPct}%` }}
+                      />
+                    </div>
+                    <span className="mt-1.5 text-[10px] font-medium text-slate-400">
+                      {shortLabel}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
+      </div>
 
       {/* KPI Cards */}
       <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
