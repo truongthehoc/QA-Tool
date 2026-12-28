@@ -19,6 +19,7 @@ import {
   adminSoftwaresRouter,
   publicSoftwaresRouter,
 } from './modules/softwares/softwares.routes';
+import { adminUploadsRouter, publicUploadsRouter } from './modules/uploads/uploads.routes';
 import { adminUsersRouter } from './modules/users/users.routes';
 
 export function createApp() {
@@ -41,7 +42,7 @@ export function createApp() {
       credentials: true,
     })
   );
-  app.use(express.json({ limit: '1mb' }));
+  app.use(express.json({ limit: '2mb' }));
 
   const v1 = express.Router();
   v1.use(generalApiLimiter);
@@ -67,6 +68,7 @@ export function createApp() {
   v1.use('/releases', publicReleasesRouter);
   v1.use('/updater', updaterRouter);
   v1.use('/logs', publicLogsRouter);
+  v1.use('/uploads', publicUploadsRouter);
 
   // Protected admin endpoints
   v1.use('/admin/softwares', adminSoftwaresRouter);
@@ -74,6 +76,7 @@ export function createApp() {
   v1.use('/admin/releases', adminReleasesRouter);
   v1.use('/admin/logs', adminLogsRouter);
   v1.use('/admin/users', adminUsersRouter);
+  v1.use('/admin/uploads', adminUploadsRouter);
 
   app.use('/api/v1', v1);
 

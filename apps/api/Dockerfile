@@ -38,6 +38,8 @@ COPY --from=builder --chown=node:node /app/apps/api/node_modules ./apps/api/node
 COPY --from=builder --chown=node:node /app/apps/api/dist ./apps/api/dist
 COPY --from=builder --chown=node:node /app/apps/api/prisma ./apps/api/prisma
 
+RUN mkdir -p /app/apps/api/uploads/icons && chown -R node:node /app/apps/api/uploads
+
 USER node
 WORKDIR /app/apps/api
 

@@ -7,6 +7,19 @@ const httpsUrlSchema = z
   .max(1024)
   .refine((val) => val.startsWith('https://'), 'Chỉ chấp nhận URL HTTPS');
 
+const iconUrlSchema = z
+  .string()
+  .trim()
+  .url('URL logo không hợp lệ')
+  .max(1024)
+  .refine(
+    (val) =>
+      val.startsWith('https://') ||
+      val.startsWith('http://localhost:') ||
+      val.startsWith('http://127.0.0.1:'),
+    'Chỉ chấp nhận URL HTTPS (hoặc localhost khi chạy dev)'
+  );
+
 const sha256Schema = z
   .string()
   .trim()
@@ -50,7 +63,7 @@ export const createSoftwareBodySchema = z.object({
   sha256: sha256Schema.nullable().optional(),
   file_size_mb: z.coerce.number().positive().max(50000).nullable().optional(),
   timeout_seconds: z.coerce.number().int().min(30).max(7200).default(600),
-  icon_url: httpsUrlSchema.nullable().optional(),
+  icon_url: iconUrlSchema.nullable().optional(),
   is_auto_install: z.boolean().default(false),
   detect_service_name: z.string().trim().max(128).nullable().optional(),
   detect_registry_key: z.string().trim().max(255).nullable().optional(),

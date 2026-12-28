@@ -1,11 +1,11 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import type {
   CreateSoftwareRequest,
   InstallerType,
   PaginatedResponse,
   SoftwareAdminDTO,
 } from '@it-tool/shared';
-import { HelpCircle, Lock, Pencil, Plus, RefreshCw, Search, Trash2 } from 'lucide-react';
+import { HelpCircle, Lock, Pencil, Plus, RefreshCw, Search, Trash2, Upload } from 'lucide-react';
 import { ApiError, apiFetch } from '../api/client';
 import { useAuth } from '../auth/AuthContext';
 import { Drawer } from '../components/Drawer';
@@ -161,6 +161,8 @@ export function SoftwaresPage() {
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [showSilentGuide, setShowSilentGuide] = useState(false);
+  const [uploadingIcon, setUploadingIcon] = useState(false);
+  const iconFileInputRef = useRef<HTMLInputElement | null>(null);
 
   const loadSoftwares = useCallback(async () => {
     setLoading(true);
@@ -248,6 +250,39 @@ export function SoftwaresPage() {
         silent_args: shouldAutoFill ? DEFAULT_SILENT_ARGS_BY_TYPE[nextType] : prev.silent_args,
       };
     });
+  }
+
+  async function handleIconFileChange(e: ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+
+    if (file.size > 1024 * 1024) {
+      setFormError('File logo quá lớn. Vui lòng chọn ảnh tối đa 1 MB.');
+      return;
+    }
+
+    setFormError(null);
+    setUploadingIcon(true);
+    try {
+      const dataUrl = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result || ''));
+        reader.onerror = () => reject(new Error('Không đọc được file ảnh.'));
+        reader.readAsDataURL(file);
+      });
+
+      const res = await apiFetch<{ data: { url: string } }>('/admin/uploads/icon', {
+        method: 'POST',
+        body: { filename: file.name, data_url: dataUrl },
+      });
+
+      setForm((prev) => ({ ...prev, icon_url: res.data.url }));
+    } catch (err) {
+      setFormError(err instanceof ApiError ? err.message : 'Tải ảnh logo thất bại.');
+    } finally {
+      setUploadingIcon(false);
+    }
   }
 
   async function handleSave(e: FormEvent) {
@@ -676,11 +711,13 @@ export function SoftwaresPage() {
 
           <div>
             <label className="mb-1 block text-xs font-medium text-slate-700">
-              Icon / Logo URL (HTTPS, tùy chọn)
+              Icon / Logo (tùy chọn)
             </label>
-            <div className="flex items-center gap-2.5">
+            <div className="flex items-center gap-2">
               <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-slate-200 bg-slate-50">
-                {form.icon_url.trim().startsWith('https://') ? (
+                {form.icon_url.trim().startsWith('https://') ||
+                form.icon_url.trim().startsWith('http://localhost:') ||
+                form.icon_url.trim().startsWith('http://127.0.0.1:') ? (
                   <img
                     src={form.icon_url.trim()}
                     alt="Preview"
@@ -697,12 +734,28 @@ export function SoftwaresPage() {
                 type="url"
                 value={form.icon_url}
                 onChange={(e) => setForm({ ...form, icon_url: e.target.value })}
-                placeholder="https://.../logo.png (hiển thị trên Desktop Client)"
-                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-500/15"
+                placeholder="Dán link HTTPS hoặc bấm Tải ảnh →"
+                className="min-w-0 flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-500/15"
               />
+              <input
+                ref={iconFileInputRef}
+                type="file"
+                accept="image/png,image/jpeg,image/webp,image/gif,image/x-icon,.ico"
+                onChange={(e) => void handleIconFileChange(e)}
+                className="hidden"
+              />
+              <button
+                type="button"
+                disabled={uploadingIcon}
+                onClick={() => iconFileInputRef.current?.click()}
+                className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-700 transition hover:bg-slate-50 disabled:opacity-60"
+              >
+                <Upload className="h-3.5 w-3.5" />
+                {uploadingIcon ? 'Đang tải...' : 'Tải ảnh'}
+              </button>
             </div>
             <p className="mt-1 text-[11px] text-slate-400">
-              Chỉ chấp nhận link HTTPS (PNG, SVG, JPG, WebP, ICO). Để trống sẽ dùng icon mặc định theo danh mục.
+              Hỗ trợ tải file PNG, JPG, WebP, GIF, ICO (tối đa 1 MB) hoặc dán link ảnh HTTPS trực tiếp.
             </p>
           </div>
 
