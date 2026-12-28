@@ -17,10 +17,33 @@ import {
   ShieldCheck,
   Sparkles,
   Wrench,
+  X,
+  ZoomIn,
 } from 'lucide-react';
 import { apiFetch } from '../api/client';
 
 const GITHUB_RELEASES_URL = 'https://github.com/truongthehoc/QA-Tool/releases/latest';
+
+const SHOWCASE_SCREENS = [
+  {
+    id: 'simple',
+    label: 'Chế độ Đơn giản',
+    src: '/screenshots/simple-mode.jpg',
+    caption: 'Giao diện 1-Click trực quan cho người dùng phổ thông với nhãn An toàn rõ ràng.',
+  },
+  {
+    id: 'software',
+    label: 'Cài phần mềm hàng loạt',
+    src: '/screenshots/software-installer.jpg',
+    caption: 'Tích chọn nhiều phần mềm hoặc gói cài sẵn (Bundles), tự tải & cài ngầm không popup.',
+  },
+  {
+    id: 'dark',
+    label: 'Tiện ích & Dark Mode',
+    src: '/screenshots/utilities-dark.jpg',
+    caption: 'Xem mật khẩu Wi-Fi, kiểm tra dung lượng ổ đĩa, tối ưu Pin/Nguồn với giao diện tối dịu mắt.',
+  },
+];
 
 const FEATURES = [
   {
@@ -65,6 +88,20 @@ export function LandingPage() {
   const [release, setRelease] = useState<UpdateCheckResponse['latest']>(null);
   const [loading, setLoading] = useState(true);
   const [copiedSha, setCopiedSha] = useState(false);
+  const [activeScreenId, setActiveScreenId] = useState<string>(SHOWCASE_SCREENS[0].id);
+  const [lightboxOpen, setLightboxOpen] = useState(false);
+
+  const activeScreen =
+    SHOWCASE_SCREENS.find((s) => s.id === activeScreenId) ?? SHOWCASE_SCREENS[0];
+
+  useEffect(() => {
+    if (!lightboxOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setLightboxOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [lightboxOpen]);
 
   useEffect(() => {
     let active = true;
@@ -242,6 +279,76 @@ export function LandingPage() {
         </div>
       </section>
 
+      {/* App UI Preview Showcase */}
+      <section className="mx-auto max-w-6xl px-4 pb-10 sm:px-6 sm:pb-16">
+        <div className="mb-5 flex flex-wrap items-center justify-center gap-2">
+          {SHOWCASE_SCREENS.map((screen) => {
+            const active = screen.id === activeScreen.id;
+            return (
+              <button
+                key={screen.id}
+                type="button"
+                onClick={() => setActiveScreenId(screen.id)}
+                className={`rounded-full px-4 py-2 text-xs font-semibold transition sm:text-sm ${
+                  active
+                    ? 'bg-slate-900 text-white shadow-sm'
+                    : 'border border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:text-slate-900'
+                }`}
+              >
+                {screen.label}
+              </button>
+            );
+          })}
+        </div>
+
+        <button
+          type="button"
+          onClick={() => setLightboxOpen(true)}
+          className="group relative mx-auto block w-full max-w-5xl overflow-hidden rounded-2xl border border-slate-200/90 bg-white p-1.5 shadow-xl shadow-slate-200/70 transition hover:border-sky-300 sm:rounded-3xl sm:p-2"
+          aria-label="Phóng to ảnh giao diện"
+        >
+          <img
+            src={activeScreen.src}
+            alt={activeScreen.label}
+            className="aspect-video w-full rounded-xl object-cover sm:rounded-2xl"
+          />
+          <span className="absolute bottom-4 right-4 inline-flex items-center gap-1.5 rounded-full bg-slate-900/75 px-3 py-1.5 text-xs font-medium text-white opacity-90 backdrop-blur-sm transition group-hover:opacity-100">
+            <ZoomIn className="h-3.5 w-3.5" />
+            Phóng to
+          </span>
+        </button>
+
+        <p className="mt-3 text-center text-xs text-slate-500 sm:text-sm">
+          {activeScreen.caption}{' '}
+          <span className="text-slate-400">(Hình ảnh minh họa giao diện QA AIO Tool.)</span>
+        </p>
+
+        {/* Thumbnail strip */}
+        <div className="mx-auto mt-5 grid max-w-3xl grid-cols-3 gap-3">
+          {SHOWCASE_SCREENS.map((screen) => {
+            const active = screen.id === activeScreen.id;
+            return (
+              <button
+                key={`thumb-${screen.id}`}
+                type="button"
+                onClick={() => setActiveScreenId(screen.id)}
+                className={`overflow-hidden rounded-xl border-2 bg-white p-0.5 transition ${
+                  active
+                    ? 'border-sky-500 shadow-md'
+                    : 'border-transparent opacity-70 hover:opacity-100'
+                }`}
+              >
+                <img
+                  src={screen.src}
+                  alt={screen.label}
+                  className="aspect-video w-full rounded-lg object-cover"
+                />
+              </button>
+            );
+          })}
+        </div>
+      </section>
+
       {/* Features */}
       <section id="features" className="mx-auto max-w-6xl px-4 py-14 sm:px-6 sm:py-20">
         <div className="mx-auto max-w-2xl text-center">
@@ -391,6 +498,37 @@ export function LandingPage() {
           </div>
         </div>
       </footer>
+
+      {/* Lightbox Modal */}
+      {lightboxOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/85 p-3 backdrop-blur-sm sm:p-6"
+          role="dialog"
+          aria-modal="true"
+          aria-label={activeScreen.label}
+          onClick={() => setLightboxOpen(false)}
+        >
+          <button
+            type="button"
+            onClick={() => setLightboxOpen(false)}
+            aria-label="Đóng ảnh phóng to"
+            className="absolute right-4 top-4 flex h-10 w-10 items-center justify-center rounded-full bg-white/10 text-white transition hover:bg-white/20"
+          >
+            <X className="h-5 w-5" />
+          </button>
+          <div
+            className="max-h-[90vh] w-full max-w-6xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <img
+              src={activeScreen.src}
+              alt={activeScreen.label}
+              className="mx-auto max-h-[82vh] w-auto rounded-2xl shadow-2xl"
+            />
+            <p className="mt-3 text-center text-sm text-slate-200">{activeScreen.label} — {activeScreen.caption}</p>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
