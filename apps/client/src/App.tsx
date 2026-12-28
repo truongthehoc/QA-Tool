@@ -20,7 +20,6 @@ import {
   Loader2,
   Minus,
   Monitor,
-  Moon,
   Network,
   RefreshCw,
   Rocket,
@@ -29,13 +28,12 @@ import {
   SlidersHorizontal,
   Sparkles,
   Square,
-  Sun,
   Trash2,
   Volume2,
   Wrench,
   X,
 } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { OfflineSoftwareItemDTO, UpdateCheckResponse } from '@it-tool/shared';
 import { CommandPalette, type CommandPaletteItem } from './components/CommandPalette';
 import { SeasonalBackdrop } from './components/SeasonalBackdrop';
@@ -77,8 +75,7 @@ import {
   startInstallQueue,
 } from './services/tauri';
 import { checkLatestRelease } from './services/updater';
-import { SEASONAL_THEMES } from './themes/seasonalThemes';
-import type { SeasonalThemeId, SystemInfoResponse } from './types';
+import type { SystemInfoResponse } from './types';
 
 type TabKey =
   | 'overview'
@@ -148,18 +145,8 @@ function loadInstalledIds(): Set<number> {
 }
 
 function AppShell() {
-  const { config, activeSeasonal, setTheme, setSeasonalTheme, setUiMode } = useTheme();
+  const { config, setUiMode } = useTheme();
   const [tab, setTab] = useState<TabKey>('overview');
-
-  const isDarkActive =
-    config.theme === 'dark' ||
-    (config.theme === 'system' &&
-      typeof window !== 'undefined' &&
-      window.matchMedia('(prefers-color-scheme: dark)').matches);
-
-  const handleToggleDarkMode = () => {
-    void setTheme(isDarkActive ? 'light' : 'dark');
-  };
   const [optimizeOpen, setOptimizeOpen] = useState(false);
   const [advancedOpen, setAdvancedOpen] = useState(false);
 
@@ -168,7 +155,7 @@ function AppShell() {
     setOptimizeOpen(tab.startsWith('opt-'));
     setAdvancedOpen(tab.startsWith('tool-'));
   }, [tab]);
-  const [version, setVersion] = useState('0.3.10');
+  const [version, setVersion] = useState('0.3.12');
   const [isAdmin, setIsAdmin] = useState<boolean>(false);
   const [sysInfo, setSysInfo] = useState<SystemInfoResponse | null>(null);
   const [sysLoading, setSysLoading] = useState(false);
@@ -181,9 +168,29 @@ function AppShell() {
   const [checkingUpdate, setCheckingUpdate] = useState(false);
   const [updateStatusMessage, setUpdateStatusMessage] = useState<string | null>(null);
   const [versionNotice, setVersionNotice] = useState<string | null>(null);
+  const [versionMenuOpen, setVersionMenuOpen] = useState(false);
+  const versionMenuRef = useRef<HTMLDivElement | null>(null);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
   const [copiedInfo, setCopiedInfo] = useState(false);
+
+  useEffect(() => {
+    if (!versionMenuOpen) return;
+    const handlePointerDown = (e: MouseEvent) => {
+      if (versionMenuRef.current && !versionMenuRef.current.contains(e.target as Node)) {
+        setVersionMenuOpen(false);
+      }
+    };
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setVersionMenuOpen(false);
+    };
+    window.addEventListener('mousedown', handlePointerDown);
+    window.addEventListener('keydown', handleKey);
+    return () => {
+      window.removeEventListener('mousedown', handlePointerDown);
+      window.removeEventListener('keydown', handleKey);
+    };
+  }, [versionMenuOpen]);
 
   const handleCopySystemSummary = useCallback(() => {
     if (!sysInfo) return;
@@ -448,64 +455,15 @@ function AppShell() {
           </span>
         </div>
 
-        <div className="flex items-center gap-2">
-          {/* Seasonal Theme Dropdown (left of Light/Dark toggle & Refresh) */}
-          <div className="relative flex items-center">
-            <Sparkles className="pointer-events-none absolute left-2.5 h-3.5 w-3.5 text-sky-500" />
-            <select
-              aria-label="Chọn chủ đề ngày lễ"
-              value={config.seasonal_theme}
-              onChange={(e) => void setSeasonalTheme(e.target.value as SeasonalThemeId)}
-              className="h-8 w-[156px] cursor-pointer appearance-none truncate rounded-full bg-white/80 pl-7 pr-6 text-xs font-medium text-slate-700 shadow-xs ring-1 ring-white/90 backdrop-blur-md outline-none transition hover:bg-white focus:ring-sky-400 dark:bg-slate-900/75 dark:text-slate-200 dark:ring-slate-700/80 dark:hover:bg-slate-800"
-            >
-              <option value="auto">Tự động ({activeSeasonal.name})</option>
-              {SEASONAL_THEMES.map((t) => (
-                <option key={t.id} value={t.id}>
-                  {t.name}
-                </option>
-              ))}
-            </select>
-            <ChevronDown className="pointer-events-none absolute right-2 h-3.5 w-3.5 text-slate-400" />
-          </div>
-
-          {/* Light / Dark Mode Toggle Icon Button */}
-          <button
-            type="button"
-            onClick={handleToggleDarkMode}
-            title={isDarkActive ? 'Chuyển sang giao diện Sáng' : 'Chuyển sang giao diện Tối'}
-            aria-label={isDarkActive ? 'Chuyển sang giao diện Sáng' : 'Chuyển sang giao diện Tối'}
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/80 text-slate-700 shadow-xs ring-1 ring-white/90 backdrop-blur-md transition hover:bg-white dark:bg-slate-900/75 dark:text-amber-300 dark:ring-slate-700/80 dark:hover:bg-slate-800"
-          >
-            {isDarkActive ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
-          </button>
-
-          <button
-            type="button"
-            onClick={() => {
-              void setUiMode(config.ui_mode === 'simple' ? 'pro' : 'simple');
-              setTab('overview');
-            }}
-            title="Chuyển nhanh giữa Chế độ Đơn giản (End-user) và Chuyên sâu (IT Pro)"
-            className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-semibold shadow-xs ring-1 backdrop-blur-md transition ${
-              config.ui_mode === 'simple'
-                ? 'bg-emerald-50/90 text-emerald-700 ring-emerald-200 hover:bg-emerald-100 dark:bg-emerald-950/60 dark:text-emerald-300 dark:ring-emerald-800'
-                : 'bg-white/80 text-slate-700 ring-white/90 hover:bg-white dark:bg-slate-900/75 dark:text-slate-200 dark:ring-slate-700/80 dark:hover:bg-slate-800'
-            }`}
-          >
-            {config.ui_mode === 'simple' ? 'Đơn giản' : 'IT Pro'}
-          </button>
-
+        <div className="flex items-center gap-1.5">
           <button
             type="button"
             onClick={() => setPaletteOpen(true)}
             title="Tìm nhanh công cụ (Ctrl+K)"
-            className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-white/80 px-3 py-1.5 text-xs font-medium text-slate-600 shadow-xs ring-1 ring-white/90 backdrop-blur-md transition hover:bg-white dark:bg-slate-900/75 dark:text-slate-300 dark:ring-slate-700/80 dark:hover:bg-slate-800"
+            aria-label="Tìm nhanh công cụ"
+            className="flex h-8 w-8 items-center justify-center rounded-full bg-white/80 text-slate-600 shadow-xs ring-1 ring-white/90 backdrop-blur-md transition hover:bg-white dark:bg-slate-900/75 dark:text-slate-300 dark:ring-slate-700/80 dark:hover:bg-slate-800"
           >
-            <Search className="h-3.5 w-3.5 shrink-0 text-sky-500" />
-            <span>Tìm nhanh</span>
-            <kbd className="rounded bg-slate-100 px-1 py-0.5 font-mono text-[10px] text-slate-500 dark:bg-slate-800 dark:text-slate-400">
-              Ctrl K
-            </kbd>
+            <Search className="h-4 w-4 shrink-0 text-sky-500" />
           </button>
 
           {sysInfo && (
@@ -513,12 +471,13 @@ function AppShell() {
               type="button"
               onClick={handleCopySystemSummary}
               title="Copy thông tin máy nhanh để gửi Zalo / Ticket"
-              className="inline-flex items-center justify-center rounded-full bg-white/80 p-1.5 text-slate-600 shadow-xs ring-1 ring-white/90 backdrop-blur-md transition hover:bg-white dark:bg-slate-900/75 dark:text-slate-300 dark:ring-slate-700/80 dark:hover:bg-slate-800"
+              aria-label="Copy thông tin máy"
+              className="flex h-8 w-8 items-center justify-center rounded-full bg-white/80 text-slate-600 shadow-xs ring-1 ring-white/90 backdrop-blur-md transition hover:bg-white dark:bg-slate-900/75 dark:text-slate-300 dark:ring-slate-700/80 dark:hover:bg-slate-800"
             >
               {copiedInfo ? (
-                <Check className="h-3.5 w-3.5 text-emerald-500" />
+                <Check className="h-4 w-4 text-emerald-500" />
               ) : (
-                <Copy className="h-3.5 w-3.5 text-slate-500 dark:text-slate-300" />
+                <Copy className="h-4 w-4 text-slate-500 dark:text-slate-300" />
               )}
             </button>
           )}
@@ -527,34 +486,35 @@ function AppShell() {
             type="button"
             disabled={sysLoading}
             onClick={loadSystemInfo}
-            className="inline-flex w-[124px] items-center justify-center gap-1.5 whitespace-nowrap rounded-full bg-white/80 px-3 py-1.5 text-xs font-medium text-slate-700 shadow-xs ring-1 ring-white/90 backdrop-blur-md transition hover:bg-white disabled:opacity-60 dark:bg-slate-900/75 dark:text-slate-200 dark:ring-slate-700/80 dark:hover:bg-slate-800"
+            title="Làm mới thông số hệ thống"
+            aria-label="Làm mới thông số hệ thống"
+            className="flex h-8 w-8 items-center justify-center rounded-full bg-white/80 text-slate-700 shadow-xs ring-1 ring-white/90 backdrop-blur-md transition hover:bg-white disabled:opacity-60 dark:bg-slate-900/75 dark:text-slate-200 dark:ring-slate-700/80 dark:hover:bg-slate-800"
           >
-            <RefreshCw className={`h-3.5 w-3.5 shrink-0 text-sky-500 ${sysLoading ? 'animate-spin' : ''}`} />
-            Làm mới
+            <RefreshCw className={`h-4 w-4 shrink-0 text-sky-500 ${sysLoading ? 'animate-spin' : ''}`} />
           </button>
 
-          <div className="relative">
+          <div ref={versionMenuRef} className="relative">
             <button
               type="button"
-              disabled={checkingUpdate}
-              onClick={() => void handleCheckUpdate(undefined, false)}
+              onClick={() => setVersionMenuOpen((open) => !open)}
+              aria-label="Thông tin phiên bản & kiểm tra cập nhật"
+              aria-expanded={versionMenuOpen}
               title={
                 hasUpdate && updateInfo?.latest
-                  ? `Có phiên bản mới: v${updateInfo.latest.version} — nhấn để cập nhật`
-                  : 'Nhấn để kiểm tra phiên bản mới'
+                  ? `Có phiên bản mới: v${updateInfo.latest.version}`
+                  : `Phiên bản v${version}`
               }
-              className="inline-flex w-[124px] items-center justify-center gap-1.5 whitespace-nowrap rounded-full bg-white/80 px-3 py-1.5 font-mono text-xs font-semibold text-slate-700 shadow-xs ring-1 ring-white/90 backdrop-blur-md transition hover:bg-white disabled:opacity-60 dark:bg-slate-900/75 dark:text-slate-200 dark:ring-slate-700/80 dark:hover:bg-slate-800"
+              className="relative flex h-8 w-8 items-center justify-center rounded-full bg-white/80 text-slate-700 shadow-xs ring-1 ring-white/90 backdrop-blur-md transition hover:bg-white dark:bg-slate-900/75 dark:text-slate-200 dark:ring-slate-700/80 dark:hover:bg-slate-800"
             >
               {checkingUpdate ? (
-                <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin text-sky-500" />
+                <Loader2 className="h-4 w-4 shrink-0 animate-spin text-sky-500" />
               ) : (
                 <ArrowUpCircle
-                  className={`h-3.5 w-3.5 shrink-0 ${
+                  className={`h-4 w-4 shrink-0 ${
                     hasUpdate ? 'text-rose-500' : 'text-sky-500'
                   }`}
                 />
               )}
-              <span>v{version}</span>
               {hasUpdate && (
                 <span className="absolute -right-0.5 -top-0.5 flex h-2.5 w-2.5">
                   <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-rose-400 opacity-75" />
@@ -563,9 +523,44 @@ function AppShell() {
               )}
             </button>
 
-            {versionNotice && (
-              <div className="absolute right-0 top-10 z-30 whitespace-nowrap rounded-xl border border-slate-200/90 bg-white/95 px-3 py-1.5 text-[11px] font-medium text-slate-700 shadow-lg backdrop-blur-md dark:border-slate-700 dark:bg-slate-900/95 dark:text-slate-200">
-                {versionNotice}
+            {versionMenuOpen && (
+              <div className="absolute right-0 top-10 z-40 w-56 rounded-2xl border border-slate-200/90 bg-white/95 p-3 shadow-xl backdrop-blur-md dark:border-slate-700 dark:bg-slate-900/95">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                    Phiên bản hiện tại
+                  </span>
+                  <span className="rounded-md bg-slate-100 px-2 py-0.5 font-mono text-xs font-bold text-slate-800 dark:bg-slate-800 dark:text-slate-100">
+                    v{version}
+                  </span>
+                </div>
+
+                {hasUpdate && updateInfo?.latest && (
+                  <p className="mt-2 rounded-lg bg-rose-50 px-2.5 py-1.5 text-[11px] font-medium text-rose-700 dark:bg-rose-950/40 dark:text-rose-300">
+                    Đã có bản mới: <strong className="font-mono">v{updateInfo.latest.version}</strong>
+                  </p>
+                )}
+
+                {!hasUpdate && versionNotice && (
+                  <p className="mt-2 rounded-lg bg-slate-50 px-2.5 py-1.5 text-[11px] font-medium text-slate-600 dark:bg-slate-800/70 dark:text-slate-300">
+                    {versionNotice}
+                  </p>
+                )}
+
+                <div className="mt-2.5 flex flex-col gap-1.5">
+                  <button
+                    type="button"
+                    disabled={checkingUpdate}
+                    onClick={() => void handleCheckUpdate(undefined, false)}
+                    className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-sky-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-sky-700 disabled:opacity-60"
+                  >
+                    {checkingUpdate ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    ) : (
+                      <RefreshCw className="h-3.5 w-3.5" />
+                    )}
+                    {checkingUpdate ? 'Đang kiểm tra...' : 'Kiểm tra cập nhật'}
+                  </button>
+                </div>
               </div>
             )}
           </div>
@@ -767,7 +762,37 @@ function AppShell() {
             </div>
           </nav>
 
-          <div className="mt-auto space-y-1 border-t border-slate-200/70 pt-2 dark:border-slate-700/60">
+          <div className="mt-auto space-y-1.5 border-t border-slate-200/70 pt-2.5 dark:border-slate-700/60">
+            <div className="grid grid-cols-2 gap-1 rounded-xl bg-slate-100/80 p-1 dark:bg-slate-800/70">
+              <button
+                type="button"
+                onClick={() => {
+                  void setUiMode('simple');
+                  setTab('overview');
+                }}
+                className={`rounded-lg px-2 py-1 text-[11px] font-semibold transition ${
+                  config.ui_mode === 'simple'
+                    ? 'bg-white text-emerald-700 shadow-xs dark:bg-slate-900 dark:text-emerald-300'
+                    : 'text-slate-600 hover:text-slate-900 dark:text-slate-400'
+                }`}
+              >
+                Đơn giản
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  void setUiMode('pro');
+                  setTab('overview');
+                }}
+                className={`rounded-lg px-2 py-1 text-[11px] font-semibold transition ${
+                  config.ui_mode !== 'simple'
+                    ? 'bg-white text-sky-600 shadow-xs dark:bg-slate-900 dark:text-sky-300'
+                    : 'text-slate-600 hover:text-slate-900 dark:text-slate-400'
+                }`}
+              >
+                IT Pro
+              </button>
+            </div>
             <button
               type="button"
               onClick={() => setReportOpen(true)}
