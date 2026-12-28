@@ -4,6 +4,7 @@ import { Layout } from './components/Layout';
 import { ProtectedRoute } from './components/ProtectedRoute';
 import { BundlesPage } from './pages/BundlesPage';
 import { DashboardPage } from './pages/DashboardPage';
+import { LandingPage } from './pages/LandingPage';
 import { LoginPage } from './pages/LoginPage';
 import { LogsPage } from './pages/LogsPage';
 import { ReleasesPage } from './pages/ReleasesPage';
@@ -15,19 +16,28 @@ export function App() {
     <AuthProvider>
       <BrowserRouter>
         <Routes>
-          <Route path="/login" element={<LoginPage />} />
-          <Route element={<ProtectedRoute />}>
+          {/* Public Landing Page */}
+          <Route path="/" element={<LandingPage />} />
+
+          {/* Admin Auth */}
+          <Route path="/admin/login" element={<LoginPage />} />
+          <Route path="/login" element={<Navigate to="/admin/login" replace />} />
+
+          {/* Protected Admin Console under /admin */}
+          <Route path="/admin" element={<ProtectedRoute />}>
             <Route element={<Layout />}>
-              <Route path="/" element={<Navigate to="/dashboard" replace />} />
-              <Route path="/dashboard" element={<DashboardPage />} />
-              <Route path="/softwares" element={<SoftwaresPage />} />
-              <Route path="/bundles" element={<BundlesPage />} />
-              <Route path="/releases" element={<ReleasesPage />} />
-              <Route path="/logs" element={<LogsPage />} />
-              <Route path="/users" element={<UsersPage />} />
+              <Route index element={<Navigate to="/admin/dashboard" replace />} />
+              <Route path="dashboard" element={<DashboardPage />} />
+              <Route path="softwares" element={<SoftwaresPage />} />
+              <Route path="bundles" element={<BundlesPage />} />
+              <Route path="releases" element={<ReleasesPage />} />
+              <Route path="logs" element={<LogsPage />} />
+              <Route path="users" element={<UsersPage />} />
             </Route>
           </Route>
-          <Route path="*" element={<Navigate to="/dashboard" replace />} />
+
+          {/* Fallback */}
+          <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </BrowserRouter>
     </AuthProvider>

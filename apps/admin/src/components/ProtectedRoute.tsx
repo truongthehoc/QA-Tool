@@ -14,7 +14,7 @@ export function ProtectedRoute() {
   }
 
   if (!token || !user) {
-    return <Navigate to="/login" replace state={{ from: location }} />;
+    return <Navigate to="/admin/login" replace state={{ from: location }} />;
   }
 
   return <Outlet />;

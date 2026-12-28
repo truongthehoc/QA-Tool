@@ -228,7 +228,7 @@ export function DashboardPage() {
               <AlertTriangle className="h-4 w-4 text-amber-500" />
               Phân bố tác vụ &amp; Lỗi gần đây
             </div>
-            <Link to="/logs" className="text-xs font-medium text-blue-600 hover:underline">
+            <Link to="/admin/logs" className="text-xs font-medium text-blue-600 hover:underline">
               Xem tất cả logs →
             </Link>
           </div>

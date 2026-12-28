@@ -7,7 +7,9 @@ export function LoginPage() {
   const { login, user, token } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
-  const from = (location.state as { from?: { pathname?: string } } | null)?.from?.pathname || '/softwares';
+  const from =
+    (location.state as { from?: { pathname?: string } } | null)?.from?.pathname ||
+    '/admin/dashboard';
 
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
@@ -98,6 +100,12 @@ export function LoginPage() {
           >
             {submitting ? 'Đang đăng nhập...' : 'Đăng nhập'}
           </button>
+
+          <div className="pt-1 text-center">
+            <a href="/" className="text-xs font-medium text-slate-500 hover:text-slate-800">
+              ← Về trang chủ giới thiệu &amp; tải tool
+            </a>
+          </div>
         </form>
       </div>
     </div>

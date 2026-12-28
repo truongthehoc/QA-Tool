@@ -14,12 +14,12 @@ import {
 import { useAuth } from '../auth/AuthContext';
 
 const navItems = [
-  { to: '/dashboard', label: 'Tổng quan', icon: LayoutDashboard, adminOnly: false },
-  { to: '/softwares', label: 'Phần mềm', icon: Package, adminOnly: false },
-  { to: '/bundles', label: 'Gói cài đặt', icon: Layers, adminOnly: false },
-  { to: '/releases', label: 'Phát hành Tool', icon: Rocket, adminOnly: false },
-  { to: '/logs', label: 'Nhật ký cài đặt', icon: ScrollText, adminOnly: false },
-  { to: '/users', label: 'Người dùng', icon: Users, adminOnly: true },
+  { to: '/admin/dashboard', label: 'Tổng quan', icon: LayoutDashboard, adminOnly: false },
+  { to: '/admin/softwares', label: 'Phần mềm', icon: Package, adminOnly: false },
+  { to: '/admin/bundles', label: 'Gói cài đặt', icon: Layers, adminOnly: false },
+  { to: '/admin/releases', label: 'Phát hành Tool', icon: Rocket, adminOnly: false },
+  { to: '/admin/logs', label: 'Nhật ký cài đặt', icon: ScrollText, adminOnly: false },
+  { to: '/admin/users', label: 'Người dùng', icon: Users, adminOnly: true },
 ];
 
 export function Layout() {
@@ -96,6 +96,12 @@ export function Layout() {
           <div className="truncate text-sm font-medium text-white">{user?.username}</div>
           <div className="text-xs uppercase tracking-wide text-slate-400">{user?.role}</div>
         </div>
+        <a
+          href="/"
+          className="mb-1 flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-slate-300 transition-colors hover:bg-slate-800 hover:text-white"
+        >
+          <span>← Trang chủ giới thiệu</span>
+        </a>
         <button
           type="button"
           onClick={logout}
