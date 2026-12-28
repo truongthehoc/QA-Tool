@@ -418,3 +418,13 @@ export interface BackupOverview {
   default_backup_dir: string;
 }
 
+export interface ComputerIdentity {
+  hostname: string;
+  pending_hostname: string | null;
+  part_of_domain: boolean;
+  domain: string;
+  workgroup: string | null;
+  dns_domain: string | null;
+}
+
+

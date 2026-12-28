@@ -2,6 +2,7 @@ pub mod agent;
 pub mod audio_fix;
 pub mod backup;
 pub mod diagnostics;
+pub mod domain;
 pub mod drivers;
 pub mod installer;
 pub mod license;

@@ -10,6 +10,7 @@ import type {
   CertificateItem,
   CleanupRequest,
   CleanupResult,
+  ComputerIdentity,
   DiskSmartItem,
   DriverScanResult,
   HealthCheckItem,
@@ -485,4 +486,44 @@ export async function openBackupUtility(target: string): Promise<void> {
   assertTauri();
   return invoke<void>('open_backup_utility', { target });
 }
+
+export async function getComputerIdentity(): Promise<ComputerIdentity> {
+  assertTauri();
+  return invoke<ComputerIdentity>('get_computer_identity');
+}
+
+export async function renameComputer(newName: string, restartNow: boolean): Promise<ActionResult> {
+  assertTauri();
+  return invoke<ActionResult>('rename_computer', { newName, restartNow });
+}
+
+export async function joinDomain(options: {
+  domainName: string;
+  username: string;
+  password: string;
+  ouPath?: string | null;
+  newComputerName?: string | null;
+  restartNow: boolean;
+}): Promise<ActionResult> {
+  assertTauri();
+  return invoke<ActionResult>('join_domain', {
+    domainName: options.domainName,
+    username: options.username,
+    password: options.password,
+    ouPath: options.ouPath ?? null,
+    newComputerName: options.newComputerName ?? null,
+    restartNow: options.restartNow,
+  });
+}
+
+export async function restartComputer(): Promise<void> {
+  assertTauri();
+  return invoke<void>('restart_computer');
+}
+
+export async function openSystemProperties(): Promise<void> {
+  assertTauri();
+  return invoke<void>('open_system_properties');
+}
+
 

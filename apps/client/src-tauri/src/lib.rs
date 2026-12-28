@@ -2,8 +2,8 @@ pub mod commands;
 pub mod utils;
 
 use commands::{
-    agent, audio_fix, backup, diagnostics, drivers, installer, license, network_fix, office_fix,
-    optimize, printer_fix, signing, system_info, tools,
+    agent, audio_fix, backup, diagnostics, domain, drivers, installer, license, network_fix,
+    office_fix, optimize, printer_fix, signing, system_info, tools,
 };
 use utils::{config, logger, offline, shell};
 
@@ -48,6 +48,11 @@ pub fn run() {
             diagnostics::get_remote_support_status,
             diagnostics::launch_remote_tool,
             diagnostics::set_rdp_enabled,
+            domain::get_computer_identity,
+            domain::rename_computer,
+            domain::join_domain,
+            domain::restart_computer,
+            domain::open_system_properties,
             drivers::scan_system_drivers,
             drivers::check_driver_updates,
             drivers::install_driver_updates,

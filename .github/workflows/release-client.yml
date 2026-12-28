@@ -73,12 +73,14 @@ jobs:
           } catch {
             $exists = $false
           }
+          $global:LASTEXITCODE = 0
           echo "release_exists=$exists" >> $env:GITHUB_OUTPUT
           if ($exists) {
             Write-Host "Release $tag đã tồn tại — bỏ qua bước phát hành mới (chỉ build kiểm tra)."
           } else {
             Write-Host "Sẽ build và phát hành phiên bản mới: $tag"
           }
+          exit 0
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile

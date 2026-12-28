@@ -2,6 +2,7 @@ import { getCurrentWindow } from '@tauri-apps/api/window';
 import {
   Activity,
   ArrowUpCircle,
+  Building2,
   Check,
   ChevronDown,
   ChevronUp,
@@ -45,6 +46,7 @@ import { UpdateModal } from './components/UpdateModal';
 import { ThemeProvider, useTheme } from './context/ThemeContext';
 import { AudioFixPage } from './pages/AudioFixPage';
 import { BackupPage } from './pages/BackupPage';
+import { DomainPage } from './pages/DomainPage';
 import { DriverPage } from './pages/DriverPage';
 import { HealthToolsPage } from './pages/HealthToolsPage';
 import { LicensePage } from './pages/LicensePage';
@@ -83,6 +85,7 @@ type TabKey =
   | 'opt-cleanup'
   | 'tool-netfx'
   | 'tool-license'
+  | 'tool-domain'
   | 'tool-drivers'
   | 'tool-backup'
   | 'software'
@@ -102,6 +105,7 @@ const OPTIMIZE_ITEMS: { key: TabKey; label: string; icon: typeof Monitor }[] = [
 ];
 
 const ADVANCED_ITEMS: { key: TabKey; label: string; icon: typeof Layers }[] = [
+  { key: 'tool-domain', label: 'Tên PC & Domain', icon: Building2 },
   { key: 'tool-drivers', label: 'Cập nhật Driver', icon: Cpu },
   { key: 'tool-backup', label: 'Backup & Restore', icon: HardDrive },
   { key: 'tool-license', label: 'Quản lý bản quyền', icon: KeyRound },
@@ -219,6 +223,7 @@ function AppShell() {
       { id: 'network', label: 'Sửa lỗi mạng & DNS', description: 'Flush DNS, renew DHCP, reset Winsock/TCP-IP', group: 'Sửa lỗi', keywords: 'network dns dhcp winsock ping wifi lan', action: () => setTab('network') },
       { id: 'signing', label: 'Ký số & Trình duyệt', description: 'Kiểm tra hạn chứng thư số, dọn cache trình duyệt, reset Proxy/TLS', group: 'Sửa lỗi', keywords: 'cert chu ky so token tls proxy cache chrome edge', action: () => setTab('signing') },
       { id: 'office', label: 'Office & File lock', description: 'Đóng tiến trình treo, xoá cache Office, kiểm tra quyền SMB', group: 'Sửa lỗi', keywords: 'word excel outlook cache lock smb', action: () => setTab('office') },
+      { id: 'domain', label: 'Đổi tên PC & Join Domain', description: 'Xem trạng thái Workgroup/Domain, đổi tên NetBIOS và Join AD', group: 'Nâng cao', keywords: 'domain rename doi ten pc computer name ad workgroup ou', action: () => { setAdvancedOpen(true); setTab('tool-domain'); } },
       { id: 'drivers', label: 'Quét & Cập nhật Driver', description: 'Tự nhận diện hãng máy, tìm driver WHQL qua Windows Update', group: 'Nâng cao', keywords: 'driver dell lenovo hp asus acer cap nhat', action: () => { setAdvancedOpen(true); setTab('tool-drivers'); } },
       { id: 'backup', label: 'Backup Windows & Hướng dẫn Restore', description: 'Restore Point, sao lưu Driver/Wi-Fi/App, System Image (wbadmin)', group: 'Nâng cao', keywords: 'backup restore sao luu khoi phuc ghost wbadmin rstrui', action: () => { setAdvancedOpen(true); setTab('tool-backup'); } },
       { id: 'license', label: 'Bản quyền Windows & Office / Home→Pro', description: 'Kiểm tra kích hoạt Win + Office & nâng cấp Home lên Pro', group: 'Nâng cao', keywords: 'license key kich hoat win office 365 home pro upgrade', action: () => { setAdvancedOpen(true); setTab('tool-license'); } },
@@ -854,6 +859,12 @@ function AppShell() {
               )}
               {tab === 'tool-netfx' && (
                 <NetFxPage onLogUpdated={() => setLogTick((n) => n + 1)} />
+              )}
+              {tab === 'tool-domain' && (
+                <DomainPage
+                  onLogUpdated={() => setLogTick((n) => n + 1)}
+                  onIdentityChanged={() => void loadSystemInfo()}
+                />
               )}
               {tab === 'tool-drivers' && (
                 <DriverPage onLogUpdated={() => setLogTick((n) => n + 1)} />
