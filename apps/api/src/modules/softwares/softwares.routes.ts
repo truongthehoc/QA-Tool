@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { Prisma } from '@prisma/client';
+import { z } from 'zod';
 import { prisma } from '../../db/prisma';
 import { requireAuth, requireRole } from '../../middlewares/auth';
 import { validate } from '../../middlewares/validate';
@@ -17,6 +18,86 @@ import {
 
 export const publicSoftwaresRouter = Router();
 export const adminSoftwaresRouter = Router();
+
+const SOFTWARE_CATEGORIES_KEY = 'software_categories';
+const DEFAULT_SOFTWARE_CATEGORIES = [
+  'browser',
+  'office',
+  'utility',
+  'driver',
+  'security',
+  'other',
+];
+
+const updateCategoriesSchema = z.object({
+  categories: z
+    .array(z.string().trim().min(1, 'Tên danh mục không được để trống').max(64))
+    .min(1, 'Cần có ít nhất 1 danh mục')
+    .max(50, 'Tối đa 50 danh mục'),
+  renames: z
+    .array(
+      z.object({
+        from: z.string().trim().min(1).max(64),
+        to: z.string().trim().min(1).max(64),
+      })
+    )
+    .optional()
+    .default([]),
+});
+
+function dedupeCategories(list: string[]): string[] {
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const raw of list) {
+    const val = raw.trim();
+    if (!val) continue;
+    const key = val.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(val);
+  }
+  return out;
+}
+
+async function loadSoftwareCategories(includeFromSoftwares = true): Promise<string[]> {
+  let configured = DEFAULT_SOFTWARE_CATEGORIES;
+  try {
+    const row = await prisma.siteSetting.findUnique({ where: { key: SOFTWARE_CATEGORIES_KEY } });
+    if (row) {
+      const parsed = JSON.parse(row.valueJson) as unknown;
+      if (Array.isArray(parsed)) {
+        const cleaned = dedupeCategories(
+          parsed.filter((x): x is string => typeof x === 'string')
+        );
+        if (cleaned.length > 0) configured = cleaned;
+      }
+    }
+  } catch {
+    configured = DEFAULT_SOFTWARE_CATEGORIES;
+  }
+
+  if (!includeFromSoftwares) return configured;
+
+  try {
+    const existingRows = await prisma.software.findMany({
+      distinct: ['category'],
+      select: { category: true },
+      orderBy: { category: 'asc' },
+    });
+    return dedupeCategories([...configured, ...existingRows.map((r) => r.category)]);
+  } catch {
+    return configured;
+  }
+}
+
+// Public: GET /api/v1/softwares/categories
+publicSoftwaresRouter.get(
+  '/categories',
+  asyncHandler(async (_req, res) => {
+    const categories = await loadSoftwareCategories(true);
+    res.json({ data: categories });
+  })
+);
 
 // Public: GET /api/v1/softwares
 publicSoftwaresRouter.get(
@@ -82,6 +163,55 @@ publicSoftwaresRouter.get(
 
 // Protected Admin routes
 adminSoftwaresRouter.use(requireAuth, requireRole('admin', 'operator'));
+
+// GET /api/v1/admin/softwares/categories
+adminSoftwaresRouter.get(
+  '/categories',
+  asyncHandler(async (_req, res) => {
+    const categories = await loadSoftwareCategories(true);
+    res.json({ data: categories, defaults: DEFAULT_SOFTWARE_CATEGORIES });
+  })
+);
+
+// PUT /api/v1/admin/softwares/categories
+adminSoftwaresRouter.put(
+  '/categories',
+  requireRole('admin'),
+  validate(updateCategoriesSchema, 'body'),
+  asyncHandler(async (req, res) => {
+    const body = req.body as {
+      categories: string[];
+      renames: Array<{ from: string; to: string }>;
+    };
+
+    const categories = dedupeCategories(body.categories);
+    if (categories.length === 0) {
+      throw new AppError(400, 'EMPTY_CATEGORIES', 'Cần có ít nhất 1 danh mục hợp lệ.');
+    }
+
+    const valueJson = JSON.stringify(categories);
+    const validRenames = (body.renames ?? []).filter(
+      (r) => r.from.trim() && r.to.trim() && r.from.trim() !== r.to.trim()
+    );
+
+    await prisma.$transaction(async (tx) => {
+      for (const r of validRenames) {
+        await tx.software.updateMany({
+          where: { category: r.from.trim() },
+          data: { category: r.to.trim() },
+        });
+      }
+
+      await tx.siteSetting.upsert({
+        where: { key: SOFTWARE_CATEGORIES_KEY },
+        update: { valueJson },
+        create: { key: SOFTWARE_CATEGORIES_KEY, valueJson },
+      });
+    });
+
+    res.json({ data: categories, renamed_count: validRenames.length });
+  })
+);
 
 adminSoftwaresRouter.get(
   '/',

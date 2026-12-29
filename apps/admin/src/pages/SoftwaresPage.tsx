@@ -5,9 +5,10 @@ import type {
   PaginatedResponse,
   SoftwareAdminDTO,
 } from '@it-tool/shared';
-import { HelpCircle, Lock, Pencil, Plus, RefreshCw, Search, Trash2, Upload } from 'lucide-react';
+import { HelpCircle, Lock, Pencil, Plus, RefreshCw, Search, Tags, Trash2, Upload } from 'lucide-react';
 import { ApiError, apiFetch } from '../api/client';
 import { useAuth } from '../auth/AuthContext';
+import { CategoryManagerModal } from '../components/CategoryManagerModal';
 import { Drawer } from '../components/Drawer';
 import { Pagination } from '../components/Pagination';
 
@@ -63,7 +64,7 @@ const emptyForm: SoftwareFormState = {
   is_enabled: true,
 };
 
-const CATEGORIES = ['browser', 'office', 'utility', 'driver', 'security', 'other'];
+const DEFAULT_CATEGORIES = ['browser', 'office', 'utility', 'driver', 'security', 'other'];
 
 interface SilentArgsPreset {
   type: InstallerType | 'all';
@@ -163,6 +164,30 @@ export function SoftwaresPage() {
   const [showSilentGuide, setShowSilentGuide] = useState(false);
   const [uploadingIcon, setUploadingIcon] = useState(false);
   const iconFileInputRef = useRef<HTMLInputElement | null>(null);
+
+  const [categories, setCategories] = useState<string[]>(DEFAULT_CATEGORIES);
+  const [defaultCategories, setDefaultCategories] = useState<string[]>(DEFAULT_CATEGORIES);
+  const [categoryModalOpen, setCategoryModalOpen] = useState(false);
+
+  const loadCategories = useCallback(async () => {
+    try {
+      const res = await apiFetch<{ data: string[]; defaults?: string[] }>(
+        '/admin/softwares/categories'
+      );
+      if (Array.isArray(res.data) && res.data.length > 0) {
+        setCategories(res.data);
+      }
+      if (Array.isArray(res.defaults) && res.defaults.length > 0) {
+        setDefaultCategories(res.defaults);
+      }
+    } catch {
+      // Keep fallback categories if endpoint is unavailable
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadCategories();
+  }, [loadCategories]);
 
   const loadSoftwares = useCallback(async () => {
     setLoading(true);
@@ -364,7 +389,7 @@ export function SoftwaresPage() {
             Cấu hình danh mục, đường dẫn GitHub Releases và cờ cài đặt ngầm
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={() => void loadSoftwares()}
@@ -373,6 +398,16 @@ export function SoftwaresPage() {
             <RefreshCw className="h-4 w-4" />
             Làm mới
           </button>
+          {isAdmin && (
+            <button
+              type="button"
+              onClick={() => setCategoryModalOpen(true)}
+              className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 sm:flex-none"
+            >
+              <Tags className="h-4 w-4 text-blue-600" />
+              Danh mục
+            </button>
+          )}
           {isAdmin && (
             <button
               type="button"
@@ -412,7 +447,7 @@ export function SoftwaresPage() {
             className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-blue-500 sm:w-auto"
           >
             <option value="">Tất cả danh mục</option>
-            {CATEGORIES.map((cat) => (
+            {categories.map((cat) => (
               <option key={cat} value={cat}>
                 {cat}
               </option>
@@ -645,15 +680,28 @@ export function SoftwaresPage() {
             </div>
 
             <div>
-              <label className="mb-1 block text-xs font-medium text-slate-700">
-                Danh mục <span className="text-red-500">*</span>
-              </label>
+              <div className="mb-1 flex items-center justify-between gap-2">
+                <label className="block text-xs font-medium text-slate-700">
+                  Danh mục <span className="text-red-500">*</span>
+                </label>
+                {isAdmin && (
+                  <button
+                    type="button"
+                    onClick={() => setCategoryModalOpen(true)}
+                    className="text-[11px] font-medium text-blue-600 hover:underline"
+                  >
+                    + Quản lý danh mục
+                  </button>
+                )}
+              </div>
               <select
                 value={form.category}
                 onChange={(e) => setForm({ ...form, category: e.target.value })}
                 className="w-full rounded-lg border border-amber-300 bg-amber-50/70 px-3 py-2 text-sm outline-none transition focus:border-blue-500 focus:bg-white focus:ring-2 focus:ring-blue-500/15"
               >
-                {CATEGORIES.map((cat) => (
+                {Array.from(
+                  new Set(form.category ? [...categories, form.category] : categories)
+                ).map((cat) => (
                   <option key={cat} value={cat}>
                     {cat}
                   </option>
@@ -1021,6 +1069,22 @@ export function SoftwaresPage() {
           )}
         </form>
       </Drawer>
+
+      <CategoryManagerModal
+        open={categoryModalOpen}
+        categories={categories}
+        defaults={defaultCategories}
+        onClose={() => setCategoryModalOpen(false)}
+        onSaved={(nextCategories, renamedAny) => {
+          setCategories(nextCategories);
+          if (categoryFilter && !nextCategories.includes(categoryFilter)) {
+            setCategoryFilter('');
+          }
+          if (renamedAny) {
+            void loadSoftwares();
+          }
+        }}
+      />
     </div>
   );
 }
