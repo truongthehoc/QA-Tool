@@ -1,4 +1,5 @@
 pub mod commands;
+pub mod service;
 pub mod utils;
 
 use commands::{
@@ -9,7 +10,7 @@ use utils::{config, logger, offline, shell};
 
 #[tauri::command]
 fn check_is_admin() -> bool {
-    shell::is_elevated()
+    shell::is_elevated() || service::is_helper_available()
 }
 
 #[tauri::command]
