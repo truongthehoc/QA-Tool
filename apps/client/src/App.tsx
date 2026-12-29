@@ -24,7 +24,6 @@ import {
   Network,
   RefreshCw,
   Rocket,
-  Search,
   Settings,
   SlidersHorizontal,
   Sparkles,
@@ -36,7 +35,8 @@ import {
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { OfflineSoftwareItemDTO, UpdateCheckResponse } from '@it-tool/shared';
-import { CommandPalette, type CommandPaletteItem } from './components/CommandPalette';
+import type { CommandPaletteItem } from './components/CommandPalette';
+import { HeaderSearch } from './components/HeaderSearch';
 import { SeasonalBackdrop } from './components/SeasonalBackdrop';
 import { SeasonalCornerOrnament } from './components/SeasonalCornerOrnament';
 import { SimpleHomePage } from './components/SimpleHomePage';
@@ -445,7 +445,7 @@ function AppShell() {
       {/* Integrated Frameless Top Bar (replaces native Windows title bar) */}
       <header
         data-tauri-drag-region
-        className="relative z-10 flex h-14 shrink-0 select-none items-center justify-between pl-5 pr-3"
+        className="relative z-40 flex h-14 shrink-0 select-none items-center justify-between pl-5 pr-3"
       >
         <div data-tauri-drag-region className="flex items-center gap-2">
           <img
@@ -460,15 +460,11 @@ function AppShell() {
         </div>
 
         <div className="flex items-center gap-1.5">
-          <button
-            type="button"
-            onClick={() => setPaletteOpen(true)}
-            title="Tìm nhanh công cụ (Ctrl+K)"
-            aria-label="Tìm nhanh công cụ"
-            className="flex h-8 w-8 items-center justify-center rounded-full bg-white/80 text-slate-600 shadow-xs ring-1 ring-white/90 backdrop-blur-md transition hover:bg-white dark:bg-slate-900/75 dark:text-slate-300 dark:ring-slate-700/80 dark:hover:bg-slate-800"
-          >
-            <Search className="h-4 w-4 shrink-0 text-sky-500" />
-          </button>
+          <HeaderSearch
+            items={paletteItems}
+            open={paletteOpen}
+            onOpenChange={setPaletteOpen}
+          />
 
           {sysInfo && (
             <button
@@ -528,7 +524,7 @@ function AppShell() {
             </button>
 
             {versionMenuOpen && (
-              <div className="absolute right-0 top-10 z-40 w-56 rounded-2xl border border-slate-200/90 bg-white/95 p-3 shadow-xl backdrop-blur-md dark:border-slate-700 dark:bg-slate-900/95">
+              <div className="absolute right-0 top-10 z-50 w-56 rounded-2xl border border-slate-200/90 bg-white/95 p-3 shadow-xl backdrop-blur-md dark:border-slate-700 dark:bg-slate-900/95">
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
                     Phiên bản hiện tại
@@ -979,12 +975,6 @@ function AppShell() {
           )}
         </main>
       </div>
-
-      <CommandPalette
-        open={paletteOpen}
-        onClose={() => setPaletteOpen(false)}
-        items={paletteItems}
-      />
 
       <SupportReportModal
         open={reportOpen}
