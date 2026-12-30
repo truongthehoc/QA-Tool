@@ -4,6 +4,7 @@ import type {
   DonateConfigDTO,
   LandingScreenshotItem,
   SiteAnalyticsSummaryDTO,
+  SupportContactDTO,
 } from '@it-tool/shared';
 import { prisma } from '../../db/prisma';
 import { requireAuth, requireRole } from '../../middlewares/auth';
@@ -15,6 +16,14 @@ export const adminSiteRouter = Router();
 
 const SCREENSHOTS_KEY = 'landing_screenshots';
 const DONATE_KEY = 'donate_config';
+const SUPPORT_CONTACT_KEY = 'support_contact';
+
+export const DEFAULT_SUPPORT_CONTACT: SupportContactDTO = {
+  name: 'QA Solution Support',
+  phone: '',
+  email: '',
+  note: 'Giờ hành chính: 8h00 – 17h30 (Thứ 2 – Thứ 6)',
+};
 
 export const DEFAULT_DONATE_CONFIG: DonateConfigDTO = {
   title: 'Ủng hộ tác giả QA AIO Tool',
@@ -130,6 +139,32 @@ async function loadDonateConfig(): Promise<DonateConfigDTO> {
   }
 }
 
+const updateSupportContactSchema = z.object({
+  name: z.string().trim().min(1, 'Cần nhập tên / nhóm hỗ trợ').max(120),
+  phone: z.string().trim().max(64).default(''),
+  email: z.string().trim().max(120).default(''),
+  note: z.string().trim().max(300).default(''),
+});
+
+async function loadSupportContact(): Promise<SupportContactDTO> {
+  try {
+    const row = await prisma.siteSetting.findUnique({ where: { key: SUPPORT_CONTACT_KEY } });
+    if (!row) return DEFAULT_SUPPORT_CONTACT;
+    const parsed = JSON.parse(row.valueJson) as Partial<SupportContactDTO>;
+    return {
+      name:
+        typeof parsed.name === 'string' && parsed.name.trim()
+          ? parsed.name.trim()
+          : DEFAULT_SUPPORT_CONTACT.name,
+      phone: typeof parsed.phone === 'string' ? parsed.phone.trim() : '',
+      email: typeof parsed.email === 'string' ? parsed.email.trim() : '',
+      note: typeof parsed.note === 'string' ? parsed.note.trim() : '',
+    };
+  } catch {
+    return DEFAULT_SUPPORT_CONTACT;
+  }
+}
+
 function toDayKey(date: Date): string {
   const y = date.getFullYear();
   const m = String(date.getMonth() + 1).padStart(2, '0');
@@ -152,6 +187,15 @@ publicSiteRouter.get(
   asyncHandler(async (_req, res) => {
     const config = await loadDonateConfig();
     res.json({ data: config });
+  })
+);
+
+// Public: GET /api/v1/site/support-contact
+publicSiteRouter.get(
+  '/support-contact',
+  asyncHandler(async (_req, res) => {
+    const contact = await loadSupportContact();
+    res.json({ data: contact });
   })
 );
 
@@ -236,6 +280,34 @@ adminSiteRouter.put(
       where: { key: DONATE_KEY },
       update: { valueJson },
       create: { key: DONATE_KEY, valueJson },
+    });
+
+    res.json({ data: payload });
+  })
+);
+
+// GET /api/v1/admin/site/support-contact
+adminSiteRouter.get(
+  '/support-contact',
+  asyncHandler(async (_req, res) => {
+    const contact = await loadSupportContact();
+    res.json({ data: contact, defaults: DEFAULT_SUPPORT_CONTACT });
+  })
+);
+
+// PUT /api/v1/admin/site/support-contact
+adminSiteRouter.put(
+  '/support-contact',
+  requireRole('admin'),
+  validate(updateSupportContactSchema, 'body'),
+  asyncHandler(async (req, res) => {
+    const payload = req.body as SupportContactDTO;
+    const valueJson = JSON.stringify(payload);
+
+    await prisma.siteSetting.upsert({
+      where: { key: SUPPORT_CONTACT_KEY },
+      update: { valueJson },
+      create: { key: SUPPORT_CONTACT_KEY, valueJson },
     });
 
     res.json({ data: payload });

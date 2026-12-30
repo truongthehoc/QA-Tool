@@ -5,6 +5,7 @@ import type {
   OfflineManifestDTO,
   SoftwareBundlePublicDTO,
   SoftwarePublicDTO,
+  SupportContactDTO,
 } from '@it-tool/shared';
 import { API_BASE_URL } from './logPayload';
 import {
@@ -258,6 +259,42 @@ export async function fetchDonateConfig(): Promise<DonateConfigDTO | null> {
   if (cached) {
     try {
       return normalize(JSON.parse(cached) as DonateConfigDTO);
+    } catch {
+      // ignore invalid cache
+    }
+  }
+
+  return null;
+}
+
+export async function fetchSupportContact(): Promise<SupportContactDTO | null> {
+  if (API_BASE_URL) {
+    try {
+      const base = API_BASE_URL.replace(/\/+$/, '');
+      const res = await fetchWithTimeout(`${base}/site/support-contact`, {
+        method: 'GET',
+        headers: { Accept: 'application/json' },
+      });
+      if (res.ok) {
+        const json = (await res.json()) as DataResponse<SupportContactDTO>;
+        const data: SupportContactDTO = {
+          name: json.data?.name ?? '',
+          phone: json.data?.phone ?? '',
+          email: json.data?.email ?? '',
+          note: json.data?.note ?? '',
+        };
+        void saveMetadataCache('support_contact.json', JSON.stringify(data));
+        return data;
+      }
+    } catch {
+      // fallback to cache below
+    }
+  }
+
+  const cached = await loadMetadataCache('support_contact.json');
+  if (cached) {
+    try {
+      return JSON.parse(cached) as SupportContactDTO;
     } catch {
       // ignore invalid cache
     }

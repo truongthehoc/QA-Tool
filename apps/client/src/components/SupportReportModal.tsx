@@ -1,6 +1,8 @@
 import { Check, Copy, Download, Headphones, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import type { SupportContactDTO } from '@it-tool/shared';
 import { useTheme } from '../context/ThemeContext';
+import { fetchSupportContact } from '../services/api';
 import { getRecentLogs, isTauriRuntime } from '../services/tauri';
 import type { LocalLogEntry, SystemInfoResponse } from '../types';
 
@@ -20,6 +22,7 @@ export function SupportReportModal({
   const { config } = useTheme();
   const [logs, setLogs] = useState<LocalLogEntry[]>([]);
   const [copied, setCopied] = useState(false);
+  const [remoteContact, setRemoteContact] = useState<SupportContactDTO | null>(null);
 
   useEffect(() => {
     if (!open) return;
@@ -27,6 +30,11 @@ export function SupportReportModal({
     if (isTauriRuntime()) {
       getRecentLogs(20).then(setLogs).catch(() => setLogs([]));
     }
+    void fetchSupportContact()
+      .then((c) => {
+        if (c) setRemoteContact(c);
+      })
+      .catch(() => {});
   }, [open]);
 
   if (!open) return null;
@@ -78,8 +86,11 @@ export function SupportReportModal({
     URL.revokeObjectURL(url);
   };
 
-  const hasContact =
-    config.it_contact_name || config.it_contact_phone || config.it_contact_email || config.it_contact_note;
+  const contactName = remoteContact?.name || config.it_contact_name || 'QA Solution Support';
+  const contactPhone = remoteContact?.phone || config.it_contact_phone || '';
+  const contactEmail = remoteContact?.email || config.it_contact_email || '';
+  const contactNote = remoteContact?.note || config.it_contact_note || '';
+  const hasContact = Boolean(contactName || contactPhone || contactEmail || contactNote);
 
   return (
     <div
@@ -108,14 +119,14 @@ export function SupportReportModal({
           {hasContact && (
             <div className="rounded-xl border border-sky-200 bg-sky-50/80 p-3 text-xs text-sky-900 dark:border-sky-900/60 dark:bg-sky-950/40 dark:text-sky-200">
               <div className="font-semibold">
-                Liên hệ hỗ trợ: {config.it_contact_name || 'Bộ phận IT'}
+                Liên hệ hỗ trợ: {contactName}
               </div>
               <div className="mt-1 flex flex-wrap gap-x-4 gap-y-0.5 text-[11px]">
-                {config.it_contact_phone && <span>Hotline / Zalo: <strong>{config.it_contact_phone}</strong></span>}
-                {config.it_contact_email && <span>Email: <strong>{config.it_contact_email}</strong></span>}
+                {contactPhone && <span>Hotline / Zalo: <strong>{contactPhone}</strong></span>}
+                {contactEmail && <span>Email: <strong>{contactEmail}</strong></span>}
               </div>
-              {config.it_contact_note && (
-                <div className="mt-1 text-[11px] opacity-85">{config.it_contact_note}</div>
+              {contactNote && (
+                <div className="mt-1 text-[11px] opacity-85">{contactNote}</div>
               )}
             </div>
           )}

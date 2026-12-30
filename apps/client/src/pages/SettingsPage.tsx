@@ -1,15 +1,20 @@
 import {
   ArrowUpCircle,
+  Check,
+  Clock,
+  Copy,
   Download,
   FolderOpen,
   Headphones,
   Loader2,
+  Lock,
+  Mail,
   Monitor,
   Moon,
   Palette,
+  Phone,
   RefreshCw,
   RotateCcw,
-  Save,
   ScrollText,
   Search,
   Server,
@@ -20,9 +25,11 @@ import {
   Wifi,
   WifiOff,
 } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import type { SupportContactDTO } from '@it-tool/shared';
 import { Pagination } from '../components/Pagination';
 import { useTheme } from '../context/ThemeContext';
+import { fetchSupportContact } from '../services/api';
 import { API_BASE_URL } from '../services/logPayload';
 import {
   clearLocalLogs,
@@ -65,7 +72,7 @@ export function SettingsPage({
   updateStatusMessage = null,
   onCheckUpdate,
 }: SettingsPageProps) {
-  const { config, activeSeasonal, setTheme, setSeasonalTheme, setUiMode, setFontScale, updateConfig } =
+  const { config, activeSeasonal, setTheme, setSeasonalTheme, setUiMode, setFontScale } =
     useTheme();
   const isSimpleMode = config.ui_mode === 'simple';
 
@@ -75,11 +82,16 @@ export function SettingsPage({
   // Server connection status
   const [serverStatus, setServerStatus] = useState<'idle' | 'checking' | 'online' | 'offline'>('idle');
 
-  // Contact form
-  const [contactName, setContactName] = useState(config.it_contact_name ?? '');
-  const [contactPhone, setContactPhone] = useState(config.it_contact_phone ?? '');
-  const [contactEmail, setContactEmail] = useState(config.it_contact_email ?? '');
-  const [contactNote, setContactNote] = useState(config.it_contact_note ?? '');
+  // Read-only support contact (managed by Admin Web)
+  const [contact, setContact] = useState<SupportContactDTO>({
+    name: config.it_contact_name ?? 'QA Solution Support',
+    phone: config.it_contact_phone ?? '',
+    email: config.it_contact_email ?? '',
+    note: config.it_contact_note ?? '',
+  });
+  const [contactLoading, setContactLoading] = useState(false);
+  const [copiedContactKey, setCopiedContactKey] = useState<string | null>(null);
+  const contactLoadedRef = useRef(false);
 
   // Logs
   const [logs, setLogs] = useState<LocalLogEntry[]>([]);
@@ -96,12 +108,29 @@ export function SettingsPage({
     }
   }, [isSimpleMode, activeTab]);
 
+  const loadSupportContact = useCallback(async () => {
+    contactLoadedRef.current = true;
+    setContactLoading(true);
+    try {
+      const remote = await fetchSupportContact();
+      if (remote) setContact(remote);
+    } finally {
+      setContactLoading(false);
+    }
+  }, []);
+
   useEffect(() => {
-    setContactName(config.it_contact_name ?? '');
-    setContactPhone(config.it_contact_phone ?? '');
-    setContactEmail(config.it_contact_email ?? '');
-    setContactNote(config.it_contact_note ?? '');
-  }, [config.it_contact_name, config.it_contact_phone, config.it_contact_email, config.it_contact_note]);
+    if (activeTab === 'contact' && !contactLoadedRef.current) {
+      void loadSupportContact();
+    }
+  }, [activeTab, loadSupportContact]);
+
+  const copyContactValue = (key: string, value: string) => {
+    void navigator.clipboard.writeText(value).then(() => {
+      setCopiedContactKey(key);
+      window.setTimeout(() => setCopiedContactKey((prev) => (prev === key ? null : prev)), 1600);
+    });
+  };
 
   const showNotice = (msg: string) => {
     setNotice(msg);
@@ -177,16 +206,6 @@ export function SettingsPage({
     await setSeasonalTheme('auto');
     await setFontScale(100);
     showNotice('Đã khôi phục giao diện về mặc định.');
-  };
-
-  const handleSaveContact = async () => {
-    await updateConfig({
-      it_contact_name: contactName.trim() || null,
-      it_contact_phone: contactPhone.trim() || null,
-      it_contact_email: contactEmail.trim() || null,
-      it_contact_note: contactNote.trim() || null,
-    });
-    showNotice('Đã lưu thông tin liên hệ hỗ trợ.');
   };
 
   const handleClearLogs = async () => {
@@ -483,77 +502,105 @@ export function SettingsPage({
         </section>
       )}
 
-      {/* Tab 3: Support Contact */}
+      {/* Tab 3: Support Contact (Read-only, managed by Admin Web) */}
       {activeTab === 'contact' && (
         <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-slate-900">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h2 className="flex items-center gap-1.5 text-sm font-semibold text-slate-900 dark:text-white">
+              <h2 className="flex flex-wrap items-center gap-2 text-sm font-semibold text-slate-900 dark:text-white">
                 <Headphones className="h-4 w-4 text-sky-500" />
-                Thông tin liên hệ hỗ trợ
+                <span>Thông tin liên hệ hỗ trợ</span>
+                <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                  <Lock className="h-3 w-3" />
+                  Chỉ xem · Do Admin cấu hình
+                </span>
               </h2>
               <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-                Hiển thị trong hộp thoại &quot;Báo lỗi cho IT&quot; để người dùng liên hệ nhanh.
+                Thông tin được đồng bộ tự động từ hệ thống quản trị.
               </p>
             </div>
             <button
               type="button"
-              onClick={() => void handleSaveContact()}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-sky-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-sky-700"
+              disabled={contactLoading}
+              onClick={() => void loadSupportContact()}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-60 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
             >
-              <Save className="h-3.5 w-3.5" />
-              Lưu liên hệ
+              <RefreshCw className={`h-3.5 w-3.5 ${contactLoading ? 'animate-spin' : ''}`} />
+              Làm mới
             </button>
           </div>
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <div>
-              <label className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-400">
+            <div className="rounded-xl border border-slate-200/80 bg-slate-50/70 p-3.5 dark:border-slate-700/70 dark:bg-slate-800/50">
+              <div className="flex items-center gap-1.5 text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                <Headphones className="h-3.5 w-3.5 text-sky-500" />
                 Tên / Nhóm hỗ trợ
-              </label>
-              <input
-                type="text"
-                value={contactName}
-                onChange={(e) => setContactName(e.target.value)}
-                placeholder="vd: IT Helpdesk"
-                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs outline-none focus:border-sky-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
-              />
+              </div>
+              <div className="mt-1.5 text-sm font-semibold text-slate-900 dark:text-white">
+                {contact.name || 'Chưa cập nhật'}
+              </div>
             </div>
-            <div>
-              <label className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-400">
-                Hotline / Zalo
-              </label>
-              <input
-                type="text"
-                value={contactPhone}
-                onChange={(e) => setContactPhone(e.target.value)}
-                placeholder="vd: 0901 234 567"
-                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs outline-none focus:border-sky-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
-              />
+
+            <div className="flex items-center justify-between gap-2 rounded-xl border border-slate-200/80 bg-slate-50/70 p-3.5 dark:border-slate-700/70 dark:bg-slate-800/50">
+              <div className="min-w-0">
+                <div className="flex items-center gap-1.5 text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                  <Phone className="h-3.5 w-3.5 text-emerald-500" />
+                  Hotline / Zalo
+                </div>
+                <div className="mt-1.5 truncate font-mono text-sm font-semibold text-slate-900 dark:text-white">
+                  {contact.phone || 'Chưa cập nhật'}
+                </div>
+              </div>
+              {contact.phone && (
+                <button
+                  type="button"
+                  onClick={() => copyContactValue('phone', contact.phone)}
+                  className="shrink-0 rounded-lg border border-slate-200 bg-white p-2 text-slate-500 transition hover:text-sky-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
+                  title="Copy Hotline / Zalo"
+                >
+                  {copiedContactKey === 'phone' ? (
+                    <Check className="h-3.5 w-3.5 text-emerald-500" />
+                  ) : (
+                    <Copy className="h-3.5 w-3.5" />
+                  )}
+                </button>
+              )}
             </div>
-            <div>
-              <label className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-400">
-                Email hỗ trợ
-              </label>
-              <input
-                type="text"
-                value={contactEmail}
-                onChange={(e) => setContactEmail(e.target.value)}
-                placeholder="vd: support@company.com"
-                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs outline-none focus:border-sky-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
-              />
+
+            <div className="flex items-center justify-between gap-2 rounded-xl border border-slate-200/80 bg-slate-50/70 p-3.5 dark:border-slate-700/70 dark:bg-slate-800/50">
+              <div className="min-w-0">
+                <div className="flex items-center gap-1.5 text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                  <Mail className="h-3.5 w-3.5 text-indigo-500" />
+                  Email hỗ trợ
+                </div>
+                <div className="mt-1.5 truncate text-sm font-semibold text-slate-900 dark:text-white">
+                  {contact.email || 'Chưa cập nhật'}
+                </div>
+              </div>
+              {contact.email && (
+                <button
+                  type="button"
+                  onClick={() => copyContactValue('email', contact.email)}
+                  className="shrink-0 rounded-lg border border-slate-200 bg-white p-2 text-slate-500 transition hover:text-sky-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
+                  title="Copy Email"
+                >
+                  {copiedContactKey === 'email' ? (
+                    <Check className="h-3.5 w-3.5 text-emerald-500" />
+                  ) : (
+                    <Copy className="h-3.5 w-3.5" />
+                  )}
+                </button>
+              )}
             </div>
-            <div>
-              <label className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-400">
+
+            <div className="rounded-xl border border-slate-200/80 bg-slate-50/70 p-3.5 dark:border-slate-700/70 dark:bg-slate-800/50">
+              <div className="flex items-center gap-1.5 text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                <Clock className="h-3.5 w-3.5 text-amber-500" />
                 Ghi chú giờ làm việc
-              </label>
-              <input
-                type="text"
-                value={contactNote}
-                onChange={(e) => setContactNote(e.target.value)}
-                placeholder="vd: Giờ hành chính 8h–17h"
-                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs outline-none focus:border-sky-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
-              />
+              </div>
+              <div className="mt-1.5 text-sm font-medium text-slate-700 dark:text-slate-200">
+                {contact.note || 'Chưa cập nhật'}
+              </div>
             </div>
           </div>
         </section>

@@ -4,6 +4,7 @@ import {
   ArrowDown,
   ArrowUp,
   ExternalLink,
+  Headphones,
   Heart,
   Image as ImageIcon,
   Plus,
@@ -16,12 +17,13 @@ import {
 import { ApiError, apiFetch } from '../api/client';
 import { useAuth } from '../auth/AuthContext';
 import { DonateSettingsSection } from '../components/DonateSettingsSection';
+import { SupportContactSettingsSection } from '../components/SupportContactSettingsSection';
 
 export function SiteSettingsPage() {
   const { user } = useAuth();
   const isAdmin = user?.role === 'admin';
 
-  const [activeTab, setActiveTab] = useState<'screenshots' | 'donate'>('screenshots');
+  const [activeTab, setActiveTab] = useState<'screenshots' | 'donate' | 'contact'>('screenshots');
   const [items, setItems] = useState<LandingScreenshotItem[]>([]);
   const [defaults, setDefaults] = useState<LandingScreenshotItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -193,10 +195,24 @@ export function SiteSettingsPage() {
           <Heart className="h-4 w-4" />
           Donate &amp; QR Ngân hàng
         </button>
+        <button
+          type="button"
+          onClick={() => setActiveTab('contact')}
+          className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-semibold transition sm:text-sm ${
+            activeTab === 'contact'
+              ? 'bg-sky-600 text-white shadow-xs'
+              : 'text-slate-600 hover:text-slate-900'
+          }`}
+        >
+          <Headphones className="h-4 w-4" />
+          Liên hệ hỗ trợ
+        </button>
       </div>
 
       {activeTab === 'donate' ? (
         <DonateSettingsSection />
+      ) : activeTab === 'contact' ? (
+        <SupportContactSettingsSection />
       ) : (
         <>
       {/* Header */}

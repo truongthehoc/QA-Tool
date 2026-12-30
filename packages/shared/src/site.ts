@@ -46,3 +46,10 @@ export interface DonateConfigDTO {
   message: string;
   items: DonateQrItem[];
 }
+
+export interface SupportContactDTO {
+  name: string;
+  phone: string;
+  email: string;
+  note: string;
+}
