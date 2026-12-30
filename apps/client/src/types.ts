@@ -537,7 +537,7 @@ export interface PowerStatus {
   fast_startup_enabled: boolean;
 }
 
-export type UsbBootScheme = 'uefi_fat32' | 'uefi_ntfs' | 'legacy_mbr';
+export type UsbBootScheme = 'uefi_fat32' | 'uefi_ntfs' | 'legacy_mbr' | 'dual_boot';
 
 export interface UsbDriveItem {
   disk_number: number;
@@ -546,6 +546,12 @@ export interface UsbDriveItem {
   partition_style: string;
   drive_letters: string;
   bus_type: string;
+}
+
+export interface UsbIsoFileItem {
+  name: string;
+  path: string;
+  size_gb: number;
 }
 
 export interface IsoInspectResult {
@@ -568,6 +574,7 @@ export interface CreateBootUsbRequest {
   volume_label?: string | null;
   bypass_win11_checks: boolean;
   bypass_ms_account: boolean;
+  driver_backup_path?: string | null;
 }
 
 export interface UsbBootProgressEvent {

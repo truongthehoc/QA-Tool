@@ -36,6 +36,7 @@ import type {
   ToggleResult,
   ToolActionResult,
   UsbDriveItem,
+  UsbIsoFileItem,
   WindowsToggleItem,
 } from '../types';
 
@@ -663,6 +664,21 @@ export async function inspectIsoFile(path: string): Promise<IsoInspectResult> {
 export async function createWindowsBootUsb(request: CreateBootUsbRequest): Promise<ActionResult> {
   assertTauri();
   return invoke<ActionResult>('create_windows_boot_usb', { request });
+}
+
+export async function listUsbIsoFiles(driveLetter: string): Promise<UsbIsoFileItem[]> {
+  assertTauri();
+  return invoke<UsbIsoFileItem[]>('list_usb_iso_files', { driveLetter });
+}
+
+export async function copyIsoToUsb(isoPath: string, driveLetter: string): Promise<ActionResult> {
+  assertTauri();
+  return invoke<ActionResult>('copy_iso_to_usb', { isoPath, driveLetter });
+}
+
+export async function launchVentoyTool(exePath?: string | null): Promise<void> {
+  assertTauri();
+  return invoke<void>('launch_ventoy_tool', { exePath: exePath ?? null });
 }
 
 
