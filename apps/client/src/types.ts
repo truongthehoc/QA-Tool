@@ -363,10 +363,14 @@ export interface HardwareVendorInfo {
   model: string;
   serial_number: string;
   motherboard: string;
+  motherboard_code: string;
   vendor_key: string;
   vendor_label: string;
   support_url: string;
+  catalog_url: string;
 }
+
+export type DriverRecommendation = 'required' | 'recommended' | 'stable' | 'optional';
 
 export interface InstalledDriverItem {
   device_name: string;
@@ -376,12 +380,16 @@ export interface InstalledDriverItem {
   driver_date: string | null;
   is_signed: boolean;
   status: string;
+  inf_name: string;
+  recommendation: DriverRecommendation;
+  recommendation_reason: string;
 }
 
 export interface DriverScanResult {
   vendor: HardwareVendorInfo;
   problem_devices: InstalledDriverItem[];
   key_drivers: InstalledDriverItem[];
+  net_drivers: InstalledDriverItem[];
   scanned_at: string;
 }
 
@@ -394,6 +402,66 @@ export interface AvailableDriverUpdate {
   version_date: string | null;
   size_mb: number;
   is_downloaded: boolean;
+  recommendation: DriverRecommendation;
+  recommendation_reason: string;
+}
+
+export interface DriverUpdatesCheckResult {
+  updates: AvailableDriverUpdate[];
+  wu_was_disabled: boolean;
+  catalog_url: string;
+  note: string;
+}
+
+export interface BackupDriveOption {
+  letter: string;
+  label: string;
+  free_gb: number;
+  total_gb: number;
+  is_system: boolean;
+}
+
+export interface ExistingDriverBackup {
+  name: string;
+  path: string;
+  driver_count: number;
+  created_at: string;
+  motherboard: string;
+}
+
+export interface DriverBackupInfo {
+  drives: BackupDriveOption[];
+  recommended_root: string;
+  suggested_folder_name: string;
+  motherboard_code: string;
+  existing_backups: ExistingDriverBackup[];
+}
+
+export interface OldDriverStoreItem {
+  published_name: string;
+  original_name: string;
+  provider: string;
+  class_name: string;
+  version_date: string;
+}
+
+export interface GhostDeviceItem {
+  instance_id: string;
+  friendly_name: string;
+  class_name: string;
+  manufacturer: string;
+}
+
+export interface DriverUpdatePolicy {
+  block_vga_wu_drivers: boolean;
+  block_all_wu_drivers: boolean;
+}
+
+export interface DriverCleanupOverview {
+  old_drivers: OldDriverStoreItem[];
+  ghost_devices: GhostDeviceItem[];
+  policy: DriverUpdatePolicy;
+  active_inf_count: number;
 }
 
 export interface BackupDriveItem {

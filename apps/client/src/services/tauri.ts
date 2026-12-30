@@ -5,7 +5,6 @@ import type {
   AgentDetectRequest,
   AppConfig,
   AudioHealthResponse,
-  AvailableDriverUpdate,
   BackupOverview,
   CertificateItem,
   CleanupRequest,
@@ -13,7 +12,10 @@ import type {
   ComputerIdentity,
   DiskSmartItem,
   DiskUsageReport,
+  DriverBackupInfo,
+  DriverCleanupOverview,
   DriverScanResult,
+  DriverUpdatesCheckResult,
   HealthCheckItem,
   InstalledAppItem,
   LicenseActionResult,
@@ -451,14 +453,54 @@ export async function scanSystemDrivers(): Promise<DriverScanResult> {
   return invoke<DriverScanResult>('scan_system_drivers');
 }
 
-export async function checkDriverUpdates(): Promise<AvailableDriverUpdate[]> {
+export async function checkDriverUpdates(): Promise<DriverUpdatesCheckResult> {
   assertTauri();
-  return invoke<AvailableDriverUpdate[]>('check_driver_updates');
+  return invoke<DriverUpdatesCheckResult>('check_driver_updates');
 }
 
 export async function installDriverUpdates(updateIds: string[]): Promise<ActionResult> {
   assertTauri();
   return invoke<ActionResult>('install_driver_updates', { updateIds });
+}
+
+export async function getDriverBackupInfo(): Promise<DriverBackupInfo> {
+  assertTauri();
+  return invoke<DriverBackupInfo>('get_driver_backup_info');
+}
+
+export async function backupActiveDrivers(destinationRoot?: string | null): Promise<ActionResult> {
+  assertTauri();
+  return invoke<ActionResult>('backup_active_drivers', {
+    destinationRoot: destinationRoot ?? null,
+  });
+}
+
+export async function restoreDriversFromFolder(folderPath: string): Promise<ActionResult> {
+  assertTauri();
+  return invoke<ActionResult>('restore_drivers_from_folder', { folderPath });
+}
+
+export async function scanCleanupCandidates(): Promise<DriverCleanupOverview> {
+  assertTauri();
+  return invoke<DriverCleanupOverview>('scan_cleanup_candidates');
+}
+
+export async function cleanupOldDrivers(publishedNames: string[]): Promise<ActionResult> {
+  assertTauri();
+  return invoke<ActionResult>('cleanup_old_drivers', { publishedNames });
+}
+
+export async function removeGhostDevices(instanceIds: string[]): Promise<ActionResult> {
+  assertTauri();
+  return invoke<ActionResult>('remove_ghost_devices', { instanceIds });
+}
+
+export async function setDriverUpdatePolicy(
+  blockVga: boolean,
+  blockAll: boolean
+): Promise<ActionResult> {
+  assertTauri();
+  return invoke<ActionResult>('set_driver_update_policy', { blockVga, blockAll });
 }
 
 export async function openDriverUtility(utility: string): Promise<void> {
