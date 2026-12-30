@@ -627,6 +627,47 @@ function AppShell() {
             )}
           </div>
 
+          {/* Quick Utility Icons: Báo lỗi / Donate / Cài đặt */}
+          <button
+            type="button"
+            onClick={() => setReportOpen(true)}
+            title="Báo lỗi cho IT"
+            aria-label="Báo lỗi cho IT"
+            className="flex h-8 w-8 items-center justify-center rounded-full bg-white/80 text-sky-600 shadow-xs ring-1 ring-white/90 backdrop-blur-md transition hover:bg-white dark:bg-slate-900/75 dark:text-sky-400 dark:ring-slate-700/80 dark:hover:bg-slate-800"
+          >
+            <Headphones className="h-4 w-4 shrink-0" />
+          </button>
+
+          <button
+            type="button"
+            disabled={isForceUpdate}
+            onClick={() => setTab('donate')}
+            title="Donate / Ủng hộ tác giả"
+            aria-label="Donate"
+            className={`flex h-8 w-8 items-center justify-center rounded-full shadow-xs ring-1 backdrop-blur-md transition disabled:opacity-50 ${
+              tab === 'donate'
+                ? 'bg-rose-50 text-rose-600 ring-rose-300 dark:bg-rose-950/70 dark:text-rose-300 dark:ring-rose-700'
+                : 'bg-white/80 text-rose-500 ring-white/90 hover:bg-rose-50/90 dark:bg-slate-900/75 dark:text-rose-400 dark:ring-slate-700/80 dark:hover:bg-rose-950/40'
+            }`}
+          >
+            <Heart className="h-4 w-4 shrink-0" />
+          </button>
+
+          <button
+            type="button"
+            disabled={isForceUpdate}
+            onClick={() => setTab('settings')}
+            title="Cài đặt"
+            aria-label="Cài đặt"
+            className={`flex h-8 w-8 items-center justify-center rounded-full shadow-xs ring-1 backdrop-blur-md transition disabled:opacity-50 ${
+              tab === 'settings'
+                ? 'bg-sky-50 text-sky-600 ring-sky-300 dark:bg-sky-950/70 dark:text-sky-300 dark:ring-sky-700'
+                : 'bg-white/80 text-slate-600 ring-white/90 hover:bg-white dark:bg-slate-900/75 dark:text-slate-300 dark:ring-slate-700/80 dark:hover:bg-slate-800'
+            }`}
+          >
+            <Settings className="h-4 w-4 shrink-0" />
+          </button>
+
           {/* Custom Window Controls */}
           {isTauriRuntime() && (
             <div className="ml-1 flex items-center gap-0.5">
@@ -824,7 +865,7 @@ function AppShell() {
             </div>
           </nav>
 
-          <div className="mt-auto space-y-1.5 border-t border-slate-200/70 pt-2.5 dark:border-slate-700/60">
+          <div className="mt-auto border-t border-slate-200/70 pt-2.5 dark:border-slate-700/60">
             <div className="grid grid-cols-2 gap-1 rounded-xl bg-slate-100/80 p-1 dark:bg-slate-800/70">
               <button
                 type="button"
@@ -832,7 +873,7 @@ function AppShell() {
                   void setUiMode('simple');
                   setTab('overview');
                 }}
-                className={`rounded-lg px-2 py-1 text-[11px] font-semibold transition ${
+                className={`rounded-lg px-2 py-1.5 text-[11px] font-semibold transition ${
                   config.ui_mode === 'simple'
                     ? 'bg-white text-emerald-700 shadow-xs dark:bg-slate-900 dark:text-emerald-300'
                     : 'text-slate-600 hover:text-slate-900 dark:text-slate-400'
@@ -846,7 +887,7 @@ function AppShell() {
                   void setUiMode('pro');
                   setTab('overview');
                 }}
-                className={`rounded-lg px-2 py-1 text-[11px] font-semibold transition ${
+                className={`rounded-lg px-2 py-1.5 text-[11px] font-semibold transition ${
                   config.ui_mode !== 'simple'
                     ? 'bg-white text-sky-600 shadow-xs dark:bg-slate-900 dark:text-sky-300'
                     : 'text-slate-600 hover:text-slate-900 dark:text-slate-400'
@@ -855,40 +896,6 @@ function AppShell() {
                 IT Pro
               </button>
             </div>
-            <button
-              type="button"
-              onClick={() => setReportOpen(true)}
-              className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-[13px] font-semibold text-sky-700 transition hover:bg-sky-50 dark:text-sky-300 dark:hover:bg-sky-950/40"
-            >
-              <Headphones className="h-4 w-4 shrink-0" />
-              Báo lỗi cho IT
-            </button>
-            <button
-              type="button"
-              disabled={isForceUpdate}
-              onClick={() => setTab('donate')}
-              className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-[13px] font-semibold transition disabled:opacity-50 ${
-                tab === 'donate'
-                  ? 'bg-rose-50 text-rose-600 shadow-xs ring-1 ring-rose-200/80 dark:bg-rose-950/60 dark:text-rose-300 dark:ring-rose-800/60'
-                  : 'text-rose-600 hover:bg-rose-50/70 dark:text-rose-300 dark:hover:bg-rose-950/35'
-              }`}
-            >
-              <Heart className="h-4 w-4 shrink-0" />
-              Donate
-            </button>
-            <button
-              type="button"
-              disabled={isForceUpdate}
-              onClick={() => setTab('settings')}
-              className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-[13px] font-semibold transition disabled:opacity-50 ${
-                tab === 'settings'
-                  ? 'bg-white/90 text-sky-600 shadow-xs ring-1 ring-sky-200/80 dark:bg-slate-800/80 dark:text-sky-300 dark:ring-sky-800/50'
-                  : 'text-slate-700 hover:bg-white/55 dark:text-slate-300 dark:hover:bg-slate-800/45'
-              }`}
-            >
-              <Settings className="h-4 w-4 shrink-0" />
-              Cài đặt
-            </button>
           </div>
         </aside>
 
