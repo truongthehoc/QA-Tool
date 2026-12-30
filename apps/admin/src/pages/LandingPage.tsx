@@ -8,9 +8,7 @@ import {
   Copy,
   Cpu,
   Download,
-  ExternalLink,
   HardDrive,
-  Lock,
   MonitorCheck,
   Package,
   Printer,
@@ -239,14 +237,6 @@ export function LandingPage() {
               <Download className="h-3.5 w-3.5" />
               <span>Tải về</span>
             </a>
-            <Link
-              to="/admin"
-              className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-600 transition hover:border-slate-300 hover:text-slate-900 sm:text-sm"
-              title="Đăng nhập trang quản trị"
-            >
-              <Lock className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">Admin</span>
-            </Link>
           </nav>
         </div>
       </header>
@@ -294,16 +284,6 @@ export function LandingPage() {
                   ? `Tải QA AIO Tool v${release!.version} (.exe)`
                   : 'Tải QA AIO Tool cho Windows (.exe)'}
               </span>
-            </a>
-
-            <a
-              href={GITHUB_RELEASES_URL}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex w-full items-center justify-center gap-1.5 rounded-2xl border border-slate-300 bg-white px-5 py-3.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 sm:w-auto"
-            >
-              <span>Các phiên bản khác</span>
-              <ExternalLink className="h-4 w-4 text-slate-400" />
             </a>
           </div>
 
@@ -544,25 +524,14 @@ export function LandingPage() {
 
       {/* Footer */}
       <footer className="border-t border-slate-200 bg-white px-4 py-8 sm:px-6">
-        <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 text-xs text-slate-500 sm:flex-row">
+        <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-3 text-xs text-slate-500 sm:flex-row">
           <div className="flex items-center gap-2">
             <img src="/qa-logo.png" alt="QA" className="h-5 w-auto object-contain" />
             <span className="font-semibold text-slate-700">QA AIO Tool</span>
             <span>· Windows 10/11 (64-bit)</span>
           </div>
-          <div className="flex items-center gap-4">
-            <a
-              href={GITHUB_RELEASES_URL}
-              target="_blank"
-              rel="noreferrer"
-              className="hover:text-slate-900"
-            >
-              GitHub Releases
-            </a>
-            <Link to="/admin" className="inline-flex items-center gap-1 hover:text-slate-900">
-              <Lock className="h-3 w-3" />
-              Đăng nhập Admin
-            </Link>
+          <div className="text-center text-slate-500 sm:text-right">
+            © {new Date().getFullYear()} <span className="font-semibold text-slate-700">QA Solution</span>. All rights reserved.
           </div>
         </div>
       </footer>
