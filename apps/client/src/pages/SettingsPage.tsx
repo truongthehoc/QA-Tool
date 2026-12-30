@@ -72,9 +72,8 @@ export function SettingsPage({
   updateStatusMessage = null,
   onCheckUpdate,
 }: SettingsPageProps) {
-  const { config, activeSeasonal, setTheme, setSeasonalTheme, setUiMode, setFontScale } =
+  const { config, activeSeasonal, setTheme, setSeasonalTheme, setFontScale } =
     useTheme();
-  const isSimpleMode = config.ui_mode === 'simple';
 
   const [activeTab, setActiveTab] = useState<SettingsTab>('appearance');
   const [notice, setNotice] = useState<string | null>(null);
@@ -100,13 +99,6 @@ export function SettingsPage({
   const [logQuery, setLogQuery] = useState('');
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
-
-  // Fallback away from logs tab if user switches to Simple mode
-  useEffect(() => {
-    if (isSimpleMode && activeTab === 'logs') {
-      setActiveTab('appearance');
-    }
-  }, [isSimpleMode, activeTab]);
 
   const loadSupportContact = useCallback(async () => {
     contactLoadedRef.current = true;
@@ -175,10 +167,8 @@ export function SettingsPage({
   }, []);
 
   useEffect(() => {
-    if (!isSimpleMode) {
-      void loadLogs();
-    }
-  }, [isSimpleMode, loadLogs, logTick]);
+    void loadLogs();
+  }, [loadLogs, logTick]);
 
   const filteredLogs = useMemo(() => {
     const q = logQuery.trim().toLowerCase();
@@ -245,7 +235,7 @@ export function SettingsPage({
     { id: 'appearance', label: 'Giao diện', icon: Palette },
     { id: 'system', label: 'Hệ thống & Cập nhật', icon: Server },
     { id: 'contact', label: 'Liên hệ hỗ trợ', icon: Headphones },
-    ...(isSimpleMode ? [] : [{ id: 'logs' as const, label: `Nhật ký (${logs.length})`, icon: ScrollText }]),
+    { id: 'logs', label: `Nhật ký (${logs.length})`, icon: ScrollText },
   ];
 
   return (
@@ -348,40 +338,7 @@ export function SettingsPage({
             </div>
           </section>
 
-          <section className="grid grid-cols-1 gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs md:grid-cols-2 dark:border-slate-800 dark:bg-slate-900">
-            <div>
-              <h2 className="text-sm font-semibold text-slate-900 dark:text-white">
-                Chế độ hiển thị
-              </h2>
-              <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-                Đơn giản cho người dùng phổ thông, hoặc Đầy đủ cho kỹ thuật viên IT.
-              </p>
-              <div className="mt-2.5 inline-flex rounded-lg border border-slate-200 bg-slate-50 p-1 dark:border-slate-700 dark:bg-slate-800">
-                <button
-                  type="button"
-                  onClick={() => void setUiMode('simple')}
-                  className={`rounded-md px-3 py-1.5 text-xs font-semibold transition ${
-                    isSimpleMode
-                      ? 'bg-white text-sky-600 shadow-xs dark:bg-slate-900 dark:text-sky-400'
-                      : 'text-slate-600 hover:text-slate-900 dark:text-slate-400'
-                  }`}
-                >
-                  Đơn giản (Phổ thông)
-                </button>
-                <button
-                  type="button"
-                  onClick={() => void setUiMode('pro')}
-                  className={`rounded-md px-3 py-1.5 text-xs font-semibold transition ${
-                    !isSimpleMode
-                      ? 'bg-white text-sky-600 shadow-xs dark:bg-slate-900 dark:text-sky-400'
-                      : 'text-slate-600 hover:text-slate-900 dark:text-slate-400'
-                  }`}
-                >
-                  Đầy đủ (IT Pro)
-                </button>
-              </div>
-            </div>
-
+          <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-slate-900">
             <div>
               <h2 className="flex items-center gap-1.5 text-sm font-semibold text-slate-900 dark:text-white">
                 <Type className="h-4 w-4 text-sky-500" />
@@ -606,8 +563,8 @@ export function SettingsPage({
         </section>
       )}
 
-      {/* Tab 4: Logs (IT Pro mode) */}
-      {activeTab === 'logs' && !isSimpleMode && (
+      {/* Tab 4: Logs */}
+      {activeTab === 'logs' && (
         <section className="flex min-h-[340px] flex-1 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs dark:border-slate-800 dark:bg-slate-900">
           <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-slate-100 px-4 py-3 dark:border-slate-800">
             <div className="relative min-w-[180px] flex-1">

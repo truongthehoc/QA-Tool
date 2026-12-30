@@ -1,6 +1,6 @@
 [package]
 name = "it-support-tool-client"
-version = "0.3.26"
+version = "0.3.27"
 description = "IT Support & Printer Fix Desktop Client (Tauri v2)"
 authors = ["QA Solution"]
 edition = "2021"

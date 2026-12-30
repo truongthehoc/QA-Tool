@@ -3,17 +3,14 @@ import {
   Activity,
   ArrowUpCircle,
   Building2,
-  Check,
   ChevronDown,
   ChevronUp,
-  Copy,
   Cpu,
   Download,
   FileCheck2,
   FileWarning,
   Gauge,
   HardDrive,
-  Headphones,
   Heart,
   Home,
   KeyRound,
@@ -42,10 +39,8 @@ import type { CommandPaletteItem } from './components/CommandPalette';
 import { HeaderSearch } from './components/HeaderSearch';
 import { SeasonalBackdrop } from './components/SeasonalBackdrop';
 import { SeasonalCornerOrnament } from './components/SeasonalCornerOrnament';
-import { SimpleHomePage } from './components/SimpleHomePage';
-import { SupportReportModal } from './components/SupportReportModal';
 import { UpdateModal } from './components/UpdateModal';
-import { ThemeProvider, useTheme } from './context/ThemeContext';
+import { ThemeProvider } from './context/ThemeContext';
 import { AudioFixPage } from './pages/AudioFixPage';
 import { BackupPage } from './pages/BackupPage';
 import { DonatePage } from './pages/DonatePage';
@@ -175,7 +170,6 @@ function loadInstalledIds(): Set<number> {
 }
 
 function AppShell() {
-  const { config, setUiMode } = useTheme();
   const [tab, setTab] = useState<TabKey>('overview');
   const [optimizeOpen, setOptimizeOpen] = useState(false);
   const [advancedOpen, setAdvancedOpen] = useState(false);
@@ -201,8 +195,6 @@ function AppShell() {
   const [versionMenuOpen, setVersionMenuOpen] = useState(false);
   const versionMenuRef = useRef<HTMLDivElement | null>(null);
   const [paletteOpen, setPaletteOpen] = useState(false);
-  const [reportOpen, setReportOpen] = useState(false);
-  const [copiedInfo, setCopiedInfo] = useState(false);
   const [pendingAdminTab, setPendingAdminTab] = useState<TabKey | null>(null);
   const [elevating, setElevating] = useState(false);
   const [elevateError, setElevateError] = useState<string | null>(null);
@@ -256,28 +248,6 @@ function AppShell() {
     };
   }, [versionMenuOpen]);
 
-  const handleCopySystemSummary = useCallback(() => {
-    if (!sysInfo) return;
-    const primaryNet =
-      sysInfo.networks.find((n) => n.ipv4 === sysInfo.primary_ipv4) ?? sysInfo.networks[0];
-    const diskSummary = sysInfo.disks
-      .map((d) => `${d.mount_point} ${d.available_gb.toFixed(1)}/${d.total_gb.toFixed(0)}GB trống`)
-      .join(', ');
-    const lines = [
-      `Hostname: ${sysInfo.hostname}`,
-      `Windows: ${sysInfo.windows_version} (Build ${sysInfo.windows_build}, ${sysInfo.architecture})`,
-      `IPv4: ${sysInfo.primary_ipv4 ?? 'N/A'} | MAC: ${primaryNet?.mac_address ?? 'N/A'}`,
-      `CPU: ${sysInfo.cpu_name} (${sysInfo.cpu_cores}C/${sysInfo.cpu_threads}T)`,
-      `RAM: ${sysInfo.ram_used_gb.toFixed(1)} / ${sysInfo.ram_total_gb.toFixed(1)} GB (${sysInfo.ram_used_percent.toFixed(0)}%)`,
-      `Ổ cứng: ${diskSummary || 'N/A'}`,
-      `QA AIO Tool: v${version}`,
-    ];
-    void navigator.clipboard.writeText(lines.join('\n')).then(() => {
-      setCopiedInfo(true);
-      window.setTimeout(() => setCopiedInfo(false), 1800);
-    });
-  }, [sysInfo, version]);
-
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
@@ -304,22 +274,17 @@ function AppShell() {
       { id: 'office', label: 'Office & File lock', description: 'Đóng tiến trình treo, xoá cache Office, kiểm tra quyền SMB', group: 'Sửa lỗi', keywords: 'word excel outlook cache lock smb', action: () => setTab('office') },
       { id: 'domain', label: 'Đổi tên PC & Join Domain', description: 'Xem trạng thái Workgroup/Domain, đổi tên NetBIOS và Join AD', group: 'Nâng cao', keywords: 'domain rename doi ten pc computer name ad workgroup ou', action: () => { setAdvancedOpen(true); setTab('tool-domain'); } },
       { id: 'drivers', label: 'Quét & Cập nhật Driver', description: 'Tự nhận diện hãng máy, tìm driver WHQL qua Windows Update', group: 'Nâng cao', keywords: 'driver dell lenovo hp asus acer cap nhat', action: () => { setAdvancedOpen(true); setTab('tool-drivers'); } },
-      { id: 'backup', label: 'Backup Windows & Hướng dẫn Restore', description: 'Restore Point, sao lưu Driver/Wi-Fi/App, System Image (wbadmin)', group: 'Nâng cao', keywords: 'backup restore sao luu khoi phuc ghost wbadmin rstrui', action: () => { setAdvancedOpen(true); setTab('tool-backup'); } },
-      { id: 'usb-boot', label: 'Tạo USB Boot Windows', description: 'UEFI/GPT (tự tách WIM), Legacy/MBR, Bypass Win 11', group: 'Nâng cao', keywords: 'usb boot iso uefi gpt mbr legacy rufus windows 11 bypass', action: () => { setAdvancedOpen(true); navigateTab('tool-usb-boot'); } },
+      { id: 'backup', label: 'Backup Windows & Hướng dẫn Restore', description: 'VHDX nóng 1 file, bộ WIM WinPE, Restore Point, System Image', group: 'Nâng cao', keywords: 'backup restore sao luu khoi phuc ghost wbadmin rstrui vhdx wim', action: () => { setAdvancedOpen(true); setTab('tool-backup'); } },
+      { id: 'usb-boot', label: 'Tạo USB Boot Windows', description: 'Dual-Boot, UEFI/GPT, Legacy/MBR, Ventoy Multiboot', group: 'Nâng cao', keywords: 'usb boot iso uefi gpt mbr legacy dual ventoy windows 11 bypass', action: () => { setAdvancedOpen(true); navigateTab('tool-usb-boot'); } },
       { id: 'license', label: 'Bản quyền Windows & Office / Home→Pro', description: 'Kiểm tra kích hoạt Win + Office & nâng cấp Home lên Pro', group: 'Nâng cao', keywords: 'license key kich hoat win office 365 home pro upgrade', action: () => { setAdvancedOpen(true); setTab('tool-license'); } },
       { id: 'opt-cleanup', label: 'Dọn dẹp hệ thống', description: 'Xoá file tạm & giải phóng ổ đĩa', group: 'Tối ưu', keywords: 'clean temp disk', action: () => { setOptimizeOpen(true); setTab('opt-cleanup'); } },
       { id: 'opt-startup', label: 'Quản lý khởi chạy', description: 'Bật/tắt ứng dụng khởi động cùng Windows', group: 'Tối ưu', keywords: 'startup boot', action: () => { setOptimizeOpen(true); setTab('opt-startup'); } },
       { id: 'opt-windows', label: 'Tối ưu Windows', description: 'Tinh chỉnh hiệu năng Windows', group: 'Tối ưu', keywords: 'windows tweak', action: () => { setOptimizeOpen(true); setTab('opt-windows'); } },
       { id: 'netfx', label: '.NET Framework', description: 'Kiểm tra & cài đặt .NET Framework', group: 'Nâng cao', keywords: 'dotnet netfx', action: () => { setAdvancedOpen(true); setTab('tool-netfx'); } },
       { id: 'donate', label: 'Donate / Ủng hộ tác giả', description: 'Thông điệp cảm ơn và mã QR ngân hàng', group: 'Tiện ích', keywords: 'donate ung ho qr bank cafe tac gia', action: () => setTab('donate') },
-      { id: 'settings', label: 'Cài đặt ứng dụng', description: 'Giao diện, cỡ chữ, chế độ Đơn giản/IT, liên hệ IT', group: 'Hệ thống', keywords: 'settings theme log font scale', action: () => setTab('settings') },
-      { id: 'support-report', label: 'Báo lỗi cho IT (1-Click)', description: 'Gom thông số máy + log gần nhất gửi Zalo / Teams', group: 'Tiện ích', keywords: 'report bao loi it zalo hotline', action: () => setReportOpen(true) },
-      { id: 'toggle-ui-mode', label: config.ui_mode === 'simple' ? 'Chuyển sang Chế độ IT Pro' : 'Chuyển sang Chế độ Đơn giản', description: 'Đổi giao diện giữa người dùng phổ thông và kỹ thuật viên IT', group: 'Tiện ích', keywords: 'simple pro don gian che do', action: () => { void setUiMode(config.ui_mode === 'simple' ? 'pro' : 'simple'); setTab('overview'); } },
-      ...(sysInfo
-        ? [{ id: 'copy-info', label: 'Copy thông tin máy (Ticket/Zalo)', description: `${sysInfo.hostname} · ${sysInfo.primary_ipv4 ?? 'N/A'}`, group: 'Tiện ích', keywords: 'copy info ticket zalo', action: handleCopySystemSummary }]
-        : []),
+      { id: 'settings', label: 'Cài đặt ứng dụng', description: 'Giao diện, cỡ chữ, liên hệ hỗ trợ, nhật ký', group: 'Hệ thống', keywords: 'settings theme log font scale', action: () => setTab('settings') },
     ],
-    [sysInfo, handleCopySystemSummary, config.ui_mode, setUiMode]
+    []
   );
 
   const handleMarkInstalled = useCallback((id: number) => {
@@ -528,33 +493,6 @@ function AppShell() {
             onOpenChange={setPaletteOpen}
           />
 
-          {sysInfo && (
-            <button
-              type="button"
-              onClick={handleCopySystemSummary}
-              title="Copy thông tin máy nhanh để gửi Zalo / Ticket"
-              aria-label="Copy thông tin máy"
-              className="flex h-8 w-8 items-center justify-center rounded-full bg-white/80 text-slate-600 shadow-xs ring-1 ring-white/90 backdrop-blur-md transition hover:bg-white dark:bg-slate-900/75 dark:text-slate-300 dark:ring-slate-700/80 dark:hover:bg-slate-800"
-            >
-              {copiedInfo ? (
-                <Check className="h-4 w-4 text-emerald-500" />
-              ) : (
-                <Copy className="h-4 w-4 text-slate-500 dark:text-slate-300" />
-              )}
-            </button>
-          )}
-
-          <button
-            type="button"
-            disabled={sysLoading}
-            onClick={loadSystemInfo}
-            title="Làm mới thông số hệ thống"
-            aria-label="Làm mới thông số hệ thống"
-            className="flex h-8 w-8 items-center justify-center rounded-full bg-white/80 text-slate-700 shadow-xs ring-1 ring-white/90 backdrop-blur-md transition hover:bg-white disabled:opacity-60 dark:bg-slate-900/75 dark:text-slate-200 dark:ring-slate-700/80 dark:hover:bg-slate-800"
-          >
-            <RefreshCw className={`h-4 w-4 shrink-0 text-sky-500 ${sysLoading ? 'animate-spin' : ''}`} />
-          </button>
-
           <div ref={versionMenuRef} className="relative">
             <button
               type="button"
@@ -626,17 +564,6 @@ function AppShell() {
               </div>
             )}
           </div>
-
-          {/* Quick Utility Icons: Báo lỗi / Donate / Cài đặt */}
-          <button
-            type="button"
-            onClick={() => setReportOpen(true)}
-            title="Báo lỗi cho IT"
-            aria-label="Báo lỗi cho IT"
-            className="flex h-8 w-8 items-center justify-center rounded-full bg-white/80 text-sky-600 shadow-xs ring-1 ring-white/90 backdrop-blur-md transition hover:bg-white dark:bg-slate-900/75 dark:text-sky-400 dark:ring-slate-700/80 dark:hover:bg-slate-800"
-          >
-            <Headphones className="h-4 w-4 shrink-0" />
-          </button>
 
           <button
             type="button"
@@ -864,39 +791,6 @@ function AppShell() {
               )}
             </div>
           </nav>
-
-          <div className="mt-auto border-t border-slate-200/70 pt-2.5 dark:border-slate-700/60">
-            <div className="grid grid-cols-2 gap-1 rounded-xl bg-slate-100/80 p-1 dark:bg-slate-800/70">
-              <button
-                type="button"
-                onClick={() => {
-                  void setUiMode('simple');
-                  setTab('overview');
-                }}
-                className={`rounded-lg px-2 py-1.5 text-[11px] font-semibold transition ${
-                  config.ui_mode === 'simple'
-                    ? 'bg-white text-emerald-700 shadow-xs dark:bg-slate-900 dark:text-emerald-300'
-                    : 'text-slate-600 hover:text-slate-900 dark:text-slate-400'
-                }`}
-              >
-                Đơn giản
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  void setUiMode('pro');
-                  setTab('overview');
-                }}
-                className={`rounded-lg px-2 py-1.5 text-[11px] font-semibold transition ${
-                  config.ui_mode !== 'simple'
-                    ? 'bg-white text-sky-600 shadow-xs dark:bg-slate-900 dark:text-sky-300'
-                    : 'text-slate-600 hover:text-slate-900 dark:text-slate-400'
-                }`}
-              >
-                IT Pro
-              </button>
-            </div>
-          </div>
         </aside>
 
         {/* CENTER + RIGHT CONTENT AREA */}
@@ -941,17 +835,7 @@ function AppShell() {
             </div>
           )}
 
-          {tab === 'overview' && config.ui_mode === 'simple' && (
-            <SimpleHomePage
-              onOpenSoftware={() => navigateTab('software')}
-              onOpenReport={() => setReportOpen(true)}
-              onNavigate={(nextTab) => navigateTab(nextTab as TabKey)}
-              onSwitchToPro={() => void setUiMode('pro')}
-              onLogUpdated={() => setLogTick((n) => n + 1)}
-            />
-          )}
-
-          {tab === 'overview' && config.ui_mode !== 'simple' && (
+          {tab === 'overview' && (
             <OverviewPage
               data={sysInfo}
               loading={sysLoading}
@@ -1065,13 +949,6 @@ function AppShell() {
           )}
         </main>
       </div>
-
-      <SupportReportModal
-        open={reportOpen}
-        onClose={() => setReportOpen(false)}
-        clientVersion={version}
-        systemInfo={sysInfo}
-      />
 
       <AdminPromptModal
         open={pendingAdminTab !== null}
