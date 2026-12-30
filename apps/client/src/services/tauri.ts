@@ -51,6 +51,11 @@ export async function checkIsAdmin(): Promise<boolean> {
   return invoke<boolean>('check_is_admin');
 }
 
+export async function relaunchAsAdmin(): Promise<void> {
+  assertTauri();
+  return invoke<void>('relaunch_as_admin');
+}
+
 export async function getAppVersion(): Promise<string> {
   if (!isTauriRuntime()) return '0.3.0';
   return invoke<string>('get_app_version');

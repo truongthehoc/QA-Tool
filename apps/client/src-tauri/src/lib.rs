@@ -1,5 +1,4 @@
 pub mod commands;
-pub mod service;
 pub mod utils;
 
 use commands::{
@@ -10,7 +9,45 @@ use utils::{config, logger, offline, shell};
 
 #[tauri::command]
 fn check_is_admin() -> bool {
-    shell::is_elevated() || service::is_helper_available()
+    shell::is_elevated()
+}
+
+/// Prompts Windows UAC once and relaunches the app with full Administrator privileges for the session.
+#[tauri::command]
+fn relaunch_as_admin(app: tauri::AppHandle) -> Result<(), String> {
+    if shell::is_elevated() {
+        return Ok(());
+    }
+
+    #[cfg(target_os = "windows")]
+    {
+        let exe = std::env::current_exe()
+            .map_err(|e| format!("Không xác định được đường dẫn ứng dụng: {}", e))?;
+        let exe_str = exe.to_string_lossy().to_string();
+
+        let out = shell::run_powershell_with_env(
+            "Start-Process -FilePath $env:QA_RELAUNCH_EXE -Verb RunAs",
+            &[("QA_RELAUNCH_EXE", &exe_str)],
+        )?;
+
+        if !out.success {
+            let msg = if out.stderr.is_empty() {
+                "Bạn đã hủy cấp quyền Administrator.".to_string()
+            } else {
+                format!("Không thể cấp quyền Administrator: {}", out.stderr)
+            };
+            return Err(msg);
+        }
+
+        app.exit(0);
+        Ok(())
+    }
+
+    #[cfg(not(target_os = "windows"))]
+    {
+        let _ = app;
+        Err("Tính năng nâng quyền Administrator chỉ hỗ trợ Windows.".to_string())
+    }
 }
 
 #[tauri::command]
@@ -38,6 +75,7 @@ pub fn run() {
     builder
         .invoke_handler(tauri::generate_handler![
             check_is_admin,
+            relaunch_as_admin,
             get_app_version,
             system_info::get_system_info,
             diagnostics::get_quick_health_check,

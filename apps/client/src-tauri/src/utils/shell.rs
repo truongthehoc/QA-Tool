@@ -31,8 +31,8 @@ pub struct CmdOutput {
     pub stderr: String,
 }
 
-/// Runs PowerShell directly in the current process with UTF-8 output and no console window.
-pub fn run_powershell_local(script: &str) -> Result<CmdOutput, String> {
+/// Runs PowerShell silently with UTF-8 output encoding and no console window.
+pub fn run_powershell(script: &str) -> Result<CmdOutput, String> {
     let wrapped = format!(
         "[Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false); \
          $OutputEncoding = [Console]::OutputEncoding; \
@@ -66,8 +66,8 @@ pub fn run_powershell_local(script: &str) -> Result<CmdOutput, String> {
     })
 }
 
-/// Runs PowerShell directly with extra environment variables.
-pub fn run_powershell_with_env_local(script: &str, envs: &[(&str, &str)]) -> Result<CmdOutput, String> {
+/// Runs PowerShell silently with extra environment variables (safer for credentials/special chars).
+pub fn run_powershell_with_env(script: &str, envs: &[(&str, &str)]) -> Result<CmdOutput, String> {
     let wrapped = format!(
         "[Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false); \
          $OutputEncoding = [Console]::OutputEncoding; \
@@ -104,8 +104,8 @@ pub fn run_powershell_with_env_local(script: &str, envs: &[(&str, &str)]) -> Res
     })
 }
 
-/// Runs an executable directly in the current process, hiding its window.
-pub fn run_hidden_local(program: &str, args: &[&str]) -> Result<CmdOutput, String> {
+/// Runs an executable with arguments directly (no shell string interpolation), hiding its window.
+pub fn run_hidden(program: &str, args: &[&str]) -> Result<CmdOutput, String> {
     let mut cmd = Command::new(program);
     cmd.args(args);
 
@@ -124,91 +124,13 @@ pub fn run_hidden_local(program: &str, args: &[&str]) -> Result<CmdOutput, Strin
     })
 }
 
-/// Runs PowerShell silently. If not elevated on Windows, forwards to the Helper Service (`SYSTEM`).
-pub fn run_powershell(script: &str) -> Result<CmdOutput, String> {
-    #[cfg(target_os = "windows")]
-    if !is_elevated() {
-        if let Ok(res) = crate::service::send_request(crate::service::HelperRequestKind::RunPowershell {
-            script: script.to_string(),
-            envs: Vec::new(),
-        }) {
-            if res.ok {
-                return Ok(CmdOutput {
-                    success: res.success,
-                    code: res.code,
-                    stdout: res.stdout,
-                    stderr: res.stderr,
-                });
-            }
-            if let Some(err) = res.error {
-                return Err(err);
-            }
-        }
-    }
-    run_powershell_local(script)
-}
-
-/// Runs PowerShell silently with extra environment variables. Forwards to Helper Service when not elevated.
-pub fn run_powershell_with_env(script: &str, envs: &[(&str, &str)]) -> Result<CmdOutput, String> {
-    #[cfg(target_os = "windows")]
-    if !is_elevated() {
-        let env_vec = envs
-            .iter()
-            .map(|(k, v)| (k.to_string(), v.to_string()))
-            .collect();
-        if let Ok(res) = crate::service::send_request(crate::service::HelperRequestKind::RunPowershell {
-            script: script.to_string(),
-            envs: env_vec,
-        }) {
-            if res.ok {
-                return Ok(CmdOutput {
-                    success: res.success,
-                    code: res.code,
-                    stdout: res.stdout,
-                    stderr: res.stderr,
-                });
-            }
-            if let Some(err) = res.error {
-                return Err(err);
-            }
-        }
-    }
-    run_powershell_with_env_local(script, envs)
-}
-
-/// Runs an executable with arguments directly (no shell interpolation), hiding its window.
-/// Forwards to Helper Service when not elevated on Windows.
-pub fn run_hidden(program: &str, args: &[&str]) -> Result<CmdOutput, String> {
-    #[cfg(target_os = "windows")]
-    if !is_elevated() {
-        let arg_vec = args.iter().map(|s| s.to_string()).collect();
-        if let Ok(res) = crate::service::send_request(crate::service::HelperRequestKind::RunHidden {
-            program: program.to_string(),
-            args: arg_vec,
-        }) {
-            if res.ok {
-                return Ok(CmdOutput {
-                    success: res.success,
-                    code: res.code,
-                    stdout: res.stdout,
-                    stderr: res.stderr,
-                });
-            }
-            if let Some(err) = res.error {
-                return Err(err);
-            }
-        }
-    }
-    run_hidden_local(program, args)
-}
-
 /// Checks if the current process has Administrator privileges on Windows (cached once per process).
 pub fn is_elevated() -> bool {
     static CACHED: OnceLock<bool> = OnceLock::new();
     *CACHED.get_or_init(|| {
         #[cfg(target_os = "windows")]
         {
-            if let Ok(out) = run_hidden_local("net.exe", &["session"]) {
+            if let Ok(out) = run_hidden("net.exe", &["session"]) {
                 return out.success;
             }
             false

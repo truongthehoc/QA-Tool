@@ -25,6 +25,7 @@ import {
   RefreshCw,
   Rocket,
   Settings,
+  ShieldAlert,
   SlidersHorizontal,
   Sparkles,
   Square,
@@ -35,6 +36,7 @@ import {
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { OfflineSoftwareItemDTO, UpdateCheckResponse } from '@it-tool/shared';
+import { AdminPromptModal } from './components/AdminPromptModal';
 import type { CommandPaletteItem } from './components/CommandPalette';
 import { HeaderSearch } from './components/HeaderSearch';
 import { SeasonalBackdrop } from './components/SeasonalBackdrop';
@@ -74,6 +76,7 @@ import {
   getInstallQueueRunning,
   getSystemInfo,
   isTauriRuntime,
+  relaunchAsAdmin,
   startInstallQueue,
 } from './services/tauri';
 import { checkLatestRelease } from './services/updater';
@@ -101,6 +104,25 @@ type TabKey =
   | 'system'
   | 'donate'
   | 'settings';
+
+const ADMIN_REQUIRED_TABS = new Set<TabKey>([
+  'software',
+  'printer',
+  'audio',
+  'network',
+  'signing',
+  'office',
+  'win-fixes',
+  'health',
+  'opt-windows',
+  'opt-startup',
+  'opt-cleanup',
+  'tool-domain',
+  'tool-drivers',
+  'tool-backup',
+  'tool-license',
+  'tool-netfx',
+]);
 
 const OPTIMIZE_ITEMS: { key: TabKey; label: string; icon: typeof Monitor }[] = [
   { key: 'opt-windows', label: 'Windows', icon: Monitor },
@@ -176,6 +198,40 @@ function AppShell() {
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
   const [copiedInfo, setCopiedInfo] = useState(false);
+  const [pendingAdminTab, setPendingAdminTab] = useState<TabKey | null>(null);
+  const [elevating, setElevating] = useState(false);
+  const [elevateError, setElevateError] = useState<string | null>(null);
+  const [dismissedAdminTabs, setDismissedAdminTabs] = useState<Set<TabKey>>(() => new Set());
+
+  const navigateTab = useCallback(
+    (nextTab: TabKey) => {
+      if (
+        isTauriRuntime() &&
+        !isAdmin &&
+        ADMIN_REQUIRED_TABS.has(nextTab) &&
+        !dismissedAdminTabs.has(nextTab)
+      ) {
+        setElevateError(null);
+        setPendingAdminTab(nextTab);
+        return;
+      }
+      setTab(nextTab);
+    },
+    [isAdmin, dismissedAdminTabs]
+  );
+
+  const handleElevateToAdmin = useCallback(async () => {
+    setElevating(true);
+    setElevateError(null);
+    try {
+      await relaunchAsAdmin();
+    } catch (err) {
+      setElevateError(
+        err instanceof Error ? err.message : String(err || 'Không thể cấp quyền Administrator.')
+      );
+      setElevating(false);
+    }
+  }, []);
 
   useEffect(() => {
     if (!versionMenuOpen) return;
@@ -617,7 +673,7 @@ function AppShell() {
                     key={item.key}
                     type="button"
                     disabled={isForceUpdate}
-                    onClick={() => setTab(item.key)}
+                    onClick={() => navigateTab(item.key)}
                     className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-[13px] font-semibold transition disabled:opacity-50 ${
                       active
                         ? 'bg-sky-50 text-sky-600 shadow-xs ring-1 ring-sky-200/80 dark:bg-sky-950/60 dark:text-sky-300 dark:ring-sky-800/60'
@@ -648,7 +704,7 @@ function AppShell() {
                     key={item.key}
                     type="button"
                     disabled={isForceUpdate}
-                    onClick={() => setTab(item.key)}
+                    onClick={() => navigateTab(item.key)}
                     className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-[13px] font-semibold transition disabled:opacity-50 ${
                       active
                         ? 'bg-white/90 text-sky-600 shadow-xs ring-1 ring-sky-200/80 dark:bg-slate-800/80 dark:text-sky-300 dark:ring-sky-800/50'
@@ -701,7 +757,7 @@ function AppShell() {
                         key={sub.key}
                         type="button"
                         disabled={isForceUpdate}
-                        onClick={() => setTab(sub.key)}
+                        onClick={() => navigateTab(sub.key)}
                         className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-1.5 text-left text-[13px] font-medium transition disabled:opacity-50 ${
                           active
                             ? 'bg-white/90 text-sky-600 shadow-xs ring-1 ring-sky-200/80 dark:bg-slate-800/80 dark:text-sky-300 dark:ring-sky-800/50'
@@ -745,7 +801,7 @@ function AppShell() {
                         key={sub.key}
                         type="button"
                         disabled={isForceUpdate}
-                        onClick={() => setTab(sub.key)}
+                        onClick={() => navigateTab(sub.key)}
                         className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-1.5 text-left text-[13px] font-medium transition disabled:opacity-50 ${
                           active
                             ? 'bg-white/90 text-sky-600 shadow-xs ring-1 ring-sky-200/80 dark:bg-slate-800/80 dark:text-sky-300 dark:ring-sky-800/50'
@@ -854,11 +910,29 @@ function AppShell() {
             </div>
           )}
 
+          {isTauriRuntime() && !isAdmin && (
+            <div className="glass-card mb-3 flex flex-wrap items-center justify-between gap-2 rounded-2xl border-amber-300/80 bg-amber-50/90 px-4 py-2 text-xs text-amber-900 dark:border-amber-800/60 dark:bg-amber-950/40 dark:text-amber-200">
+              <span className="inline-flex items-center gap-2 font-medium">
+                <ShieldAlert className="h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
+                Đang chạy quyền thường · Cấp quyền Admin 1 lần để mở khóa đầy đủ công cụ sửa lỗi &amp; cài đặt.
+              </span>
+              <button
+                type="button"
+                disabled={elevating}
+                onClick={() => void handleElevateToAdmin()}
+                className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-amber-600 px-3 py-1 font-semibold text-white shadow-xs transition hover:bg-amber-700 disabled:opacity-60"
+              >
+                {elevating && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                {elevating ? 'Đang mở UAC...' : 'Cấp quyền Admin'}
+              </button>
+            </div>
+          )}
+
           {tab === 'overview' && config.ui_mode === 'simple' && (
             <SimpleHomePage
-              onOpenSoftware={() => setTab('software')}
+              onOpenSoftware={() => navigateTab('software')}
               onOpenReport={() => setReportOpen(true)}
-              onNavigate={(nextTab) => setTab(nextTab as TabKey)}
+              onNavigate={(nextTab) => navigateTab(nextTab as TabKey)}
               onSwitchToPro={() => void setUiMode('pro')}
               onLogUpdated={() => setLogTick((n) => n + 1)}
             />
@@ -872,7 +946,7 @@ function AppShell() {
               isAdmin={isAdmin}
               clientVersion={version}
               updateInfo={updateInfo}
-              onNavigate={(nextTab) => setTab(nextTab)}
+              onNavigate={(nextTab) => navigateTab(nextTab)}
               onCheckUpdate={() => void handleCheckUpdate(undefined, false)}
             />
           )}
@@ -981,6 +1055,25 @@ function AppShell() {
         onClose={() => setReportOpen(false)}
         clientVersion={version}
         systemInfo={sysInfo}
+      />
+
+      <AdminPromptModal
+        open={pendingAdminTab !== null}
+        loading={elevating}
+        error={elevateError}
+        onElevate={() => void handleElevateToAdmin()}
+        onContinueWithoutAdmin={() => {
+          if (pendingAdminTab) {
+            const next = pendingAdminTab;
+            setDismissedAdminTabs((prev) => new Set(prev).add(next));
+            setPendingAdminTab(null);
+            setTab(next);
+          }
+        }}
+        onClose={() => {
+          setPendingAdminTab(null);
+          setElevateError(null);
+        }}
       />
 
       {updateInfo && (
