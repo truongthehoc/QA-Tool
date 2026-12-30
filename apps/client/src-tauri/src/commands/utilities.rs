@@ -78,44 +78,55 @@ fn finalize_result(
 pub async fn get_saved_wifi_profiles() -> Result<Vec<SavedWifiProfile>, String> {
     tauri::async_runtime::spawn_blocking(|| {
         let script = r#"
-$out = netsh wlan show profiles 2>$null
+$ErrorActionPreference = 'Continue'
+$out = & netsh.exe wlan show profiles 2>$null
 if (-not $out) { '[]'; exit 0 }
-$ssids = @()
+
+$ssids = New-Object System.Collections.Generic.List[string]
 foreach ($line in $out) {
-  if ($line -match ':\s+(.+)$' -and ($line -match 'All User Profile|Hồ sơ tất cả người dùng|User Profile')) {
-    $name = $Matches[1].Trim()
-    if ($name) { $ssids += $name }
+  $text = [string]$line
+  if ($text -match '^\s*(All User Profile|User Profile|Hồ sơ.*người dùng)\s*:\s*(.+)$') {
+    $name = $Matches[2].Trim()
+    if ($name -and -not $ssids.Contains($name)) {
+      $ssids.Add($name)
+    }
   }
 }
-$items = @()
-foreach ($ssid in ($ssids | Select-Object -Unique)) {
-  $detail = netsh wlan show profile name="$ssid" key=clear 2>$null
+
+$items = New-Object System.Collections.Generic.List[object]
+foreach ($ssid in $ssids) {
+  $detail = & netsh.exe wlan show profile "name=$ssid" key=clear 2>$null
   $pwd = ''
   $sec = 'Open'
-  foreach ($dl in $detail) {
-    if ($dl -match 'Authentication\s*:\s*(.+)$' -or $dl -match 'Xác thực\s*:\s*(.+)$') {
-      $sec = $Matches[1].Trim()
-    }
-    if ($dl -match 'Key Content\s*:\s*(.+)$' -or $dl -match 'Nội dung khóa\s*:\s*(.+)$') {
-      $pwd = $Matches[1].Trim()
+  if ($detail) {
+    foreach ($dl in $detail) {
+      $dt = [string]$dl
+      if ($dt -match '^\s*(Authentication|Xác thực)\s*:\s*(.+)$') {
+        $sec = $Matches[2].Trim()
+      }
+      if ($dt -match '^\s*(Key Content|Nội dung khóa)\s*:\s*(.+)$') {
+        $pwd = $Matches[2].Trim()
+      }
     }
   }
-  $items += [PSCustomObject]@{
+  $items.Add([PSCustomObject]@{
     ssid = $ssid
     security = $sec
     password = $pwd
-  }
+  })
 }
+
 if ($items.Count -eq 0) { '[]' }
 elseif ($items.Count -eq 1) { '[' + ($items[0] | ConvertTo-Json -Compress) + ']' }
 else { $items | ConvertTo-Json -Compress }
 "#;
         let out = shell::run_powershell(script)?;
-        if !out.success || out.stdout.trim().is_empty() || out.stdout.trim() == "null" {
+        let raw = out.stdout.trim();
+        if raw.is_empty() || raw == "null" {
             return Ok(Vec::new());
         }
-        serde_json::from_str::<Vec<SavedWifiProfile>>(out.stdout.trim())
-            .map_err(|e| format!("Lỗi đọc danh sách Wi-Fi: {}", e))
+        serde_json::from_str::<Vec<SavedWifiProfile>>(raw)
+            .map_err(|e| format!("Lỗi đọc danh sách Wi-Fi: {} ({})", e, raw))
     })
     .await
     .map_err(|e| format!("Lỗi tác vụ đọc Wi-Fi: {}", e))?
@@ -125,6 +136,7 @@ else { $items | ConvertTo-Json -Compress }
 pub async fn scan_disk_usage() -> Result<DiskUsageReport, String> {
     tauri::async_runtime::spawn_blocking(|| {
         let script = r#"
+$ErrorActionPreference = 'Continue'
 function Get-FolderSizeMb($path) {
   if (-not (Test-Path $path)) { return 0 }
   try {
@@ -170,17 +182,19 @@ $scanPaths = @(
 ) | Where-Object { Test-Path $_ }
 
 $largeFiles = @()
-$found = Get-ChildItem -Path $scanPaths -Recurse -File -ErrorAction SilentlyContinue |
-  Where-Object { $_.Length -ge 50MB } |
-  Sort-Object Length -Descending |
-  Select-Object -First 12
+if ($scanPaths.Count -gt 0) {
+  $found = @(Get-ChildItem -Path $scanPaths -Recurse -File -ErrorAction SilentlyContinue |
+    Where-Object { $_.Length -ge 50MB } |
+    Sort-Object Length -Descending |
+    Select-Object -First 12)
 
-foreach ($f in $found) {
-  $largeFiles += [PSCustomObject]@{
-    name = $f.Name
-    path = $f.FullName
-    size_mb = [math]::Round($f.Length / 1MB, 1)
-    modified = $f.LastWriteTime.ToString('yyyy-MM-dd')
+  foreach ($f in $found) {
+    $largeFiles += [PSCustomObject]@{
+      name = $f.Name
+      path = $f.FullName
+      size_mb = [math]::Round($f.Length / 1MB, 1)
+      modified = $f.LastWriteTime.ToString('yyyy-MM-dd')
+    }
   }
 }
 
@@ -192,8 +206,8 @@ $summary = if ($top -and $top.size_mb -gt 0) {
 }
 
 [PSCustomObject]@{
-  folders = $folders
-  large_files = $largeFiles
+  folders = @($folders)
+  large_files = @($largeFiles)
   summary = $summary
 } | ConvertTo-Json -Depth 4 -Compress
 "#;
@@ -212,6 +226,7 @@ $summary = if ($top -and $top.size_mb -gt 0) {
 pub async fn get_installed_apps() -> Result<Vec<InstalledAppItem>, String> {
     tauri::async_runtime::spawn_blocking(|| {
         let script = r#"
+$ErrorActionPreference = 'Continue'
 $paths = @(
   'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*',
   'HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*',
@@ -275,7 +290,8 @@ pub fn open_folder_path(path: String) -> Result<(), String> {
 pub async fn get_power_status() -> Result<PowerStatus, String> {
     tauri::async_runtime::spawn_blocking(|| {
         let script = r#"
-$schemeLine = (powercfg /getactivescheme) -join ' '
+$ErrorActionPreference = 'Continue'
+$schemeLine = (powercfg /getactivescheme 2>$null) -join ' '
 $planKey = 'other'
 $planName = 'Tùy chỉnh'
 if ($schemeLine -match 'a1841308-3541-4fab-bc81-f71556f20b4a') {

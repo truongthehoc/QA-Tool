@@ -13,7 +13,7 @@ import {
   Wifi,
   Zap,
 } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActionResultPanel } from '../components/ActionResultPanel';
 import {
   getInstalledApps,
@@ -64,10 +64,17 @@ export function UtilitiesPage({ onLogUpdated }: UtilitiesPageProps) {
 
   // Power
   const [power, setPower] = useState<PowerStatus | null>(null);
+  const [powerLoading, setPowerLoading] = useState(false);
   const [powerBusy, setPowerBusy] = useState(false);
+
+  // Track initial load per tab to prevent infinite re-fetch loops on empty list / error
+  const wifiLoadedRef = useRef(false);
+  const appsLoadedRef = useRef(false);
+  const powerLoadedRef = useRef(false);
 
   const loadWifis = useCallback(async () => {
     if (!isTauriRuntime()) return;
+    wifiLoadedRef.current = true;
     setWifiLoading(true);
     setError(null);
     try {
@@ -94,6 +101,7 @@ export function UtilitiesPage({ onLogUpdated }: UtilitiesPageProps) {
 
   const loadApps = useCallback(async () => {
     if (!isTauriRuntime()) return;
+    appsLoadedRef.current = true;
     setAppsLoading(true);
     setError(null);
     try {
@@ -107,19 +115,23 @@ export function UtilitiesPage({ onLogUpdated }: UtilitiesPageProps) {
 
   const loadPower = useCallback(async () => {
     if (!isTauriRuntime()) return;
+    powerLoadedRef.current = true;
+    setPowerLoading(true);
     setError(null);
     try {
       setPower(await getPowerStatus());
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setPowerLoading(false);
     }
   }, []);
 
   useEffect(() => {
-    if (subTab === 'wifi' && wifis.length === 0 && !wifiLoading) void loadWifis();
-    if (subTab === 'apps' && apps.length === 0 && !appsLoading) void loadApps();
-    if (subTab === 'power' && !power) void loadPower();
-  }, [subTab, wifis.length, wifiLoading, apps.length, appsLoading, power, loadWifis, loadApps, loadPower]);
+    if (subTab === 'wifi' && !wifiLoadedRef.current) void loadWifis();
+    if (subTab === 'apps' && !appsLoadedRef.current) void loadApps();
+    if (subTab === 'power' && !powerLoadedRef.current) void loadPower();
+  }, [subTab, loadWifis, loadApps, loadPower]);
 
   const filteredWifis = useMemo(() => {
     const q = wifiQuery.trim().toLowerCase();
@@ -176,7 +188,7 @@ export function UtilitiesPage({ onLogUpdated }: UtilitiesPageProps) {
   ];
 
   return (
-    <div className="space-y-4">
+    <div className="flex h-full min-h-0 flex-col gap-4 overflow-y-auto pr-1">
       <div className="glass-card rounded-2xl p-4 sm:p-5">
         <h1 className="text-base font-bold text-slate-900 dark:text-white">
           Tiện ích Windows hằng ngày
@@ -247,7 +259,9 @@ export function UtilitiesPage({ onLogUpdated }: UtilitiesPageProps) {
             </div>
           ) : filteredWifis.length === 0 ? (
             <p className="py-4 text-xs text-slate-500">
-              Không tìm thấy mạng Wi-Fi nào đã lưu trên máy này.
+              {wifiQuery.trim()
+                ? 'Không tìm thấy mạng Wi-Fi khớp từ khóa tìm kiếm.'
+                : 'Không tìm thấy mạng Wi-Fi nào đã lưu trên máy này (có thể máy dùng mạng LAN hoặc chưa từng kết nối Wi-Fi).'}
             </p>
           ) : (
             <div className="divide-y divide-slate-200/60 rounded-xl border border-slate-200/70 dark:divide-slate-700/60 dark:border-slate-700/60">
@@ -411,6 +425,12 @@ export function UtilitiesPage({ onLogUpdated }: UtilitiesPageProps) {
               <Loader2 className="h-4 w-4 animate-spin text-sky-500" />
               Đang tải danh sách ứng dụng...
             </div>
+          ) : filteredApps.length === 0 ? (
+            <p className="py-4 text-xs text-slate-500">
+              {appQuery.trim()
+                ? 'Không tìm thấy ứng dụng khớp từ khóa tìm kiếm.'
+                : 'Chưa đọc được danh sách ứng dụng nào. Hãy bấm Làm mới để thử lại.'}
+            </p>
           ) : (
             <div className="max-h-96 divide-y divide-slate-200/60 overflow-y-auto rounded-xl border border-slate-200/70 dark:divide-slate-700/60 dark:border-slate-700/60">
               {filteredApps.map((app, idx) => (
@@ -451,13 +471,28 @@ export function UtilitiesPage({ onLogUpdated }: UtilitiesPageProps) {
       {/* Tab: Power & Battery */}
       {subTab === 'power' && (
         <div className="glass-card space-y-4 rounded-2xl p-5">
-          <div>
-            <h2 className="text-sm font-bold text-slate-900 dark:text-white">
-              Chế độ pin &amp; hiệu năng
-            </h2>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
-              Hiện tại: <strong>{power?.active_plan_name || 'Đang tải...'}</strong>
-            </p>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="text-sm font-bold text-slate-900 dark:text-white">
+                Chế độ pin &amp; hiệu năng
+              </h2>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                Hiện tại:{' '}
+                <strong>
+                  {powerLoading
+                    ? 'Đang tải...'
+                    : power?.active_plan_name || 'Chưa đọc được dữ liệu'}
+                </strong>
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => void loadPower()}
+              disabled={powerLoading || powerBusy}
+              className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+            >
+              {powerLoading ? 'Đang tải...' : 'Làm mới'}
+            </button>
           </div>
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
