@@ -481,30 +481,10 @@ export function LandingPage() {
                 </span>
               </div>
 
-              {release?.changelog ? (
-                <pre className="mt-4 max-h-60 overflow-y-auto whitespace-pre-wrap rounded-xl bg-slate-50 p-4 font-sans text-xs leading-relaxed text-slate-700">
-                  {release.changelog}
-                </pre>
-              ) : (
-                <ul className="mt-4 space-y-2 text-sm text-slate-600">
-                  <li className="flex items-start gap-2">
-                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-500" />
-                    Bổ sung sửa lỗi lặt vặt Windows (Explorer, Bluetooth, Webcam/Mic, Store).
-                  </li>
-                  <li className="flex items-start gap-2">
-                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-500" />
-                    Thêm tiện ích xem pass Wi-Fi, tìm file nặng ổ C:, gỡ app nhanh &amp; tối ưu Pin.
-                  </li>
-                  <li className="flex items-start gap-2">
-                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-500" />
-                    Hỗ trợ quét &amp; cập nhật Driver chính hãng, Backup/Restore, Đổi tên PC &amp; Join Domain.
-                  </li>
-                  <li className="flex items-start gap-2">
-                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-500" />
-                    Giao diện tối giản, hỗ trợ cả chế độ Đơn giản và IT Pro.
-                  </li>
-                </ul>
-              )}
+              <pre className="mt-4 max-h-60 overflow-y-auto whitespace-pre-wrap rounded-xl bg-slate-50 p-4 font-sans text-xs leading-relaxed text-slate-700">
+                {release?.changelog?.trim() ||
+                  'Nâng cấp hệ thống nhằm tối ưu và nâng cao trải nghiệm người dùng.'}
+              </pre>
             </div>
 
             <a

@@ -7,6 +7,7 @@ import { validate } from '../../middlewares/validate';
 import { asyncHandler } from '../../utils/asyncHandler';
 import { AppError } from '../../utils/errors';
 import {
+  formatPublicChangelog,
   normalizeGithubReleaseAssetUrl,
   toAppReleaseAdminDTO,
   toAppReleasePublicDTO,
@@ -136,7 +137,7 @@ updaterRouter.get(
 
     res.json({
       version: latest.version,
-      notes: latest.changelog ?? '',
+      notes: formatPublicChangelog(latest.changelog),
       pub_date: latest.publishedAt.toISOString(),
       url: normalizeGithubReleaseAssetUrl(latest.downloadUrl),
       signature: latest.signature,

@@ -104,7 +104,8 @@ export function UpdateModal({ open, updateInfo, onClose }: UpdateModalProps) {
               Nội dung thay đổi (Changelog)
             </div>
             <div className="max-h-40 overflow-y-auto whitespace-pre-wrap rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs leading-relaxed text-slate-700 dark:border-slate-700 dark:bg-slate-800/60 dark:text-slate-200">
-              {latest.changelog?.trim() || 'Không có mô tả thay đổi.'}
+              {latest.changelog?.trim() ||
+                'Nâng cấp hệ thống nhằm tối ưu và nâng cao trải nghiệm người dùng.'}
             </div>
           </div>
 
