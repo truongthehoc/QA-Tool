@@ -3,7 +3,8 @@ pub mod utils;
 
 use commands::{
     agent, audio_fix, backup, diagnostics, domain, drivers, installer, license, network_fix,
-    office_fix, optimize, printer_fix, signing, system_info, tools, utilities, windows_fixes,
+    office_fix, optimize, printer_fix, signing, system_info, tools, usb_boot, utilities,
+    windows_fixes,
 };
 use utils::{config, logger, offline, shell};
 
@@ -103,6 +104,9 @@ pub fn run() {
             drivers::remove_ghost_devices,
             drivers::set_driver_update_policy,
             drivers::open_driver_utility,
+            usb_boot::list_usb_drives,
+            usb_boot::inspect_iso_file,
+            usb_boot::create_windows_boot_usb,
             backup::get_backup_overview,
             backup::create_restore_point,
             backup::create_standard_backup,

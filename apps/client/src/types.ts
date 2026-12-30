@@ -537,5 +537,47 @@ export interface PowerStatus {
   fast_startup_enabled: boolean;
 }
 
+export type UsbBootScheme = 'uefi_fat32' | 'uefi_ntfs' | 'legacy_mbr';
+
+export interface UsbDriveItem {
+  disk_number: number;
+  friendly_name: string;
+  size_gb: number;
+  partition_style: string;
+  drive_letters: string;
+  bus_type: string;
+}
+
+export interface IsoInspectResult {
+  path: string;
+  file_name: string;
+  size_gb: number;
+  has_efi_boot: boolean;
+  has_legacy_boot: boolean;
+  image_file: string | null;
+  image_size_gb: number;
+  needs_wim_split: boolean;
+  is_windows_iso: boolean;
+  warning: string | null;
+}
+
+export interface CreateBootUsbRequest {
+  iso_path: string;
+  disk_number: number;
+  scheme: UsbBootScheme;
+  volume_label?: string | null;
+  bypass_win11_checks: boolean;
+  bypass_ms_account: boolean;
+}
+
+export interface UsbBootProgressEvent {
+  step: number;
+  total_steps: number;
+  percent: number;
+  label: string;
+  status: 'running' | 'success' | 'error';
+  detail: string;
+}
+
 
 

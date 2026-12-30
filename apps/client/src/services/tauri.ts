@@ -10,6 +10,7 @@ import type {
   CleanupRequest,
   CleanupResult,
   ComputerIdentity,
+  CreateBootUsbRequest,
   DiskSmartItem,
   DiskUsageReport,
   DriverBackupInfo,
@@ -18,6 +19,7 @@ import type {
   DriverUpdatesCheckResult,
   HealthCheckItem,
   InstalledAppItem,
+  IsoInspectResult,
   LicenseActionResult,
   LicenseInfo,
   LocalLogEntry,
@@ -33,6 +35,7 @@ import type {
   SystemInfoResponse,
   ToggleResult,
   ToolActionResult,
+  UsbDriveItem,
   WindowsToggleItem,
 } from '../types';
 
@@ -645,6 +648,21 @@ export async function setHibernateEnabled(enabled: boolean): Promise<ActionResul
 export async function setFastStartupEnabled(enabled: boolean): Promise<ActionResult> {
   assertTauri();
   return invoke<ActionResult>('set_fast_startup_enabled', { enabled });
+}
+
+export async function listUsbDrives(): Promise<UsbDriveItem[]> {
+  assertTauri();
+  return invoke<UsbDriveItem[]>('list_usb_drives');
+}
+
+export async function inspectIsoFile(path: string): Promise<IsoInspectResult> {
+  assertTauri();
+  return invoke<IsoInspectResult>('inspect_iso_file', { path });
+}
+
+export async function createWindowsBootUsb(request: CreateBootUsbRequest): Promise<ActionResult> {
+  assertTauri();
+  return invoke<ActionResult>('create_windows_boot_usb', { request });
 }
 
 

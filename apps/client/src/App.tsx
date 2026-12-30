@@ -30,6 +30,7 @@ import {
   Sparkles,
   Square,
   Trash2,
+  Usb,
   Volume2,
   Wrench,
   X,
@@ -64,6 +65,7 @@ import { SettingsPage } from './pages/SettingsPage';
 import { SigningPage } from './pages/SigningPage';
 import { SoftwarePage } from './pages/SoftwarePage';
 import { SystemInfoPage } from './pages/SystemInfoPage';
+import { UsbBootPage } from './pages/UsbBootPage';
 import { UtilitiesPage } from './pages/UtilitiesPage';
 import { WindowsFixesPage } from './pages/WindowsFixesPage';
 import { fetchAutoInstallAgents } from './services/api';
@@ -92,6 +94,7 @@ type TabKey =
   | 'tool-domain'
   | 'tool-drivers'
   | 'tool-backup'
+  | 'tool-usb-boot'
   | 'software'
   | 'utilities'
   | 'win-fixes'
@@ -120,6 +123,7 @@ const ADMIN_REQUIRED_TABS = new Set<TabKey>([
   'tool-domain',
   'tool-drivers',
   'tool-backup',
+  'tool-usb-boot',
   'tool-license',
   'tool-netfx',
 ]);
@@ -134,6 +138,7 @@ const ADVANCED_ITEMS: { key: TabKey; label: string; icon: typeof Layers }[] = [
   { key: 'tool-domain', label: 'Tên PC & Domain', icon: Building2 },
   { key: 'tool-drivers', label: 'Cập nhật Driver', icon: Cpu },
   { key: 'tool-backup', label: 'Backup & Restore', icon: HardDrive },
+  { key: 'tool-usb-boot', label: 'Tạo USB Boot', icon: Usb },
   { key: 'tool-license', label: 'Quản lý bản quyền', icon: KeyRound },
   { key: 'tool-netfx', label: '.NET Framework', icon: Layers },
 ];
@@ -300,6 +305,7 @@ function AppShell() {
       { id: 'domain', label: 'Đổi tên PC & Join Domain', description: 'Xem trạng thái Workgroup/Domain, đổi tên NetBIOS và Join AD', group: 'Nâng cao', keywords: 'domain rename doi ten pc computer name ad workgroup ou', action: () => { setAdvancedOpen(true); setTab('tool-domain'); } },
       { id: 'drivers', label: 'Quét & Cập nhật Driver', description: 'Tự nhận diện hãng máy, tìm driver WHQL qua Windows Update', group: 'Nâng cao', keywords: 'driver dell lenovo hp asus acer cap nhat', action: () => { setAdvancedOpen(true); setTab('tool-drivers'); } },
       { id: 'backup', label: 'Backup Windows & Hướng dẫn Restore', description: 'Restore Point, sao lưu Driver/Wi-Fi/App, System Image (wbadmin)', group: 'Nâng cao', keywords: 'backup restore sao luu khoi phuc ghost wbadmin rstrui', action: () => { setAdvancedOpen(true); setTab('tool-backup'); } },
+      { id: 'usb-boot', label: 'Tạo USB Boot Windows', description: 'UEFI/GPT (tự tách WIM), Legacy/MBR, Bypass Win 11', group: 'Nâng cao', keywords: 'usb boot iso uefi gpt mbr legacy rufus windows 11 bypass', action: () => { setAdvancedOpen(true); navigateTab('tool-usb-boot'); } },
       { id: 'license', label: 'Bản quyền Windows & Office / Home→Pro', description: 'Kiểm tra kích hoạt Win + Office & nâng cấp Home lên Pro', group: 'Nâng cao', keywords: 'license key kich hoat win office 365 home pro upgrade', action: () => { setAdvancedOpen(true); setTab('tool-license'); } },
       { id: 'opt-cleanup', label: 'Dọn dẹp hệ thống', description: 'Xoá file tạm & giải phóng ổ đĩa', group: 'Tối ưu', keywords: 'clean temp disk', action: () => { setOptimizeOpen(true); setTab('opt-cleanup'); } },
       { id: 'opt-startup', label: 'Quản lý khởi chạy', description: 'Bật/tắt ứng dụng khởi động cùng Windows', group: 'Tối ưu', keywords: 'startup boot', action: () => { setOptimizeOpen(true); setTab('opt-startup'); } },
@@ -992,6 +998,9 @@ function AppShell() {
               )}
               {tab === 'tool-backup' && (
                 <BackupPage onLogUpdated={() => setLogTick((n) => n + 1)} />
+              )}
+              {tab === 'tool-usb-boot' && (
+                <UsbBootPage onLogUpdated={() => setLogTick((n) => n + 1)} />
               )}
               {tab === 'tool-license' && (
                 <LicensePage onLogUpdated={() => setLogTick((n) => n + 1)} />

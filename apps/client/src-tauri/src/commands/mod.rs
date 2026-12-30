@@ -13,5 +13,6 @@ pub mod printer_fix;
 pub mod signing;
 pub mod system_info;
 pub mod tools;
+pub mod usb_boot;
 pub mod utilities;
 pub mod windows_fixes;
