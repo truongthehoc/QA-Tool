@@ -98,7 +98,7 @@ function SoftwareAvatar({ sw }: { sw: SoftwarePublicDTO }) {
         src={sw.icon_url}
         alt={sw.name}
         onError={() => setImgFailed(true)}
-        className="h-9 w-9 shrink-0 rounded-xl border border-slate-200/80 bg-white object-contain p-1 shadow-xs dark:border-slate-700 dark:bg-slate-800"
+        className="h-9 w-9 shrink-0 rounded-lg object-contain"
       />
     );
   }
