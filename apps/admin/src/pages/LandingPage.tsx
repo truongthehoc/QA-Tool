@@ -304,19 +304,20 @@ export function LandingPage() {
           </div>
 
           {release?.sha256 && (
-            <div className="mx-auto mt-4 inline-flex max-w-full items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-[11px] text-slate-500">
+            <div className="mx-auto mt-4 inline-flex max-w-full items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs text-slate-600">
               <span className="shrink-0 font-semibold">SHA-256:</span>
               <code className="truncate font-mono text-slate-700">{release.sha256}</code>
               <button
                 type="button"
                 onClick={handleCopySha}
-                className="shrink-0 rounded p-0.5 text-slate-500 hover:bg-slate-200 hover:text-slate-800"
+                aria-label="Sao chép mã SHA-256"
+                className="flex min-h-[32px] min-w-[32px] shrink-0 items-center justify-center rounded-lg text-slate-600 hover:bg-slate-200 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
                 title="Copy SHA-256"
               >
                 {copiedSha ? (
-                  <Check className="h-3.5 w-3.5 text-emerald-600" />
+                  <Check className="h-4 w-4 text-emerald-600" />
                 ) : (
-                  <Copy className="h-3.5 w-3.5" />
+                  <Copy className="h-4 w-4" />
                 )}
               </button>
             </div>
@@ -445,8 +446,8 @@ export function LandingPage() {
                 },
                 {
                   step: '2',
-                  title: 'Cài đặt và mở với quyền Administrator',
-                  desc: 'Chạy file setup.exe; ứng dụng tự yêu cầu quyền Admin để sửa dịch vụ hệ thống.',
+                  title: 'Cài đặt và mở sử dụng ngay',
+                  desc: 'Chạy file setup.exe để cài đặt. Ứng dụng mở bình thường và chỉ hỏi quyền Admin 1 lần/phiên khi bạn dùng tác vụ hệ thống.',
                 },
                 {
                   step: '3',

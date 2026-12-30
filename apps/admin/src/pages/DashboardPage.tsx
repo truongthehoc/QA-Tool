@@ -183,7 +183,7 @@ export function DashboardPage() {
               <span>Tổng lượt truy cập</span>
               <Eye className="h-4 w-4 text-sky-600" />
             </div>
-            <div className="mt-1.5 text-xl font-bold text-slate-900 sm:text-2xl">
+            <div className="mt-1.5 text-xl font-bold tabular-nums text-slate-900 sm:text-2xl">
               {siteStats ? siteStats.total_visits.toLocaleString('vi-VN') : '—'}
             </div>
             <div className="mt-1 text-xs text-slate-500">
@@ -198,7 +198,7 @@ export function DashboardPage() {
               <span>Tổng lượt tải .exe</span>
               <Download className="h-4 w-4 text-emerald-600" />
             </div>
-            <div className="mt-1.5 text-xl font-bold text-slate-900 sm:text-2xl">
+            <div className="mt-1.5 text-xl font-bold tabular-nums text-slate-900 sm:text-2xl">
               {siteStats ? siteStats.total_downloads.toLocaleString('vi-VN') : '—'}
             </div>
             <div className="mt-1 text-xs text-slate-500">
@@ -213,7 +213,7 @@ export function DashboardPage() {
               <span>Hôm nay</span>
               <Globe className="h-4 w-4 text-indigo-600" />
             </div>
-            <div className="mt-1.5 text-xl font-bold text-slate-900 sm:text-2xl">
+            <div className="mt-1.5 text-xl font-bold tabular-nums text-slate-900 sm:text-2xl">
               {siteStats ? siteStats.visits_today.toLocaleString('vi-VN') : '—'}
               <span className="ml-1.5 text-xs font-normal text-slate-500">truy cập</span>
             </div>
@@ -229,7 +229,7 @@ export function DashboardPage() {
               <span>Tỷ lệ chuyển đổi</span>
               <TrendingUp className="h-4 w-4 text-amber-600" />
             </div>
-            <div className="mt-1.5 text-xl font-bold text-slate-900 sm:text-2xl">
+            <div className="mt-1.5 text-xl font-bold tabular-nums text-slate-900 sm:text-2xl">
               {siteStats ? `${siteStats.conversion_rate}%` : '—'}
             </div>
             <div className="mt-1 text-xs text-slate-500">Lượt tải / Lượt truy cập</div>
@@ -279,7 +279,7 @@ export function DashboardPage() {
                         style={{ height: `${dlPct}%` }}
                       />
                     </div>
-                    <span className="mt-1.5 text-[10px] font-medium text-slate-400">
+                    <span className="mt-1.5 text-[11px] font-medium tabular-nums text-slate-500">
                       {shortLabel}
                     </span>
                   </div>
@@ -297,7 +297,7 @@ export function DashboardPage() {
             <span>Phần mềm đang bật</span>
             <Package className="h-4 w-4 text-blue-600" />
           </div>
-          <div className="mt-2 text-xl font-bold text-slate-900 sm:text-2xl">
+          <div className="mt-2 text-xl font-bold tabular-nums text-slate-900 sm:text-2xl">
             {stats.enabledSoftwares}
             <span className="ml-1 text-sm font-normal text-slate-400">/ {softwares.length}</span>
           </div>
@@ -309,7 +309,7 @@ export function DashboardPage() {
             <span>Gói cài đặt (Bundles)</span>
             <Layers className="h-4 w-4 text-indigo-600" />
           </div>
-          <div className="mt-2 text-2xl font-bold text-slate-900">
+          <div className="mt-2 text-2xl font-bold tabular-nums text-slate-900">
             {stats.enabledBundles}
             <span className="ml-1 text-sm font-normal text-slate-400">/ {bundles.length}</span>
           </div>
@@ -321,7 +321,7 @@ export function DashboardPage() {
             <span>Phiên bản Tool mới nhất</span>
             <Rocket className="h-4 w-4 text-emerald-600" />
           </div>
-          <div className="mt-2 font-mono text-2xl font-bold text-slate-900">
+          <div className="mt-2 font-mono text-2xl font-bold tabular-nums text-slate-900">
             {stats.latestRelease ? `v${stats.latestRelease.version}` : '—'}
           </div>
           <div className="mt-1 text-xs text-slate-500">
@@ -334,7 +334,7 @@ export function DashboardPage() {
             <span>Tỷ lệ thành công</span>
             <CheckCircle2 className="h-4 w-4 text-emerald-600" />
           </div>
-          <div className="mt-2 text-2xl font-bold text-slate-900">{stats.successRate}%</div>
+          <div className="mt-2 text-2xl font-bold tabular-nums text-slate-900">{stats.successRate}%</div>
           <div className="mt-1 text-xs text-slate-500">
             {totalLogs} log · {stats.uniqueHosts} máy gần đây
           </div>

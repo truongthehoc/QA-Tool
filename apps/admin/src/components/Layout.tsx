@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import {
-  Image,
+  Globe,
   Layers,
   LayoutDashboard,
   LogOut,
@@ -20,7 +20,7 @@ const navItems = [
   { to: '/admin/bundles', label: 'Gói cài đặt', icon: Layers, adminOnly: false },
   { to: '/admin/releases', label: 'Phát hành Tool', icon: Rocket, adminOnly: false },
   { to: '/admin/logs', label: 'Nhật ký cài đặt', icon: ScrollText, adminOnly: false },
-  { to: '/admin/website', label: 'Hình ảnh Web', icon: Image, adminOnly: true },
+  { to: '/admin/website', label: 'Cấu hình Website', icon: Globe, adminOnly: true },
   { to: '/admin/users', label: 'Người dùng', icon: Users, adminOnly: true },
 ];
 
@@ -37,13 +37,18 @@ export function Layout() {
     setMobileMenuOpen(false);
   }, [location.pathname]);
 
-  // Lock body scroll when mobile drawer is open
+  // Lock body scroll and close on Escape when mobile drawer is open
   useEffect(() => {
     if (!mobileMenuOpen) return;
     const prev = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMobileMenuOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
     return () => {
       document.body.style.overflow = prev;
+      window.removeEventListener('keydown', onKeyDown);
     };
   }, [mobileMenuOpen]);
 
@@ -67,7 +72,7 @@ export function Layout() {
         <button
           type="button"
           onClick={() => setMobileMenuOpen(false)}
-          className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 hover:text-white lg:hidden"
+          className="rounded-lg p-2 text-slate-400 hover:bg-slate-800 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 lg:hidden"
           aria-label="Đóng menu"
         >
           <X className="h-5 w-5" />
@@ -100,7 +105,7 @@ export function Layout() {
         </div>
         <a
           href="/"
-          className="mb-1 flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-slate-300 transition-colors hover:bg-slate-800 hover:text-white"
+          className="mb-1 flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-sm text-slate-300 transition-colors hover:bg-slate-800 hover:text-white lg:py-2"
         >
           <span>← Trang chủ giới thiệu</span>
         </a>
@@ -124,7 +129,7 @@ export function Layout() {
           <button
             type="button"
             onClick={() => setMobileMenuOpen(true)}
-            className="rounded-lg p-2 text-slate-200 hover:bg-slate-800 active:bg-slate-700"
+            className="rounded-lg p-2 text-slate-200 hover:bg-slate-800 active:bg-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
             aria-label="Mở menu điều hướng"
           >
             <Menu className="h-5 w-5" />
@@ -147,12 +152,17 @@ export function Layout() {
 
       {/* Mobile Slide-in Drawer */}
       {mobileMenuOpen && (
-        <div className="fixed inset-0 z-50 flex lg:hidden" role="dialog" aria-modal="true">
+        <div
+          className="fixed inset-0 z-50 flex lg:hidden"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Menu điều hướng"
+        >
           <div
             onClick={() => setMobileMenuOpen(false)}
-            className="fixed inset-0 bg-slate-900/55 backdrop-blur-[1px]"
+            className="animate-backdrop-in fixed inset-0 bg-slate-900/55 backdrop-blur-[1px]"
           />
-          <aside className="relative flex h-full w-64 max-w-[82vw] flex-col bg-slate-900 text-slate-100 shadow-2xl">
+          <aside className="animate-drawer-left-in relative flex h-full w-64 max-w-[82vw] flex-col bg-slate-900 text-slate-100 shadow-2xl">
             {sidebarContent}
           </aside>
         </div>

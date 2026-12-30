@@ -170,11 +170,11 @@ export function SiteSettingsPage() {
   return (
     <div className="space-y-4 sm:space-y-5">
       {/* Tabs */}
-      <div className="inline-flex rounded-xl border border-slate-200 bg-white p-1">
+      <div className="flex w-full gap-1 overflow-x-auto rounded-xl border border-slate-200 bg-white p-1 sm:inline-flex sm:w-auto">
         <button
           type="button"
           onClick={() => setActiveTab('screenshots')}
-          className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-semibold transition sm:text-sm ${
+          className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-3.5 py-2 text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-400 sm:text-sm ${
             activeTab === 'screenshots'
               ? 'bg-slate-900 text-white shadow-xs'
               : 'text-slate-600 hover:text-slate-900'
@@ -186,7 +186,7 @@ export function SiteSettingsPage() {
         <button
           type="button"
           onClick={() => setActiveTab('donate')}
-          className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-semibold transition sm:text-sm ${
+          className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-3.5 py-2 text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400 sm:text-sm ${
             activeTab === 'donate'
               ? 'bg-rose-600 text-white shadow-xs'
               : 'text-slate-600 hover:text-slate-900'
@@ -198,7 +198,7 @@ export function SiteSettingsPage() {
         <button
           type="button"
           onClick={() => setActiveTab('contact')}
-          className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-semibold transition sm:text-sm ${
+          className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-3.5 py-2 text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 sm:text-sm ${
             activeTab === 'contact'
               ? 'bg-sky-600 text-white shadow-xs'
               : 'text-slate-600 hover:text-slate-900'
@@ -373,7 +373,8 @@ export function SiteSettingsPage() {
                       type="button"
                       disabled={idx === 0}
                       onClick={() => moveItem(idx, -1)}
-                      className="rounded-lg border border-slate-200 p-1.5 text-slate-600 hover:bg-slate-50 disabled:opacity-35"
+                      aria-label="Đưa ảnh lên"
+                      className="flex min-h-[36px] min-w-[36px] items-center justify-center rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 disabled:opacity-35"
                       title="Đưa lên"
                     >
                       <ArrowUp className="h-4 w-4" />
@@ -382,7 +383,8 @@ export function SiteSettingsPage() {
                       type="button"
                       disabled={idx === items.length - 1}
                       onClick={() => moveItem(idx, 1)}
-                      className="rounded-lg border border-slate-200 p-1.5 text-slate-600 hover:bg-slate-50 disabled:opacity-35"
+                      aria-label="Đưa ảnh xuống"
+                      className="flex min-h-[36px] min-w-[36px] items-center justify-center rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 disabled:opacity-35"
                       title="Đưa xuống"
                     >
                       <ArrowDown className="h-4 w-4" />
@@ -390,7 +392,7 @@ export function SiteSettingsPage() {
                     <button
                       type="button"
                       onClick={() => removeItem(idx)}
-                      className="inline-flex items-center gap-1 rounded-lg border border-red-200 bg-red-50 px-2.5 py-1.5 text-xs font-medium text-red-700 hover:bg-red-100"
+                      className="inline-flex min-h-[36px] items-center gap-1 rounded-lg border border-red-200 bg-red-50 px-3 py-1.5 text-xs font-medium text-red-700 hover:bg-red-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-400"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                       Xóa
