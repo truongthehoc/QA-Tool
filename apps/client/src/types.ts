@@ -486,6 +486,42 @@ export interface BackupOverview {
   default_backup_dir: string;
 }
 
+export interface WindowsImageBackupItem {
+  name: string;
+  path: string;
+  kind: 'vhdx' | 'wim' | 'esd';
+  size_gb: number;
+  created_at: string;
+  drive: string;
+  has_metadata: boolean;
+  motherboard: string | null;
+  windows_version: string | null;
+  hostname: string | null;
+  apps_count: number | null;
+  metadata_path: string | null;
+}
+
+export interface WindowsImageOverview {
+  system_used_gb: number;
+  motherboard_code: string;
+  windows_short: string;
+  hostname: string;
+  suggested_vhdx_name: string;
+  suggested_wim_name: string;
+  disk2vhd_found: boolean;
+  disk2vhd_path: string | null;
+  backups: WindowsImageBackupItem[];
+}
+
+export interface BackupProgressEvent {
+  step: number;
+  total_steps: number;
+  percent: number;
+  label: string;
+  status: 'running' | 'success' | 'error';
+  detail: string;
+}
+
 export interface ComputerIdentity {
   hostname: string;
   pending_hostname: string | null;

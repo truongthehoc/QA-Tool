@@ -37,6 +37,7 @@ import type {
   ToolActionResult,
   UsbDriveItem,
   UsbIsoFileItem,
+  WindowsImageOverview,
   WindowsToggleItem,
 } from '../types';
 
@@ -540,6 +541,50 @@ export async function createSystemImageBackup(targetDrive: string): Promise<Acti
 export async function openBackupUtility(target: string): Promise<void> {
   assertTauri();
   return invoke<void>('open_backup_utility', { target });
+}
+
+export async function getWindowsImageOverview(): Promise<WindowsImageOverview> {
+  assertTauri();
+  return invoke<WindowsImageOverview>('get_windows_image_overview');
+}
+
+export async function createVhdxBackup(options: {
+  targetDrive: string;
+  customName?: string | null;
+  disk2vhdExe?: string | null;
+}): Promise<ActionResult> {
+  assertTauri();
+  return invoke<ActionResult>('create_vhdx_backup', {
+    targetDrive: options.targetDrive,
+    customName: options.customName ?? null,
+    disk2vhdExe: options.disk2vhdExe ?? null,
+  });
+}
+
+export async function exportWimWinpeKit(options: {
+  targetDrive: string;
+  customName?: string | null;
+}): Promise<ActionResult> {
+  assertTauri();
+  return invoke<ActionResult>('export_wim_winpe_kit', {
+    targetDrive: options.targetDrive,
+    customName: options.customName ?? null,
+  });
+}
+
+export async function deleteWindowsBackupFile(filePath: string): Promise<ActionResult> {
+  assertTauri();
+  return invoke<ActionResult>('delete_windows_backup_file', { filePath });
+}
+
+export async function readBackupMetadataApps(metadataPath: string): Promise<string[]> {
+  assertTauri();
+  return invoke<string[]>('read_backup_metadata_apps', { metadataPath });
+}
+
+export async function openDisk2vhdDownload(): Promise<void> {
+  assertTauri();
+  return invoke<void>('open_disk2vhd_download');
 }
 
 export async function getComputerIdentity(): Promise<ComputerIdentity> {
