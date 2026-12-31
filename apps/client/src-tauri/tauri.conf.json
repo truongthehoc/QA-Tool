@@ -1,7 +1,7 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "QA AIO Tool",
-  "version": "0.3.31",
+  "version": "0.3.32",
   "identifier": "com.ittool.client",
   "build": {
     "beforeDevCommand": "pnpm dev",
@@ -29,6 +29,7 @@
   "bundle": {
     "active": true,
     "publisher": "QA Solution",
+    "licenseFile": "LICENSE.txt",
     "targets": [
       "nsis"
     ],

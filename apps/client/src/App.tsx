@@ -39,6 +39,7 @@ import type { CommandPaletteItem } from './components/CommandPalette';
 import { HeaderSearch } from './components/HeaderSearch';
 import { SeasonalBackdrop } from './components/SeasonalBackdrop';
 import { SeasonalCornerOrnament } from './components/SeasonalCornerOrnament';
+import { TermsAcceptanceModal } from './components/TermsAcceptanceModal';
 import { UpdateModal } from './components/UpdateModal';
 import { ThemeProvider } from './context/ThemeContext';
 import { AudioFixPage } from './pages/AudioFixPage';
@@ -139,6 +140,7 @@ const ADVANCED_ITEMS: { key: TabKey; label: string; icon: typeof Layers }[] = [
 ];
 
 const INSTALLED_STORAGE_KEY = 'it_tool_installed_software_ids';
+const TERMS_ACCEPTED_VERSION_KEY = 'qa_aio_terms_accepted_version';
 
 const PRIMARY_ITEMS: { key: TabKey; label: string; icon: typeof Home }[] = [
   { key: 'overview', label: 'Tổng quan', icon: Home },
@@ -199,6 +201,8 @@ function AppShell() {
   const [elevating, setElevating] = useState(false);
   const [elevateError, setElevateError] = useState<string | null>(null);
   const [dismissedAdminTabs, setDismissedAdminTabs] = useState<Set<TabKey>>(() => new Set());
+  const [termsOpen, setTermsOpen] = useState(false);
+  const [termsIsUpdate, setTermsIsUpdate] = useState(false);
 
   const navigateTab = useCallback(
     (nextTab: TabKey) => {
@@ -369,6 +373,16 @@ function AppShell() {
     getAppVersion()
       .then((ver) => {
         setVersion(ver);
+        try {
+          const accepted = localStorage.getItem(TERMS_ACCEPTED_VERSION_KEY);
+          if (accepted !== ver) {
+            setTermsIsUpdate(Boolean(accepted));
+            setTermsOpen(true);
+          }
+        } catch {
+          setTermsIsUpdate(false);
+          setTermsOpen(true);
+        }
         void handleCheckUpdate(ver, true);
       })
       .catch(() => {});
@@ -976,6 +990,27 @@ function AppShell() {
           onClose={() => setUpdateModalOpen(false)}
         />
       )}
+
+      <TermsAcceptanceModal
+        open={termsOpen}
+        version={version}
+        isUpdate={termsIsUpdate}
+        onAccept={() => {
+          try {
+            localStorage.setItem(TERMS_ACCEPTED_VERSION_KEY, version);
+          } catch {
+            // ignore storage errors
+          }
+          setTermsOpen(false);
+        }}
+        onDecline={() => {
+          if (isTauriRuntime()) {
+            void getCurrentWindow().close();
+          } else {
+            setTermsOpen(false);
+          }
+        }}
+      />
     </div>
   );
 }

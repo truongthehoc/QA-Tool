@@ -1,0 +1,66 @@
+================================================================
+  QA AIO TOOL - ĐIỀU KHOẢN SỬ DỤNG, MIỄN TRỪ TRÁCH NHIỆM
+  & GIẤY PHÉP MÃ NGUỒN MỞ (OPEN-SOURCE LICENSES)
+  Phát triển bởi: QA Solution
+================================================================
+
+Vui lòng đọc kỹ các điều khoản sau trước khi cài đặt và sử dụng.
+Bằng việc nhấn "I Agree" (Đồng ý) và tiếp tục cài đặt, bạn xác nhận
+đã đọc, hiểu và đồng ý với toàn bộ nội dung bên dưới.
+
+----------------------------------------------------------------
+1. ĐIỀU KHOẢN SỬ DỤNG & MIỄN TRỪ TRÁCH NHIỆM (DISCLAIMER)
+----------------------------------------------------------------
+- QA AIO Tool được chia sẻ MIỄN PHÍ phục vụ công tác hỗ trợ kỹ thuật
+  (IT Helpdesk) và quản trị máy tính Windows.
+- Phần mềm được cung cấp theo nguyên trạng ("AS IS"), không kèm bất kỳ
+  cam kết bảo đảm nào về tính tương thích tuyệt đối với mọi cấu hình
+  phần cứng hoặc phần mềm bên thứ ba.
+- Một số chức năng yêu cầu quyền Administrator và có thể tác động sâu
+  tới hệ thống (Tạo USB Boot xóa sạch dữ liệu USB, Backup/Restore Windows,
+  Reset mạng/Winsock, chỉnh Registry, dọn dẹp Driver). Người dùng tự chịu
+  trách nhiệm sao lưu dữ liệu quan trọng trước khi thao tác.
+- Tác giả (QA Solution) không chịu trách nhiệm đối với mọi tổn thất dữ
+  liệu, gián đoạn công việc hay sự cố phát sinh do sử dụng sai mục đích.
+
+----------------------------------------------------------------
+2. BẢN QUYỀN & NHÃN HIỆU
+----------------------------------------------------------------
+- QA AIO Tool không phải sản phẩm chính thức của Microsoft và không liên
+  kết, tài trợ hay đại diện cho Microsoft Corporation. Windows, Office và
+  các nhãn hiệu liên quan thuộc sở hữu của chủ sở hữu tương ứng.
+- Công cụ KHÔNG chứa và KHÔNG khuyến khích phần mềm crack, key lậu hay
+  KMS/activator. Người dùng tự chịu trách nhiệm về bản quyền hợp pháp của
+  các phần mềm cài đặt trên thiết bị của mình.
+- Mọi khoản đóng góp (Donate) đều hoàn toàn tự nguyện.
+
+----------------------------------------------------------------
+3. CHÍNH SÁCH QUYỀN RIÊNG TƯ
+----------------------------------------------------------------
+- Nhật ký thao tác cục bộ được lưu trực tiếp trên máy tại thư mục AppData.
+- QA AIO Tool cam kết KHÔNG thu thập tài liệu cá nhân, mật khẩu Wi-Fi,
+  product key Windows/Office hoặc thông tin đăng nhập Domain gửi về máy chủ.
+
+----------------------------------------------------------------
+4. GIẤY PHÉP MÃ NGUỒN MỞ & THƯ VIỆN SỬ DỤNG (HYPERLINKS)
+----------------------------------------------------------------
+- Tauri (MIT / Apache-2.0):
+  https://github.com/tauri-apps/tauri
+- React (MIT):
+  https://github.com/facebook/react
+- Vite (MIT):
+  https://github.com/vitejs/vite
+- Tailwind CSS (MIT):
+  https://github.com/tailwindlabs/tailwindcss
+- Lucide Icons (ISC):
+  https://github.com/lucide-icons/lucide
+- Rust / Serde / Tokio (MIT / Apache-2.0):
+  https://www.rust-lang.org
+
+Công cụ bên thứ ba được liên kết / tải trực tiếp từ nguồn chính chủ:
+- Ventoy (GPL-3.0):
+  https://github.com/ventoy/Ventoy
+- Microsoft Sysinternals Disk2VHD:
+  https://learn.microsoft.com/en-us/sysinternals/downloads/disk2vhd
+
+(c) 2026 QA Solution. All rights reserved.
