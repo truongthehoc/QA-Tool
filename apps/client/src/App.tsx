@@ -215,7 +215,7 @@ function AppShell() {
   useEffect(() => {
     setOpenGroup(findGroupForTab(tab));
   }, [tab]);
-  const [version, setVersion] = useState('0.3.12');
+  const [version, setVersion] = useState('1.0.0');
   const [isAdmin, setIsAdmin] = useState<boolean>(false);
   const [sysInfo, setSysInfo] = useState<SystemInfoResponse | null>(null);
   const [sysLoading, setSysLoading] = useState(false);
@@ -321,7 +321,7 @@ function AppShell() {
       { id: 'opt-startup', label: 'Quản lý khởi chạy', description: 'Bật/tắt ứng dụng khởi động cùng Windows', group: 'Tối ưu', keywords: 'startup boot', action: () => setTab('opt-startup') },
       { id: 'opt-windows', label: 'Tối ưu Windows', description: 'Tinh chỉnh hiệu năng Windows', group: 'Tối ưu', keywords: 'windows tweak', action: () => setTab('opt-windows') },
       { id: 'netfx', label: '.NET Framework', description: 'Kiểm tra & cài đặt .NET Framework', group: 'Nâng cao', keywords: 'dotnet netfx', action: () => setTab('tool-netfx') },
-      { id: 'feedback', label: 'Gửi góp ý phát triển', description: 'Đề xuất thêm chức năng, báo lỗi hoặc phản hồi tới Đội ngũ phát triển của QA Solutions', group: 'Tiện ích', keywords: 'feedback gop y bao loi de xuat tinh nang y kien', action: () => setFeedbackOpen(true) },
+      { id: 'feedback', label: 'Gửi góp ý phát triển', description: 'Đề xuất thêm chức năng, báo lỗi hoặc phản hồi tới Đội ngũ phát triển của QA Solution', group: 'Tiện ích', keywords: 'feedback gop y bao loi de xuat tinh nang y kien', action: () => setFeedbackOpen(true) },
       { id: 'donate', label: 'Donate / Ủng hộ tác giả', description: 'Thông điệp cảm ơn và mã QR ngân hàng', group: 'Tiện ích', keywords: 'donate ung ho qr bank cafe tac gia', action: () => setTab('donate') },
       { id: 'settings', label: 'Cài đặt ứng dụng', description: 'Giao diện, cỡ chữ, liên hệ hỗ trợ, nhật ký', group: 'Hệ thống', keywords: 'settings theme log font scale', action: () => setTab('settings') },
     ],
