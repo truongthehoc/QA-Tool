@@ -175,19 +175,22 @@ export function FeedbackModal({ open, version, sysInfo, onClose }: FeedbackModal
 
         {submitted ? (
           <div className="mt-6 flex flex-col items-center py-6 text-center">
-            <div className="flex h-14 w-14 items-center justify-center rounded-full bg-emerald-100 text-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-400">
-              <CheckCircle2 className="h-8 w-8" />
+            <div className="flex h-16 w-16 items-center justify-center rounded-full bg-emerald-500 text-white shadow-lg shadow-emerald-500/25 ring-8 ring-emerald-100 dark:bg-emerald-500 dark:ring-emerald-950/60">
+              <CheckCircle2 className="h-9 w-9" strokeWidth={2.2} />
             </div>
-            <h3 className="mt-4 text-base font-bold text-slate-900 dark:text-white">
-              Cảm ơn bạn đã góp ý!
+            <h3 className="mt-5 text-lg font-bold text-emerald-700 dark:text-emerald-400">
+              Gửi góp ý thành công!
             </h3>
+            <p className="mt-2 max-w-sm text-sm font-semibold text-slate-800 dark:text-slate-100">
+              Cám ơn chân thành từ Đội ngũ phát triển của QA Solutions!
+            </p>
             <p className="mt-1.5 max-w-sm text-xs leading-relaxed text-slate-500 dark:text-slate-400">
-              Nội dung đã được gửi thành công tới Đội ngũ phát triển của QA Solutions. Chúng tôi sẽ xem xét và cập nhật trong các phiên bản tiếp theo.
+              Mọi ý kiến đóng góp của bạn đều vô cùng quý giá, giúp chúng tôi không ngừng hoàn thiện QA AIO Tool ngày càng tốt hơn trong các phiên bản sắp tới.
             </p>
             <button
               type="button"
               onClick={handleClose}
-              className="mt-5 rounded-xl bg-sky-600 px-5 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-sky-700"
+              className="mt-6 rounded-xl bg-emerald-600 px-6 py-2.5 text-xs font-semibold text-white shadow-xs transition hover:bg-emerald-700"
             >
               Hoàn tất
             </button>
