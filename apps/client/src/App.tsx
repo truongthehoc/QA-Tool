@@ -127,14 +127,29 @@ const ADMIN_REQUIRED_TABS = new Set<TabKey>([
   'tool-netfx',
 ]);
 
-const OPTIMIZE_ITEMS: { key: TabKey; label: string; icon: typeof Monitor }[] = [
+type SidebarGroupKey = 'system' | 'quickFix' | 'optimize' | 'advanced';
+
+interface SidebarItem {
+  key: TabKey;
+  label: string;
+  icon: typeof Home;
+}
+
+interface SidebarGroup {
+  key: SidebarGroupKey;
+  label: string;
+  icon: typeof Home;
+  items: SidebarItem[];
+}
+
+const OPTIMIZE_ITEMS: SidebarItem[] = [
   { key: 'opt-windows', label: 'Windows', icon: Monitor },
   { key: 'opt-startup', label: 'Khởi chạy', icon: Rocket },
   { key: 'opt-cleanup', label: 'Dọn dẹp', icon: Trash2 },
   { key: 'opt-debloat', label: 'Gỡ Bloatware', icon: ShieldAlert },
 ];
 
-const ADVANCED_ITEMS: { key: TabKey; label: string; icon: typeof Layers }[] = [
+const ADVANCED_ITEMS: SidebarItem[] = [
   { key: 'tool-domain', label: 'Tên PC & Domain', icon: Building2 },
   { key: 'tool-drivers', label: 'Cập nhật Driver', icon: Cpu },
   { key: 'tool-backup', label: 'Backup & Restore', icon: HardDrive },
@@ -143,17 +158,13 @@ const ADVANCED_ITEMS: { key: TabKey; label: string; icon: typeof Layers }[] = [
   { key: 'tool-netfx', label: '.NET Framework', icon: Layers },
 ];
 
-const INSTALLED_STORAGE_KEY = 'it_tool_installed_software_ids';
-const TERMS_ACCEPTED_VERSION_KEY = 'qa_aio_terms_accepted_version';
-
-const PRIMARY_ITEMS: { key: TabKey; label: string; icon: typeof Home }[] = [
-  { key: 'overview', label: 'Tổng quan', icon: Home },
+const SYSTEM_ITEMS: SidebarItem[] = [
   { key: 'software', label: 'Ứng dụng & Phần mềm', icon: Download },
   { key: 'utilities', label: 'Tiện ích hằng ngày', icon: SlidersHorizontal },
   { key: 'system', label: 'Phần cứng & Hệ thống', icon: Cpu },
 ];
 
-const QUICK_FIX_ITEMS: { key: TabKey; label: string; icon: typeof Home }[] = [
+const QUICK_FIX_ITEMS: SidebarItem[] = [
   { key: 'health', label: 'Chẩn đoán 1-Click', icon: Activity },
   { key: 'win-fixes', label: 'Lỗi lặt vặt Windows', icon: Sparkles },
   { key: 'printer', label: 'Sửa lỗi máy in', icon: Wrench },
@@ -162,6 +173,25 @@ const QUICK_FIX_ITEMS: { key: TabKey; label: string; icon: typeof Home }[] = [
   { key: 'signing', label: 'Ký số & Trình duyệt', icon: FileCheck2 },
   { key: 'office', label: 'Office & File lock', icon: FileWarning },
 ];
+
+const SIDEBAR_GROUPS: SidebarGroup[] = [
+  { key: 'system', label: 'Phần mềm & Hệ thống', icon: Layers, items: SYSTEM_ITEMS },
+  { key: 'quickFix', label: 'Sửa lỗi nhanh', icon: Wrench, items: QUICK_FIX_ITEMS },
+  { key: 'optimize', label: 'Tối ưu hóa', icon: Gauge, items: OPTIMIZE_ITEMS },
+  { key: 'advanced', label: 'Công cụ nâng cao', icon: SlidersHorizontal, items: ADVANCED_ITEMS },
+];
+
+function findGroupForTab(key: TabKey): SidebarGroupKey | null {
+  for (const group of SIDEBAR_GROUPS) {
+    if (group.items.some((item) => item.key === key)) {
+      return group.key;
+    }
+  }
+  return null;
+}
+
+const INSTALLED_STORAGE_KEY = 'it_tool_installed_software_ids';
+const TERMS_ACCEPTED_VERSION_KEY = 'qa_aio_terms_accepted_version';
 
 function loadInstalledIds(): Set<number> {
   try {
@@ -177,13 +207,11 @@ function loadInstalledIds(): Set<number> {
 
 function AppShell() {
   const [tab, setTab] = useState<TabKey>('overview');
-  const [optimizeOpen, setOptimizeOpen] = useState(false);
-  const [advancedOpen, setAdvancedOpen] = useState(false);
+  const [openGroup, setOpenGroup] = useState<SidebarGroupKey | null>(null);
 
   // Auto-collapse any sidebar dropdown group that does not contain the active tab
   useEffect(() => {
-    setOptimizeOpen(tab.startsWith('opt-'));
-    setAdvancedOpen(tab.startsWith('tool-'));
+    setOpenGroup(findGroupForTab(tab));
   }, [tab]);
   const [version, setVersion] = useState('0.3.12');
   const [isAdmin, setIsAdmin] = useState<boolean>(false);
@@ -280,16 +308,16 @@ function AppShell() {
       { id: 'network', label: 'Sửa lỗi mạng & DNS', description: 'Flush DNS, renew DHCP, reset Winsock/TCP-IP', group: 'Sửa lỗi', keywords: 'network dns dhcp winsock ping wifi lan', action: () => setTab('network') },
       { id: 'signing', label: 'Ký số & Trình duyệt', description: 'Kiểm tra hạn chứng thư số, dọn cache trình duyệt, reset Proxy/TLS', group: 'Sửa lỗi', keywords: 'cert chu ky so token tls proxy cache chrome edge', action: () => setTab('signing') },
       { id: 'office', label: 'Office & File lock', description: 'Đóng tiến trình treo, xoá cache Office, kiểm tra quyền SMB', group: 'Sửa lỗi', keywords: 'word excel outlook cache lock smb', action: () => setTab('office') },
-      { id: 'domain', label: 'Đổi tên PC & Join Domain', description: 'Xem trạng thái Workgroup/Domain, đổi tên NetBIOS và Join AD', group: 'Nâng cao', keywords: 'domain rename doi ten pc computer name ad workgroup ou', action: () => { setAdvancedOpen(true); setTab('tool-domain'); } },
-      { id: 'drivers', label: 'Quét & Cập nhật Driver', description: 'Tự nhận diện hãng máy, tìm driver WHQL qua Windows Update', group: 'Nâng cao', keywords: 'driver dell lenovo hp asus acer cap nhat', action: () => { setAdvancedOpen(true); setTab('tool-drivers'); } },
-      { id: 'backup', label: 'Backup Windows & Hướng dẫn Restore', description: 'VHDX nóng 1 file, bộ WIM WinPE, Restore Point, System Image', group: 'Nâng cao', keywords: 'backup restore sao luu khoi phuc ghost wbadmin rstrui vhdx wim', action: () => { setAdvancedOpen(true); setTab('tool-backup'); } },
-      { id: 'usb-boot', label: 'Tạo USB Boot Windows', description: 'Dual-Boot, UEFI/GPT, Legacy/MBR, Ventoy Multiboot', group: 'Nâng cao', keywords: 'usb boot iso uefi gpt mbr legacy dual ventoy windows 11 bypass', action: () => { setAdvancedOpen(true); navigateTab('tool-usb-boot'); } },
-      { id: 'license', label: 'Bản quyền Windows & Office / Home→Pro', description: 'Kiểm tra kích hoạt Win + Office & nâng cấp Home lên Pro', group: 'Nâng cao', keywords: 'license key kich hoat win office 365 home pro upgrade', action: () => { setAdvancedOpen(true); setTab('tool-license'); } },
-      { id: 'opt-cleanup', label: 'Dọn dẹp hệ thống', description: 'Xoá file tạm & giải phóng ổ đĩa', group: 'Tối ưu', keywords: 'clean temp disk', action: () => { setOptimizeOpen(true); setTab('opt-cleanup'); } },
-      { id: 'opt-debloat', label: 'Gỡ bỏ Bloatware', description: 'Gỡ ứng dụng Microsoft cài sẵn & phần mềm rác (3 mức An toàn/Đề xuất/Mạnh mẽ)', group: 'Tối ưu', keywords: 'debloat bloatware appx xoa app rac microsoft cortana xbox', action: () => { setOptimizeOpen(true); navigateTab('opt-debloat'); } },
-      { id: 'opt-startup', label: 'Quản lý khởi chạy', description: 'Bật/tắt ứng dụng khởi động cùng Windows', group: 'Tối ưu', keywords: 'startup boot', action: () => { setOptimizeOpen(true); setTab('opt-startup'); } },
-      { id: 'opt-windows', label: 'Tối ưu Windows', description: 'Tinh chỉnh hiệu năng Windows', group: 'Tối ưu', keywords: 'windows tweak', action: () => { setOptimizeOpen(true); setTab('opt-windows'); } },
-      { id: 'netfx', label: '.NET Framework', description: 'Kiểm tra & cài đặt .NET Framework', group: 'Nâng cao', keywords: 'dotnet netfx', action: () => { setAdvancedOpen(true); setTab('tool-netfx'); } },
+      { id: 'domain', label: 'Đổi tên PC & Join Domain', description: 'Xem trạng thái Workgroup/Domain, đổi tên NetBIOS và Join AD', group: 'Nâng cao', keywords: 'domain rename doi ten pc computer name ad workgroup ou', action: () => setTab('tool-domain') },
+      { id: 'drivers', label: 'Quét & Cập nhật Driver', description: 'Tự nhận diện hãng máy, tìm driver WHQL qua Windows Update', group: 'Nâng cao', keywords: 'driver dell lenovo hp asus acer cap nhat', action: () => setTab('tool-drivers') },
+      { id: 'backup', label: 'Backup Windows & Hướng dẫn Restore', description: 'VHDX nóng 1 file, bộ WIM WinPE, Restore Point, System Image', group: 'Nâng cao', keywords: 'backup restore sao luu khoi phuc ghost wbadmin rstrui vhdx wim', action: () => setTab('tool-backup') },
+      { id: 'usb-boot', label: 'Tạo USB Boot Windows', description: 'Dual-Boot, UEFI/GPT, Legacy/MBR, Ventoy Multiboot', group: 'Nâng cao', keywords: 'usb boot iso uefi gpt mbr legacy dual ventoy windows 11 bypass', action: () => navigateTab('tool-usb-boot') },
+      { id: 'license', label: 'Bản quyền Windows & Office / Home→Pro', description: 'Kiểm tra kích hoạt Win + Office & nâng cấp Home lên Pro', group: 'Nâng cao', keywords: 'license key kich hoat win office 365 home pro upgrade', action: () => setTab('tool-license') },
+      { id: 'opt-cleanup', label: 'Dọn dẹp hệ thống', description: 'Xoá file tạm & giải phóng ổ đĩa', group: 'Tối ưu', keywords: 'clean temp disk', action: () => setTab('opt-cleanup') },
+      { id: 'opt-debloat', label: 'Gỡ bỏ Bloatware', description: 'Gỡ ứng dụng Microsoft cài sẵn & phần mềm rác (3 mức An toàn/Đề xuất/Mạnh mẽ)', group: 'Tối ưu', keywords: 'debloat bloatware appx xoa app rac microsoft cortana xbox', action: () => navigateTab('opt-debloat') },
+      { id: 'opt-startup', label: 'Quản lý khởi chạy', description: 'Bật/tắt ứng dụng khởi động cùng Windows', group: 'Tối ưu', keywords: 'startup boot', action: () => setTab('opt-startup') },
+      { id: 'opt-windows', label: 'Tối ưu Windows', description: 'Tinh chỉnh hiệu năng Windows', group: 'Tối ưu', keywords: 'windows tweak', action: () => setTab('opt-windows') },
+      { id: 'netfx', label: '.NET Framework', description: 'Kiểm tra & cài đặt .NET Framework', group: 'Nâng cao', keywords: 'dotnet netfx', action: () => setTab('tool-netfx') },
       { id: 'donate', label: 'Donate / Ủng hộ tác giả', description: 'Thông điệp cảm ơn và mã QR ngân hàng', group: 'Tiện ích', keywords: 'donate ung ho qr bank cafe tac gia', action: () => setTab('donate') },
       { id: 'settings', label: 'Cài đặt ứng dụng', description: 'Giao diện, cỡ chữ, liên hệ hỗ trợ, nhật ký', group: 'Hệ thống', keywords: 'settings theme log font scale', action: () => setTab('settings') },
     ],
@@ -652,163 +680,99 @@ function AppShell() {
         <aside className="glass-panel relative flex w-60 shrink-0 flex-col rounded-2xl p-3">
           <SeasonalCornerOrnament slot="sidebar-top-left" />
 
-          <nav className="flex-1 space-y-3 overflow-y-auto pr-0.5">
-            {/* Group 1: Primary */}
-            <div className="space-y-0.5">
-              <div className="px-2.5 pb-1 text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
-                Tổng quan &amp; Cài đặt
-              </div>
-              {PRIMARY_ITEMS.map((item) => {
-                const Icon = item.icon;
-                const active = tab === item.key;
-                return (
+          <nav className="flex-1 space-y-1.5 overflow-y-auto pr-0.5">
+            {/* Pinned Home Item */}
+            <button
+              type="button"
+              disabled={isForceUpdate}
+              onClick={() => navigateTab('overview')}
+              className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-[13px] font-semibold transition disabled:opacity-50 ${
+                tab === 'overview'
+                  ? 'bg-sky-50 text-sky-600 shadow-xs ring-1 ring-sky-200/80 dark:bg-sky-950/60 dark:text-sky-300 dark:ring-sky-800/60'
+                  : 'text-slate-700 hover:bg-white/55 dark:text-slate-300 dark:hover:bg-slate-800/45'
+              }`}
+            >
+              <Home
+                className={`h-4 w-4 shrink-0 ${
+                  tab === 'overview' ? 'text-sky-500' : 'text-slate-500 dark:text-slate-400'
+                }`}
+              />
+              <span className="truncate">Tổng quan</span>
+            </button>
+
+            <div className="my-2 border-t border-slate-200/60 dark:border-slate-700/50" />
+
+            {/* Compact Collapsible Accordion Groups */}
+            {SIDEBAR_GROUPS.map((group) => {
+              const GroupIcon = group.icon;
+              const isOpen = openGroup === group.key;
+              const hasActive = group.items.some((item) => item.key === tab);
+              return (
+                <div key={group.key} className="space-y-0.5">
                   <button
-                    key={item.key}
                     type="button"
                     disabled={isForceUpdate}
-                    onClick={() => navigateTab(item.key)}
+                    aria-expanded={isOpen}
+                    onClick={() => setOpenGroup((prev) => (prev === group.key ? null : group.key))}
                     className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-[13px] font-semibold transition disabled:opacity-50 ${
-                      active
-                        ? 'bg-sky-50 text-sky-600 shadow-xs ring-1 ring-sky-200/80 dark:bg-sky-950/60 dark:text-sky-300 dark:ring-sky-800/60'
+                      hasActive
+                        ? 'bg-white/75 text-slate-900 shadow-xs ring-1 ring-white/90 dark:bg-slate-800/70 dark:text-white dark:ring-slate-700/60'
                         : 'text-slate-700 hover:bg-white/55 dark:text-slate-300 dark:hover:bg-slate-800/45'
                     }`}
                   >
-                    <Icon
+                    <GroupIcon
                       className={`h-4 w-4 shrink-0 ${
-                        active ? 'text-sky-500' : 'text-slate-500 dark:text-slate-400'
+                        hasActive ? 'text-sky-500' : 'text-slate-500 dark:text-slate-400'
                       }`}
                     />
-                    <span className="truncate">{item.label}</span>
-                  </button>
-                );
-              })}
-            </div>
-
-            {/* Group 2: Quick Fixes */}
-            <div className="space-y-0.5">
-              <div className="px-2.5 pb-1 text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
-                Sửa lỗi nhanh
-              </div>
-              {QUICK_FIX_ITEMS.map((item) => {
-                const Icon = item.icon;
-                const active = tab === item.key;
-                return (
-                  <button
-                    key={item.key}
-                    type="button"
-                    disabled={isForceUpdate}
-                    onClick={() => navigateTab(item.key)}
-                    className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-[13px] font-semibold transition disabled:opacity-50 ${
-                      active
-                        ? 'bg-white/90 text-sky-600 shadow-xs ring-1 ring-sky-200/80 dark:bg-slate-800/80 dark:text-sky-300 dark:ring-sky-800/50'
-                        : 'text-slate-700 hover:bg-white/55 dark:text-slate-300 dark:hover:bg-slate-800/45'
-                    }`}
-                  >
-                    <Icon
-                      className={`h-4 w-4 shrink-0 ${
-                        active ? 'text-sky-500' : 'text-slate-500 dark:text-slate-400'
+                    <span className="flex-1 truncate">{group.label}</span>
+                    <span
+                      className={`rounded-full px-1.5 py-0.5 text-[10px] font-semibold leading-none tabular-nums ${
+                        hasActive
+                          ? 'bg-sky-100 text-sky-600 dark:bg-sky-900/60 dark:text-sky-300'
+                          : 'bg-slate-200/70 text-slate-500 dark:bg-slate-700/60 dark:text-slate-400'
                       }`}
-                    />
-                    <span className="truncate">{item.label}</span>
+                    >
+                      {group.items.length}
+                    </span>
+                    {isOpen ? (
+                      <ChevronUp className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+                    ) : (
+                      <ChevronDown className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+                    )}
                   </button>
-                );
-              })}
-            </div>
 
-            {/* Group 3: Expandable Tối ưu & Nâng cao */}
-            <div className="space-y-1 border-t border-slate-200/60 pt-2 dark:border-slate-700/50">
-              <div className="px-2.5 pb-0.5 text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
-                Tối ưu &amp; Nâng cao
-              </div>
-
-              <button
-                type="button"
-                disabled={isForceUpdate}
-                onClick={() => setOptimizeOpen((v) => !v)}
-                className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-[13px] font-semibold transition disabled:opacity-50 ${
-                  tab.startsWith('opt-')
-                    ? 'bg-white/75 text-slate-900 shadow-xs ring-1 ring-white/90 dark:bg-slate-800/70 dark:text-white dark:ring-slate-700/60'
-                    : 'text-slate-700 hover:bg-white/55 dark:text-slate-300 dark:hover:bg-slate-800/45'
-                }`}
-              >
-                <Gauge className="h-4 w-4 shrink-0 text-slate-500 dark:text-slate-400" />
-                <span className="flex-1 truncate">Tối ưu hóa</span>
-                {optimizeOpen ? (
-                  <ChevronUp className="h-3.5 w-3.5 shrink-0 text-slate-400" />
-                ) : (
-                  <ChevronDown className="h-3.5 w-3.5 shrink-0 text-slate-400" />
-                )}
-              </button>
-
-              {optimizeOpen && (
-                <div className="space-y-0.5 pl-4">
-                  {OPTIMIZE_ITEMS.map((sub) => {
-                    const SubIcon = sub.icon;
-                    const active = tab === sub.key;
-                    return (
-                      <button
-                        key={sub.key}
-                        type="button"
-                        disabled={isForceUpdate}
-                        onClick={() => navigateTab(sub.key)}
-                        className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-1.5 text-left text-[13px] font-medium transition disabled:opacity-50 ${
-                          active
-                            ? 'bg-white/90 text-sky-600 shadow-xs ring-1 ring-sky-200/80 dark:bg-slate-800/80 dark:text-sky-300 dark:ring-sky-800/50'
-                            : 'text-slate-600 hover:bg-white/55 dark:text-slate-400 dark:hover:bg-slate-800/45'
-                        }`}
-                      >
-                        <SubIcon className={`h-3.5 w-3.5 shrink-0 ${active ? 'text-sky-500' : 'text-slate-400'}`} />
-                        {sub.label}
-                      </button>
-                    );
-                  })}
+                  {isOpen && (
+                    <div className="ml-3 space-y-0.5 border-l border-slate-200/70 pl-2.5 pt-0.5 dark:border-slate-700/60">
+                      {group.items.map((sub) => {
+                        const SubIcon = sub.icon;
+                        const active = tab === sub.key;
+                        return (
+                          <button
+                            key={sub.key}
+                            type="button"
+                            disabled={isForceUpdate}
+                            onClick={() => navigateTab(sub.key)}
+                            className={`flex w-full items-center gap-2.5 rounded-xl px-2.5 py-1.5 text-left text-[13px] font-medium transition disabled:opacity-50 ${
+                              active
+                                ? 'bg-white/90 text-sky-600 shadow-xs ring-1 ring-sky-200/80 dark:bg-slate-800/80 dark:text-sky-300 dark:ring-sky-800/50'
+                                : 'text-slate-600 hover:bg-white/55 dark:text-slate-400 dark:hover:bg-slate-800/45'
+                            }`}
+                          >
+                            <SubIcon
+                              className={`h-3.5 w-3.5 shrink-0 ${
+                                active ? 'text-sky-500' : 'text-slate-400'
+                              }`}
+                            />
+                            <span className="truncate">{sub.label}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
                 </div>
-              )}
-
-              <button
-                type="button"
-                disabled={isForceUpdate}
-                onClick={() => setAdvancedOpen((v) => !v)}
-                className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-[13px] font-semibold transition disabled:opacity-50 ${
-                  tab.startsWith('tool-')
-                    ? 'bg-white/75 text-slate-900 shadow-xs ring-1 ring-white/90 dark:bg-slate-800/70 dark:text-white dark:ring-slate-700/60'
-                    : 'text-slate-700 hover:bg-white/55 dark:text-slate-300 dark:hover:bg-slate-800/45'
-                }`}
-              >
-                <SlidersHorizontal className="h-4 w-4 shrink-0 text-slate-500 dark:text-slate-400" />
-                <span className="flex-1 truncate">Công cụ nâng cao</span>
-                {advancedOpen ? (
-                  <ChevronUp className="h-3.5 w-3.5 shrink-0 text-slate-400" />
-                ) : (
-                  <ChevronDown className="h-3.5 w-3.5 shrink-0 text-slate-400" />
-                )}
-              </button>
-
-              {advancedOpen && (
-                <div className="space-y-0.5 pl-4">
-                  {ADVANCED_ITEMS.map((sub) => {
-                    const SubIcon = sub.icon;
-                    const active = tab === sub.key;
-                    return (
-                      <button
-                        key={sub.key}
-                        type="button"
-                        disabled={isForceUpdate}
-                        onClick={() => navigateTab(sub.key)}
-                        className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-1.5 text-left text-[13px] font-medium transition disabled:opacity-50 ${
-                          active
-                            ? 'bg-white/90 text-sky-600 shadow-xs ring-1 ring-sky-200/80 dark:bg-slate-800/80 dark:text-sky-300 dark:ring-sky-800/50'
-                            : 'text-slate-600 hover:bg-white/55 dark:text-slate-400 dark:hover:bg-slate-800/45'
-                        }`}
-                      >
-                        <SubIcon className={`h-3.5 w-3.5 shrink-0 ${active ? 'text-sky-500' : 'text-slate-400'}`} />
-                        {sub.label}
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
+              );
+            })}
           </nav>
         </aside>
 
