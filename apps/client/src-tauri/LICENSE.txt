@@ -1,49 +1,99 @@
 ================================================================
-  QA AIO TOOL - ĐIỀU KHOẢN SỬ DỤNG, MIỄN TRỪ TRÁCH NHIỆM
-  & GIẤY PHÉP MÃ NGUỒN MỞ (OPEN-SOURCE LICENSES)
-  Phát triển bởi: QA Solution
+  QA AIO TOOL - THOA THUAN CAP PHEP & DIEU KHOAN SU DUNG (EULA)
+  Phien ban tai lieu: 2.0  |  Phat trien boi: QA Solution
 ================================================================
 
-Vui lòng đọc kỹ các điều khoản sau trước khi cài đặt và sử dụng.
-Bằng việc nhấn "I Agree" (Đồng ý) và tiếp tục cài đặt, bạn xác nhận
-đã đọc, hiểu và đồng ý với toàn bộ nội dung bên dưới.
+Vui long doc ky toan bo Thoa thuan nay truoc khi cai dat va su
+dung QA AIO Tool. Bang viec nhan "I Agree" (Dong y) khi cai dat
+hoac tick "Toi da doc va dong y voi cac dieu khoan tren" trong
+ung dung, ban xac nhan da doc, hieu va dong y rang buoc boi cac
+dieu khoan ben duoi.
 
 ----------------------------------------------------------------
-1. ĐIỀU KHOẢN SỬ DỤNG & MIỄN TRỪ TRÁCH NHIỆM (DISCLAIMER)
+1. QUYEN LOI CUA NGUOI DUNG (NGUOI DUNG DUOC GI)
 ----------------------------------------------------------------
-- QA AIO Tool được chia sẻ MIỄN PHÍ phục vụ công tác hỗ trợ kỹ thuật
-  (IT Helpdesk) và quản trị máy tính Windows.
-- Phần mềm được cung cấp theo nguyên trạng ("AS IS"), không kèm bất kỳ
-  cam kết bảo đảm nào về tính tương thích tuyệt đối với mọi cấu hình
-  phần cứng hoặc phần mềm bên thứ ba.
-- Một số chức năng yêu cầu quyền Administrator và có thể tác động sâu
-  tới hệ thống (Tạo USB Boot xóa sạch dữ liệu USB, Backup/Restore Windows,
-  Reset mạng/Winsock, chỉnh Registry, dọn dẹp Driver). Người dùng tự chịu
-  trách nhiệm sao lưu dữ liệu quan trọng trước khi thao tác.
-- Tác giả (QA Solution) không chịu trách nhiệm đối với mọi tổn thất dữ
-  liệu, gián đoạn công việc hay sự cố phát sinh do sử dụng sai mục đích.
+QA Solution cap cho ban quyen su dung MIEN PHI, khong doc quyen,
+khong chuyen nhuong de:
+- Cai dat va su dung QA AIO Tool cho nhu cau ca nhan, hoc tap
+  hoac cong tac ho tro ky thuat noi bo (IT Helpdesk).
+- Su dung day du cac tinh nang co trong phien ban phat hanh
+  cong khai: sua loi Windows/may in/am thanh/mang, cai dat phan
+  mem hang loat, cap nhat driver WHQL, sao luu/khoi phuc Windows
+  va tao USB Boot.
+- Nhan cac ban cap nhat sua loi, toi uu he thong qua co che
+  Auto-Update chinh thuc cua QA AIO Tool.
+- Chia se lien ket tai chinh thuc tu website/kenh phat hanh cua
+  QA Solution cho dong nghiep va cong dong.
+- Phan mem khong chua quang cao gay hai, khong cai phan mem rac,
+  khong yeu cau tra phi hay tao tai khoan de su dung co ban.
 
 ----------------------------------------------------------------
-2. BẢN QUYỀN & NHÃN HIỆU
+2. HAN CHE & CAM SU DUNG THUONG MAI
 ----------------------------------------------------------------
-- QA AIO Tool không phải sản phẩm chính thức của Microsoft và không liên
-  kết, tài trợ hay đại diện cho Microsoft Corporation. Windows, Office và
-  các nhãn hiệu liên quan thuộc sở hữu của chủ sở hữu tương ứng.
-- Công cụ KHÔNG chứa và KHÔNG khuyến khích phần mềm crack, key lậu hay
-  KMS/activator. Người dùng tự chịu trách nhiệm về bản quyền hợp pháp của
-  các phần mềm cài đặt trên thiết bị của mình.
-- Mọi khoản đóng góp (Donate) đều hoàn toàn tự nguyện.
+Khi su dung QA AIO Tool, ban KHONG DUOC PHEP:
+- Ban, cho thue, thu phi nguoi dung cuoi, trao doi thuong mai
+  hoac dua QA AIO Tool vao bat ky goi dich vu/san pham tinh phi
+  nao khi chua co su chap thuan bang van ban tu QA Solution.
+- Chinh sua, xoa bo, an di hoac thay the ten thuong hieu
+  ("QA AIO Tool", "QA Solution"), logo, ban quyen hay thong bao
+  giay phep ma nguon mo ben trong ung dung.
+- Dong goi lai (repack), chen ma doc, chen quang cao, gan kem
+  cong cu crack/KMS hoac phan phoi bo cai da bi sua doi duoi
+  danh nghia QA AIO Tool.
+- Phan tich nguoc (reverse engineer), dich nguoc, sao chep ma
+  nguon hoac chiem doat y tuong/tai nguyen thuong hieu trai phep
+  (ngoai pham vi duoc cho phep boi giay phep ma nguon mo cua
+  cac thu vien ben thu ba).
+- Su dung cong cu cho hoat dong vi pham phap luat, xam nhap trai
+  phep hoac gay hai cho thiet bi/he thong cua nguoi khac.
 
 ----------------------------------------------------------------
-3. CHÍNH SÁCH QUYỀN RIÊNG TƯ
+3. MIEN TRU TRACH NHIEM & CANH BAO RUI RO HE THONG
 ----------------------------------------------------------------
-- Nhật ký thao tác cục bộ được lưu trực tiếp trên máy tại thư mục AppData.
-- QA AIO Tool cam kết KHÔNG thu thập tài liệu cá nhân, mật khẩu Wi-Fi,
-  product key Windows/Office hoặc thông tin đăng nhập Domain gửi về máy chủ.
+- Phan mem duoc cung cap theo nguyen trang ("AS IS"), khong kem
+  bat ky bao dam nao ve tinh tuong thich tuyet doi voi moi cau
+  hinh phan cung, Windows tuy bien hoac phan mem ben thu ba.
+- Mot so tinh nang yeu cau quyen Administrator va tac dong sau
+  den he thong: Tao USB Boot (xoa sach toan bo du lieu USB),
+  Backup/Restore Windows, Reset mang/Winsock, chinh Registry,
+  don dep Driver, doi ten PC / Join Domain.
+- Nguoi dung TU CHIU TRACH NHIEM sao luu du lieu quan trong va
+  kiem tra ky thiet bi dich truoc khi thuc hien thao tac.
+- QA Solution khong chiu trach nhiem doi voi bat ky ton that du
+  lieu, hong he dieu hanh, gian doan cong viec hay thiet hai
+  truc tiep/gian tiep nao phat sinh tu viec su dung hoac khong
+  the su dung phan mem.
 
 ----------------------------------------------------------------
-4. GIẤY PHÉP MÃ NGUỒN MỞ & THƯ VIỆN SỬ DỤNG (HYPERLINKS)
+4. BAN QUYEN, THUONG HIEU & PHAN MEM BEN THU BA
 ----------------------------------------------------------------
+- QA AIO Tool KHONG phai san pham chinh thuc cua Microsoft va
+  khong lien ket, tai tro hay dai dien cho Microsoft Corporation.
+  Windows, Office va cac nhan hieu lien quan thuoc so huu cua
+  chu so huu tuong ung.
+- Cong cu KHONG chua va KHONG khuyen khich phan mem be khoa
+  (crack), key lau hay KMS/activator. Nguoi dung tu chiu trach
+  nhiem dam bao ban quyen hop phap cho he dieu hanh va phan
+  mem cai dat tren thiet bi.
+- Viec dong gop tai chinh (Donate) qua ma QR hoan toan tu
+  nguyen nham duy tri may chu va phat trien cong cu; khong phai
+  nghia vu thanh toan va khong tao quan he mua ban/bao hanh.
+
+----------------------------------------------------------------
+5. CHINH SACH QUYEN RIENG TU & BAO MAT DU LIEU
+----------------------------------------------------------------
+- Nhat ky thao tac cuc bo (AppData) duoc luu tren may cua ban
+  de ky thuat vien tu tra cuu va xu ly loi.
+- Khi ket noi he thong quan tri, cong cu chi ghi nhan thong so
+  ky thuat toi thieu (ten may, ten tac vu, trang thai, ma loi).
+- QA AIO Tool cam ket KHONG thu thap va KHONG gui ve may chu:
+  tai lieu/file ca nhan, mat khau Wi-Fi da luu, product key
+  Windows/Office, hay mat khau tai khoan Domain/ung dung.
+
+----------------------------------------------------------------
+6. GIAY PHEP MA NGUON MO & CONG CU LIEN KET (HYPERLINKS)
+----------------------------------------------------------------
+Cac thu vien ma nguon mo su dung trong du an:
 - Tauri (MIT / Apache-2.0):
   https://github.com/tauri-apps/tauri
 - React (MIT):
@@ -57,10 +107,20 @@ Bằng việc nhấn "I Agree" (Đồng ý) và tiếp tục cài đặt, bạn 
 - Rust / Serde / Tokio (MIT / Apache-2.0):
   https://www.rust-lang.org
 
-Công cụ bên thứ ba được liên kết / tải trực tiếp từ nguồn chính chủ:
+Cong cu ben thu ba duoc lien ket / tai truc tiep tu nguon chinh chu:
 - Ventoy (GPL-3.0):
   https://github.com/ventoy/Ventoy
 - Microsoft Sysinternals Disk2VHD:
   https://learn.microsoft.com/en-us/sysinternals/downloads/disk2vhd
+
+----------------------------------------------------------------
+7. CAP NHAT DIEU KHOAN & LIEN HE
+----------------------------------------------------------------
+- QA Solution co quyen cap nhat noi dung dieu khoan theo tung
+  phien ban. Khi co cap nhat moi, ung dung se hien thi lai de
+  nguoi dung xac nhan truoc khi tiep tuc su dung.
+- Voi nhu cau hop tac, cap phep su dung thuong mai hoac dong
+  gop y kien, vui long lien he QA Solution qua thong tin ho tro
+  trong muc Cai dat cua ung dung.
 
 (c) 2026 QA Solution. All rights reserved.
