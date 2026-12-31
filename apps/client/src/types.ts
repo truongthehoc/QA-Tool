@@ -625,5 +625,34 @@ export interface UsbBootProgressEvent {
   detail: string;
 }
 
+export interface ActiveNetworkAdapter {
+  name: string;
+  interface_description: string;
+  interface_index: number;
+  mac_address: string;
+  link_speed: string;
+  status: string;
+  ipv4: string | null;
+  subnet_prefix: number | null;
+  gateway: string | null;
+  dns_servers: string[];
+  dhcp_enabled: boolean;
+  connection_profile: string | null;
+}
+
+export interface PingResult {
+  target: string;
+  ok: boolean;
+  sent: number;
+  received: number;
+  lost: number;
+  loss_percent: number;
+  min_ms: number | null;
+  avg_ms: number | null;
+  max_ms: number | null;
+  samples_ms: number[];
+  raw_output: string;
+}
+
 
 

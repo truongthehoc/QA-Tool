@@ -1,6 +1,7 @@
 import { invoke } from '@tauri-apps/api/core';
 import type {
   ActionResult,
+  ActiveNetworkAdapter,
   AgentCheckItem,
   AgentDetectRequest,
   AppConfig,
@@ -26,6 +27,7 @@ import type {
   NetFxVersionStatus,
   OfficeLicenseInfo,
   OfflineStatusResponse,
+  PingResult,
   PowerStatus,
   PrinterHealthResponse,
   RemoteSupportStatus,
@@ -370,6 +372,36 @@ export async function checkNetworkConnectivity(apiHost?: string | null): Promise
 export async function openNetworkConnections(): Promise<void> {
   assertTauri();
   return invoke<void>('open_network_connections');
+}
+
+export async function getActiveNetworkDetails(): Promise<ActiveNetworkAdapter[]> {
+  assertTauri();
+  return invoke<ActiveNetworkAdapter[]>('get_active_network_details');
+}
+
+export async function pingHost(target: string, count = 4): Promise<PingResult> {
+  assertTauri();
+  return invoke<PingResult>('ping_host', { target, count });
+}
+
+export async function setAdapterDns(options: {
+  interfaceIndex: number;
+  mode: 'dhcp' | 'static';
+  primary?: string | null;
+  secondary?: string | null;
+}): Promise<ActionResult> {
+  assertTauri();
+  return invoke<ActionResult>('set_adapter_dns', {
+    interfaceIndex: options.interfaceIndex,
+    mode: options.mode,
+    primary: options.primary ?? null,
+    secondary: options.secondary ?? null,
+  });
+}
+
+export async function optimizeNetwork(): Promise<ActionResult> {
+  assertTauri();
+  return invoke<ActionResult>('optimize_network');
 }
 
 export async function closeHungOfficeProcesses(): Promise<ActionResult> {
