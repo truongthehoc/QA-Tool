@@ -38,3 +38,17 @@ export const logsLimiter = rateLimit({
     },
   },
 });
+
+export const feedbackLimiter = rateLimit({
+  windowMs: 10 * 60 * 1000,
+  max: 15,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    error: {
+      code: 'RATE_LIMITED',
+      message: 'Bạn đã gửi góp ý quá nhanh, vui lòng thử lại sau ít phút.',
+    },
+  },
+});
+

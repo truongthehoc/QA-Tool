@@ -192,3 +192,36 @@ model SiteEvent {
   @@map("site_events")
 }
 
+enum FeedbackCategory {
+  feature
+  bug
+  improvement
+  other
+}
+
+enum FeedbackStatus {
+  new
+  reviewing
+  done
+  dismissed
+}
+
+model Feedback {
+  id            BigInt           @id @default(autoincrement()) @db.UnsignedBigInt
+  category      FeedbackCategory @default(feature)
+  title         String           @db.VarChar(160)
+  message       String           @db.Text
+  contact       String?          @db.VarChar(191)
+  clientVersion String?          @map("client_version") @db.VarChar(32)
+  hostname      String?          @db.VarChar(128)
+  osVersion     String?          @map("os_version") @db.VarChar(128)
+  status        FeedbackStatus   @default(new)
+  adminNote     String?          @map("admin_note") @db.Text
+  createdAt     DateTime         @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt     DateTime         @updatedAt @map("updated_at") @db.DateTime(3)
+
+  @@index([status, createdAt], map: "idx_feedbacks_status_created")
+  @@index([category, createdAt], map: "idx_feedbacks_category_created")
+  @@index([createdAt], map: "idx_feedbacks_created_at")
+  @@map("feedbacks")
+}

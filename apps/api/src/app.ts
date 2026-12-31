@@ -22,6 +22,7 @@ import {
 } from './modules/softwares/softwares.routes';
 import { adminUploadsRouter, publicUploadsRouter } from './modules/uploads/uploads.routes';
 import { adminUsersRouter } from './modules/users/users.routes';
+import { adminFeedbackRouter, publicFeedbackRouter } from './modules/feedback/feedback.routes';
 
 export function createApp() {
   const app = express();
@@ -71,6 +72,7 @@ export function createApp() {
   v1.use('/logs', publicLogsRouter);
   v1.use('/uploads', publicUploadsRouter);
   v1.use('/site', publicSiteRouter);
+  v1.use('/feedback', publicFeedbackRouter);
 
   // Protected admin endpoints
   v1.use('/admin/softwares', adminSoftwaresRouter);
@@ -80,6 +82,7 @@ export function createApp() {
   v1.use('/admin/users', adminUsersRouter);
   v1.use('/admin/uploads', adminUploadsRouter);
   v1.use('/admin/site', adminSiteRouter);
+  v1.use('/admin/feedback', adminFeedbackRouter);
 
   app.use('/api/v1', v1);
 

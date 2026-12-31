@@ -4,6 +4,7 @@ import { Layout } from './components/Layout';
 import { ProtectedRoute } from './components/ProtectedRoute';
 import { BundlesPage } from './pages/BundlesPage';
 import { DashboardPage } from './pages/DashboardPage';
+import { FeedbackPage } from './pages/FeedbackPage';
 import { LandingPage } from './pages/LandingPage';
 import { LoginPage } from './pages/LoginPage';
 import { LogsPage } from './pages/LogsPage';
@@ -33,6 +34,7 @@ export function App() {
               <Route path="bundles" element={<BundlesPage />} />
               <Route path="releases" element={<ReleasesPage />} />
               <Route path="logs" element={<LogsPage />} />
+              <Route path="feedback" element={<FeedbackPage />} />
               <Route path="website" element={<SiteSettingsPage />} />
               <Route path="users" element={<UsersPage />} />
             </Route>

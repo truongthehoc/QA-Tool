@@ -1,4 +1,5 @@
 import type {
+  CreateFeedbackRequest,
   CreateInstallLogRequest,
   DataResponse,
   DonateConfigDTO,
@@ -302,3 +303,32 @@ export async function fetchSupportContact(): Promise<SupportContactDTO | null> {
 
   return null;
 }
+
+export async function submitFeedback(payload: CreateFeedbackRequest): Promise<{ ok: boolean; id: number | null }> {
+  if (!API_BASE_URL) {
+    throw new Error('Chưa cấu hình máy chủ API để gửi góp ý.');
+  }
+  const base = API_BASE_URL.replace(/\/+$/, '');
+  const res = await fetchWithTimeout(`${base}/feedback`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Accept: 'application/json',
+    },
+    body: JSON.stringify(payload),
+  });
+
+  if (!res.ok) {
+    let message = 'Không gửi được góp ý. Vui lòng thử lại sau.';
+    try {
+      const json = (await res.json()) as { error?: { message?: string } };
+      if (json?.error?.message) message = json.error.message;
+    } catch {
+      // keep default message
+    }
+    throw new Error(message);
+  }
+
+  return (await res.json()) as { ok: boolean; id: number | null };
+}
+

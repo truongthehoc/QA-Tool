@@ -6,6 +6,7 @@ import {
   LayoutDashboard,
   LogOut,
   Menu,
+  MessageSquareText,
   Package,
   Rocket,
   ScrollText,
@@ -20,6 +21,7 @@ const navItems = [
   { to: '/admin/bundles', label: 'Gói cài đặt', icon: Layers, adminOnly: false },
   { to: '/admin/releases', label: 'Phát hành Tool', icon: Rocket, adminOnly: false },
   { to: '/admin/logs', label: 'Nhật ký cài đặt', icon: ScrollText, adminOnly: false },
+  { to: '/admin/feedback', label: 'Góp ý người dùng', icon: MessageSquareText, adminOnly: false },
   { to: '/admin/website', label: 'Cấu hình Website', icon: Globe, adminOnly: true },
   { to: '/admin/users', label: 'Người dùng', icon: Users, adminOnly: true },
 ];

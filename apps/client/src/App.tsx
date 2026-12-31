@@ -16,6 +16,7 @@ import {
   KeyRound,
   Layers,
   Loader2,
+  MessageSquarePlus,
   Minus,
   Monitor,
   Network,
@@ -36,6 +37,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { OfflineSoftwareItemDTO, UpdateCheckResponse } from '@it-tool/shared';
 import { AdminPromptModal } from './components/AdminPromptModal';
 import type { CommandPaletteItem } from './components/CommandPalette';
+import { FeedbackModal } from './components/FeedbackModal';
 import { HeaderSearch } from './components/HeaderSearch';
 import { SeasonalBackdrop } from './components/SeasonalBackdrop';
 import { SeasonalCornerOrnament } from './components/SeasonalCornerOrnament';
@@ -235,6 +237,7 @@ function AppShell() {
   const [dismissedAdminTabs, setDismissedAdminTabs] = useState<Set<TabKey>>(() => new Set());
   const [termsOpen, setTermsOpen] = useState(false);
   const [termsIsUpdate, setTermsIsUpdate] = useState(false);
+  const [feedbackOpen, setFeedbackOpen] = useState(false);
 
   const navigateTab = useCallback(
     (nextTab: TabKey) => {
@@ -318,6 +321,7 @@ function AppShell() {
       { id: 'opt-startup', label: 'Quản lý khởi chạy', description: 'Bật/tắt ứng dụng khởi động cùng Windows', group: 'Tối ưu', keywords: 'startup boot', action: () => setTab('opt-startup') },
       { id: 'opt-windows', label: 'Tối ưu Windows', description: 'Tinh chỉnh hiệu năng Windows', group: 'Tối ưu', keywords: 'windows tweak', action: () => setTab('opt-windows') },
       { id: 'netfx', label: '.NET Framework', description: 'Kiểm tra & cài đặt .NET Framework', group: 'Nâng cao', keywords: 'dotnet netfx', action: () => setTab('tool-netfx') },
+      { id: 'feedback', label: 'Gửi góp ý phát triển', description: 'Đề xuất thêm chức năng, báo lỗi hoặc phản hồi tới Admin', group: 'Tiện ích', keywords: 'feedback gop y bao loi de xuat tinh nang y kien', action: () => setFeedbackOpen(true) },
       { id: 'donate', label: 'Donate / Ủng hộ tác giả', description: 'Thông điệp cảm ơn và mã QR ngân hàng', group: 'Tiện ích', keywords: 'donate ung ho qr bank cafe tac gia', action: () => setTab('donate') },
       { id: 'settings', label: 'Cài đặt ứng dụng', description: 'Giao diện, cỡ chữ, liên hệ hỗ trợ, nhật ký', group: 'Hệ thống', keywords: 'settings theme log font scale', action: () => setTab('settings') },
     ],
@@ -774,6 +778,46 @@ function AppShell() {
               );
             })}
           </nav>
+
+          {/* Compact Sidebar Footer: Feedback + Current Version */}
+          <div className="mt-2 space-y-1.5 border-t border-slate-200/60 pt-2.5 dark:border-slate-700/50">
+            <button
+              type="button"
+              disabled={isForceUpdate}
+              onClick={() => setFeedbackOpen(true)}
+              className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-[13px] font-semibold text-slate-700 transition hover:bg-sky-50 hover:text-sky-600 disabled:opacity-50 dark:text-slate-300 dark:hover:bg-sky-950/50 dark:hover:text-sky-300"
+            >
+              <MessageSquarePlus className="h-4 w-4 shrink-0 text-sky-500" />
+              <span className="truncate">Gửi góp ý</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                if (hasUpdate) {
+                  setUpdateModalOpen(true);
+                } else {
+                  setVersionMenuOpen((open) => !open);
+                }
+              }}
+              title={
+                hasUpdate && updateInfo?.latest
+                  ? `Có bản cập nhật mới: v${updateInfo.latest.version}`
+                  : 'Nhấn để kiểm tra cập nhật'
+              }
+              className="flex w-full items-center justify-between gap-2 rounded-xl bg-white/45 px-3 py-1.5 text-left text-[11px] transition hover:bg-white/80 dark:bg-slate-800/40 dark:hover:bg-slate-800/70"
+            >
+              <span className="truncate font-medium text-slate-500 dark:text-slate-400">
+                Phiên bản
+              </span>
+              <span className="inline-flex items-center gap-1.5 font-mono font-bold text-slate-700 dark:text-slate-200">
+                {hasUpdate && (
+                  <span className="h-2 w-2 rounded-full bg-rose-500" aria-label="Có bản mới" />
+                )}
+                v{version}
+              </span>
+            </button>
+          </div>
         </aside>
 
         {/* CENTER + RIGHT CONTENT AREA */}
@@ -982,6 +1026,13 @@ function AppShell() {
             setTermsOpen(false);
           }
         }}
+      />
+
+      <FeedbackModal
+        open={feedbackOpen}
+        version={version}
+        sysInfo={sysInfo}
+        onClose={() => setFeedbackOpen(false)}
       />
     </div>
   );
