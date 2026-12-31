@@ -7,6 +7,7 @@ import type {
   AppConfig,
   AudioHealthResponse,
   BackupOverview,
+  BloatwareAppItem,
   CertificateItem,
   CleanupRequest,
   CleanupResult,
@@ -769,6 +770,16 @@ export async function copyIsoToUsb(isoPath: string, driveLetter: string): Promis
 export async function launchVentoyTool(exePath?: string | null): Promise<void> {
   assertTauri();
   return invoke<void>('launch_ventoy_tool', { exePath: exePath ?? null });
+}
+
+export async function scanBloatwareApps(includeSystem: boolean): Promise<BloatwareAppItem[]> {
+  assertTauri();
+  return invoke<BloatwareAppItem[]>('scan_bloatware_apps', { includeSystem });
+}
+
+export async function removeBloatwareApps(packageNames: string[]): Promise<ActionResult> {
+  assertTauri();
+  return invoke<ActionResult>('remove_bloatware_apps', { packageNames });
 }
 
 

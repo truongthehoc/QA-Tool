@@ -2,9 +2,9 @@ pub mod commands;
 pub mod utils;
 
 use commands::{
-    agent, audio_fix, backup, diagnostics, domain, drivers, installer, license, network_fix,
-    office_fix, optimize, printer_fix, signing, system_info, tools, usb_boot, utilities,
-    windows_fixes,
+    agent, audio_fix, backup, debloat, diagnostics, domain, drivers, installer, license,
+    network_fix, office_fix, optimize, printer_fix, signing, system_info, tools, usb_boot,
+    utilities, windows_fixes,
 };
 use utils::{config, logger, offline, shell};
 
@@ -181,6 +181,8 @@ pub fn run() {
             optimize::run_cleanup,
             optimize::open_disk_cleanup,
             optimize::open_defrag_gui,
+            debloat::scan_bloatware_apps,
+            debloat::remove_bloatware_apps,
             tools::get_netfx_status,
             tools::install_netfx,
             license::get_windows_license_info,

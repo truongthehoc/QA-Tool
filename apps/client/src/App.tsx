@@ -44,6 +44,7 @@ import { UpdateModal } from './components/UpdateModal';
 import { ThemeProvider } from './context/ThemeContext';
 import { AudioFixPage } from './pages/AudioFixPage';
 import { BackupPage } from './pages/BackupPage';
+import { DebloatPage } from './pages/DebloatPage';
 import { DonatePage } from './pages/DonatePage';
 import { DomainPage } from './pages/DomainPage';
 import { DriverPage } from './pages/DriverPage';
@@ -85,6 +86,7 @@ type TabKey =
   | 'opt-windows'
   | 'opt-startup'
   | 'opt-cleanup'
+  | 'opt-debloat'
   | 'tool-netfx'
   | 'tool-license'
   | 'tool-domain'
@@ -116,6 +118,7 @@ const ADMIN_REQUIRED_TABS = new Set<TabKey>([
   'opt-windows',
   'opt-startup',
   'opt-cleanup',
+  'opt-debloat',
   'tool-domain',
   'tool-drivers',
   'tool-backup',
@@ -128,6 +131,7 @@ const OPTIMIZE_ITEMS: { key: TabKey; label: string; icon: typeof Monitor }[] = [
   { key: 'opt-windows', label: 'Windows', icon: Monitor },
   { key: 'opt-startup', label: 'Khởi chạy', icon: Rocket },
   { key: 'opt-cleanup', label: 'Dọn dẹp', icon: Trash2 },
+  { key: 'opt-debloat', label: 'Gỡ Bloatware', icon: ShieldAlert },
 ];
 
 const ADVANCED_ITEMS: { key: TabKey; label: string; icon: typeof Layers }[] = [
@@ -282,6 +286,7 @@ function AppShell() {
       { id: 'usb-boot', label: 'Tạo USB Boot Windows', description: 'Dual-Boot, UEFI/GPT, Legacy/MBR, Ventoy Multiboot', group: 'Nâng cao', keywords: 'usb boot iso uefi gpt mbr legacy dual ventoy windows 11 bypass', action: () => { setAdvancedOpen(true); navigateTab('tool-usb-boot'); } },
       { id: 'license', label: 'Bản quyền Windows & Office / Home→Pro', description: 'Kiểm tra kích hoạt Win + Office & nâng cấp Home lên Pro', group: 'Nâng cao', keywords: 'license key kich hoat win office 365 home pro upgrade', action: () => { setAdvancedOpen(true); setTab('tool-license'); } },
       { id: 'opt-cleanup', label: 'Dọn dẹp hệ thống', description: 'Xoá file tạm & giải phóng ổ đĩa', group: 'Tối ưu', keywords: 'clean temp disk', action: () => { setOptimizeOpen(true); setTab('opt-cleanup'); } },
+      { id: 'opt-debloat', label: 'Gỡ bỏ Bloatware', description: 'Gỡ ứng dụng Microsoft cài sẵn & phần mềm rác (3 mức An toàn/Đề xuất/Mạnh mẽ)', group: 'Tối ưu', keywords: 'debloat bloatware appx xoa app rac microsoft cortana xbox', action: () => { setOptimizeOpen(true); navigateTab('opt-debloat'); } },
       { id: 'opt-startup', label: 'Quản lý khởi chạy', description: 'Bật/tắt ứng dụng khởi động cùng Windows', group: 'Tối ưu', keywords: 'startup boot', action: () => { setOptimizeOpen(true); setTab('opt-startup'); } },
       { id: 'opt-windows', label: 'Tối ưu Windows', description: 'Tinh chỉnh hiệu năng Windows', group: 'Tối ưu', keywords: 'windows tweak', action: () => { setOptimizeOpen(true); setTab('opt-windows'); } },
       { id: 'netfx', label: '.NET Framework', description: 'Kiểm tra & cài đặt .NET Framework', group: 'Nâng cao', keywords: 'dotnet netfx', action: () => { setAdvancedOpen(true); setTab('tool-netfx'); } },
@@ -888,6 +893,9 @@ function AppShell() {
               )}
               {tab === 'opt-cleanup' && (
                 <OptimizeCleanupPage onLogUpdated={() => setLogTick((n) => n + 1)} />
+              )}
+              {tab === 'opt-debloat' && (
+                <DebloatPage onLogUpdated={() => setLogTick((n) => n + 1)} />
               )}
               {tab === 'tool-netfx' && (
                 <NetFxPage onLogUpdated={() => setLogTick((n) => n + 1)} />

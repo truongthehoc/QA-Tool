@@ -654,5 +654,18 @@ export interface PingResult {
   raw_output: string;
 }
 
+export interface BloatwareAppItem {
+  name: string;
+  package_name: string;
+  package_full_name: string;
+  version: string;
+  publisher: string;
+  size_mb: number;
+  app_type: 'optional' | 'system';
+  preset: 'safe' | 'recommended' | 'aggressive' | 'none';
+  description: string;
+  is_removable: boolean;
+}
+
 
 

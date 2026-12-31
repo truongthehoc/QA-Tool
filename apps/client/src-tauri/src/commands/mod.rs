@@ -1,6 +1,7 @@
 pub mod agent;
 pub mod audio_fix;
 pub mod backup;
+pub mod debloat;
 pub mod diagnostics;
 pub mod domain;
 pub mod drivers;
