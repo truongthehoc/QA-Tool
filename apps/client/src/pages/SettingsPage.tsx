@@ -18,6 +18,7 @@ import {
   ScrollText,
   Search,
   Server,
+  ShieldAlert,
   Sparkles,
   Sun,
   Trash2,
@@ -455,6 +456,33 @@ export function SettingsPage({
               <FolderOpen className="h-3.5 w-3.5" />
               Mở thư mục Backup
             </button>
+          </div>
+
+          <div className="space-y-2 rounded-xl border border-amber-200/80 bg-amber-50/60 p-4 text-xs leading-relaxed text-slate-700 dark:border-amber-900/50 dark:bg-amber-950/25 dark:text-slate-300">
+            <div className="flex items-center gap-1.5 font-semibold text-amber-900 dark:text-amber-300">
+              <ShieldAlert className="h-4 w-4 shrink-0" />
+              Điều khoản sử dụng, Miễn trừ trách nhiệm &amp; Quyền riêng tư
+            </div>
+            <ul className="list-disc space-y-1 pl-5">
+              <li>
+                <strong>QA AIO Tool</strong> được chia sẻ miễn phí phục vụ kỹ thuật viên{' '}
+                <strong>IT Helpdesk</strong> theo nguyên trạng (<em>&ldquo;AS IS&rdquo;</em>). Vui
+                lòng tự sao lưu dữ liệu quan trọng trước khi tạo USB Boot, Backup/Restore, reset
+                mạng hoặc chỉnh Registry.
+              </li>
+              <li>
+                Không phải sản phẩm chính thức của Microsoft; không chứa phần mềm crack/KMS trái
+                phép. Người dùng tự chịu trách nhiệm bản quyền phần mềm cài đặt trên thiết bị.
+              </li>
+              <li>
+                <strong>Quyền riêng tư:</strong> Không bao giờ thu thập file cá nhân, mật khẩu
+                Wi-Fi, tài khoản Domain hay product key về máy chủ. Nhật ký cục bộ lưu ngay trên
+                máy tại thư mục AppData.
+              </li>
+            </ul>
+            <p className="pt-1 text-[11px] text-slate-500 dark:text-slate-400">
+              © {new Date().getFullYear()} QA Solution. All rights reserved.
+            </p>
           </div>
         </section>
       )}

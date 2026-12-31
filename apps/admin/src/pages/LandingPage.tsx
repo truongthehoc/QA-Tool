@@ -19,6 +19,7 @@ import {
   ZoomIn,
 } from 'lucide-react';
 import { apiFetch } from '../api/client';
+import { LegalModal, type LegalDocType } from '../components/LegalModal';
 
 const GITHUB_RELEASES_URL = 'https://github.com/truongthehoc/QA-Tool/releases/latest';
 const VISIT_TRACK_KEY = 'qa_aio_tool_visit_tracked';
@@ -104,6 +105,7 @@ export function LandingPage() {
   const [screens, setScreens] = useState<LandingScreenshotItem[]>(DEFAULT_SCREENS);
   const [activeScreenId, setActiveScreenId] = useState<string>(DEFAULT_SCREENS[0].id);
   const [lightboxOpen, setLightboxOpen] = useState(false);
+  const [legalDoc, setLegalDoc] = useState<LegalDocType>(null);
 
   const activeScreen = screens.find((s) => s.id === activeScreenId) ?? screens[0] ?? DEFAULT_SCREENS[0];
 
@@ -505,17 +507,42 @@ export function LandingPage() {
 
       {/* Footer */}
       <footer className="border-t border-slate-200 bg-white px-4 py-8 sm:px-6">
-        <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-3 text-xs text-slate-500 sm:flex-row">
-          <div className="flex items-center gap-2">
-            <img src="/qa-logo.png" alt="QA" className="h-5 w-auto object-contain" />
-            <span className="font-semibold text-slate-700">QA AIO Tool</span>
-            <span>· Windows 10/11 (64-bit)</span>
+        <div className="mx-auto flex max-w-6xl flex-col gap-4 text-xs text-slate-500">
+          <div className="flex flex-col items-center justify-between gap-3 sm:flex-row">
+            <div className="flex items-center gap-2">
+              <img src="/qa-logo.png" alt="QA" className="h-5 w-auto object-contain" />
+              <span className="font-semibold text-slate-700">QA AIO Tool</span>
+              <span>· Windows 10/11 (64-bit)</span>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1">
+              <button
+                type="button"
+                onClick={() => setLegalDoc('terms')}
+                className="font-medium text-slate-600 transition hover:text-slate-900 hover:underline"
+              >
+                Điều khoản &amp; Miễn trừ
+              </button>
+              <button
+                type="button"
+                onClick={() => setLegalDoc('privacy')}
+                className="font-medium text-slate-600 transition hover:text-slate-900 hover:underline"
+              >
+                Chính sách riêng tư
+              </button>
+            </div>
           </div>
-          <div className="text-center text-slate-500 sm:text-right">
-            © {new Date().getFullYear()} <span className="font-semibold text-slate-700">QA Solution</span>. All rights reserved.
+
+          <div className="flex flex-col items-center justify-between gap-1.5 border-t border-slate-100 pt-4 text-center text-[11px] text-slate-500 sm:flex-row sm:text-left">
+            <span>Không phải sản phẩm chính thức của Microsoft. Miễn phí dành cho IT Helpdesk.</span>
+            <span>
+              © {new Date().getFullYear()} <span className="font-semibold text-slate-700">QA Solution</span>. All rights reserved.
+            </span>
           </div>
         </div>
       </footer>
+
+      <LegalModal docType={legalDoc} onClose={() => setLegalDoc(null)} />
 
       {/* Lightbox Modal */}
       {lightboxOpen && (
