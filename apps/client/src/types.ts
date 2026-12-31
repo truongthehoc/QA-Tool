@@ -383,6 +383,8 @@ export interface InstalledDriverItem {
   inf_name: string;
   recommendation: DriverRecommendation;
   recommendation_reason: string;
+  hardware_id?: string | null;
+  instance_id?: string | null;
 }
 
 export interface DriverScanResult {

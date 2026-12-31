@@ -104,6 +104,8 @@ pub fn run() {
             drivers::remove_ghost_devices,
             drivers::set_driver_update_policy,
             drivers::open_driver_utility,
+            drivers::restart_pnp_device,
+            drivers::update_driver_via_catalog,
             usb_boot::list_usb_drives,
             usb_boot::inspect_iso_file,
             usb_boot::create_windows_boot_usb,

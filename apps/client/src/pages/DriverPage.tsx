@@ -31,10 +31,12 @@ import {
   isTauriRuntime,
   openDriverUtility,
   removeGhostDevices,
+  restartPnpDevice,
   restoreDriversFromFolder,
   scanCleanupCandidates,
   scanSystemDrivers,
   setDriverUpdatePolicy,
+  updateDriverViaCatalog,
 } from '../services/tauri';
 import type {
   ActionResult,
@@ -93,6 +95,7 @@ export function DriverPage({ onLogUpdated }: DriverPageProps) {
   const [scanning, setScanning] = useState(false);
   const [checkingUpdates, setCheckingUpdates] = useState(false);
   const [installingUpdates, setInstallingUpdates] = useState(false);
+  const [deviceActionKey, setDeviceActionKey] = useState<string | null>(null);
   const [checkedOnce, setCheckedOnce] = useState(false);
 
   // Tab 2: Backup & Restore
@@ -276,6 +279,44 @@ export function DriverPage({ onLogUpdated }: DriverPageProps) {
       setError(err instanceof Error ? err.message : String(err));
     } finally {
       setInstallingUpdates(false);
+    }
+  };
+
+  const handleRestartDevice = async (deviceName: string, instanceId: string) => {
+    setError(null);
+    setResult(null);
+    setDeviceActionKey(`restart:${instanceId}`);
+    try {
+      const res = await restartPnpDevice(instanceId);
+      setResult(res);
+      onLogUpdated?.();
+      if (res.ok) {
+        const scanRes = await scanSystemDrivers().catch(() => null);
+        if (scanRes) setScan(scanRes);
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : `${deviceName}: ${String(err)}`);
+    } finally {
+      setDeviceActionKey(null);
+    }
+  };
+
+  const handleDirectUpdate = async (deviceName: string, hardwareId: string) => {
+    setError(null);
+    setResult(null);
+    setDeviceActionKey(`upd:${hardwareId}`);
+    try {
+      const res = await updateDriverViaCatalog(deviceName, hardwareId);
+      setResult(res);
+      onLogUpdated?.();
+      if (res.ok) {
+        const scanRes = await scanSystemDrivers().catch(() => null);
+        if (scanRes) setScan(scanRes);
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setDeviceActionKey(null);
     }
   };
 
@@ -688,25 +729,79 @@ export function DriverPage({ onLogUpdated }: DriverPageProps) {
                 <AlertTriangle className="h-4 w-4" />
                 Thiết bị đang thiếu driver / báo lỗi — Bắt buộc cài ({scan.problem_devices.length})
               </div>
-              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                {scan.problem_devices.map((dev, idx) => (
-                  <div
-                    key={`${dev.device_name}-${idx}`}
-                    className="flex items-center justify-between gap-2 rounded-xl border border-rose-200 bg-rose-50/70 px-3 py-2 text-xs dark:border-rose-900/50 dark:bg-rose-950/30"
-                  >
-                    <div className="min-w-0">
-                      <div className="truncate font-semibold text-rose-900 dark:text-rose-200">
-                        {dev.device_name}
+              <div className="grid grid-cols-1 gap-2.5">
+                {scan.problem_devices.map((dev, idx) => {
+                  const isRestarting = deviceActionKey === `restart:${dev.instance_id}`;
+                  const isUpdating = deviceActionKey === `upd:${dev.hardware_id}`;
+                  return (
+                    <div
+                      key={`${dev.device_name}-${idx}`}
+                      className="flex flex-wrap items-center justify-between gap-2.5 rounded-xl border border-rose-200 bg-rose-50/70 px-3.5 py-2.5 text-xs dark:border-rose-900/50 dark:bg-rose-950/30"
+                    >
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="font-semibold text-rose-900 dark:text-rose-200">
+                            {dev.device_name}
+                          </span>
+                          <span className="shrink-0 rounded bg-rose-200/80 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-rose-900">
+                            {dev.status}
+                          </span>
+                        </div>
+                        <div className="mt-0.5 text-[11px] text-rose-700 dark:text-rose-400">
+                          {dev.device_class} {dev.manufacturer ? `· ${dev.manufacturer}` : ''}
+                          {dev.hardware_id ? ` · ${dev.hardware_id}` : ''}
+                        </div>
                       </div>
-                      <div className="text-[11px] text-rose-700 dark:text-rose-400">
-                        {dev.device_class} {dev.manufacturer ? `· ${dev.manufacturer}` : ''}
+
+                      <div className="flex shrink-0 flex-wrap items-center gap-1.5">
+                        {dev.instance_id && (
+                          <button
+                            type="button"
+                            disabled={deviceActionKey !== null}
+                            onClick={() => void handleRestartDevice(dev.device_name, dev.instance_id!)}
+                            className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                          >
+                            {isRestarting ? (
+                              <Loader2 className="h-3 w-3 animate-spin" />
+                            ) : (
+                              <RotateCcw className="h-3 w-3" />
+                            )}
+                            Khởi động lại
+                          </button>
+                        )}
+                        {dev.hardware_id && (
+                          <>
+                            <button
+                              type="button"
+                              disabled={deviceActionKey !== null}
+                              onClick={() => void handleDirectUpdate(dev.device_name, dev.hardware_id!)}
+                              className="inline-flex items-center gap-1 rounded-lg bg-rose-600 px-2.5 py-1.5 text-[11px] font-semibold text-white hover:bg-rose-700 disabled:opacity-50"
+                            >
+                              {isUpdating ? (
+                                <Loader2 className="h-3 w-3 animate-spin" />
+                              ) : (
+                                <Download className="h-3 w-3" />
+                              )}
+                              Cập nhật trực tiếp
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                void openDriverUtility(
+                                  `https://www.catalog.update.microsoft.com/Search.aspx?q=${encodeURIComponent(dev.hardware_id!)}`
+                                )
+                              }
+                              className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-white px-2.5 py-1.5 text-[11px] font-medium text-rose-700 hover:bg-rose-50 dark:border-rose-800 dark:bg-slate-900 dark:text-rose-300"
+                            >
+                              <ExternalLink className="h-3 w-3" />
+                              Catalog
+                            </button>
+                          </>
+                        )}
                       </div>
                     </div>
-                    <span className="shrink-0 rounded bg-rose-200/80 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-rose-900">
-                      {dev.status}
-                    </span>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             </div>
           )}
@@ -716,9 +811,12 @@ export function DriverPage({ onLogUpdated }: DriverPageProps) {
               <div className="text-sm font-bold text-slate-900 dark:text-white">
                 Đánh giá Driver chính đang cài ({scan.key_drivers.length})
               </div>
-              <div className="max-h-80 divide-y divide-slate-200/60 overflow-y-auto rounded-xl border border-slate-200/70 dark:divide-slate-700/60 dark:border-slate-700/60">
+              <div className="max-h-96 divide-y divide-slate-200/60 overflow-y-auto rounded-xl border border-slate-200/70 dark:divide-slate-700/60 dark:border-slate-700/60">
                 {scan.key_drivers.map((drv, idx) => {
                   const badge = recommendationBadge(drv.recommendation);
+                  const needsAction =
+                    drv.recommendation === 'recommended' || drv.recommendation === 'required';
+                  const isUpdating = deviceActionKey === `upd:${drv.hardware_id}`;
                   return (
                     <div
                       key={`${drv.device_class}-${drv.device_name}-${idx}`}
@@ -742,7 +840,7 @@ export function DriverPage({ onLogUpdated }: DriverPageProps) {
                           {drv.inf_name ? ` · ${drv.inf_name}` : ''}
                         </div>
                       </div>
-                      <div className="flex shrink-0 items-center gap-2">
+                      <div className="flex shrink-0 flex-wrap items-center gap-2">
                         <span className="font-mono text-[11px] text-slate-700 dark:text-slate-300">
                           {drv.driver_version || '—'}
                         </span>
@@ -753,6 +851,35 @@ export function DriverPage({ onLogUpdated }: DriverPageProps) {
                           <span title="Driver đã ký số WHQL">
                             <ShieldCheck className="h-3.5 w-3.5 text-emerald-500" />
                           </span>
+                        )}
+                        {needsAction && drv.hardware_id && (
+                          <div className="flex items-center gap-1">
+                            <button
+                              type="button"
+                              disabled={deviceActionKey !== null}
+                              onClick={() => void handleDirectUpdate(drv.device_name, drv.hardware_id!)}
+                              className="inline-flex items-center gap-1 rounded-lg bg-sky-600 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-sky-700 disabled:opacity-50"
+                            >
+                              {isUpdating ? (
+                                <Loader2 className="h-3 w-3 animate-spin" />
+                              ) : (
+                                <Download className="h-3 w-3" />
+                              )}
+                              Cập nhật
+                            </button>
+                            <button
+                              type="button"
+                              title="Mở Microsoft Update Catalog theo Hardware ID"
+                              onClick={() =>
+                                void openDriverUtility(
+                                  `https://www.catalog.update.microsoft.com/Search.aspx?q=${encodeURIComponent(drv.hardware_id!)}`
+                                )
+                              }
+                              className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2 py-1 text-[11px] font-medium text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
+                            >
+                              <ExternalLink className="h-3 w-3" />
+                            </button>
+                          </div>
                         )}
                       </div>
                     </div>

@@ -513,6 +513,19 @@ export async function openDriverUtility(utility: string): Promise<void> {
   return invoke<void>('open_driver_utility', { utility });
 }
 
+export async function restartPnpDevice(instanceId: string): Promise<ActionResult> {
+  assertTauri();
+  return invoke<ActionResult>('restart_pnp_device', { instanceId });
+}
+
+export async function updateDriverViaCatalog(
+  deviceName: string,
+  hardwareId: string
+): Promise<ActionResult> {
+  assertTauri();
+  return invoke<ActionResult>('update_driver_via_catalog', { deviceName, hardwareId });
+}
+
 export async function getBackupOverview(): Promise<BackupOverview> {
   assertTauri();
   return invoke<BackupOverview>('get_backup_overview');

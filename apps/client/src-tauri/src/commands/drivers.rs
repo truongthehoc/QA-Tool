@@ -34,6 +34,10 @@ pub struct InstalledDriverItem {
     pub inf_name: String,
     pub recommendation: String, // "required" | "recommended" | "stable"
     pub recommendation_reason: String,
+    #[serde(default)]
+    pub hardware_id: Option<String>,
+    #[serde(default)]
+    pub instance_id: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -299,9 +303,33 @@ fn is_old_driver_date(date_str: &Option<String>) -> bool {
     false
 }
 
+fn is_windows_inbox_driver(item: &InstalledDriverItem) -> bool {
+    let inf_l = item.inf_name.trim().to_lowercase();
+    let mfg_l = item.manufacturer.trim().to_lowercase();
+    let date_s = item.driver_date.as_deref().unwrap_or("");
+    if date_s == "2006-06-21" {
+        return true;
+    }
+    if !inf_l.is_empty() && !inf_l.starts_with("oem") && mfg_l.contains("microsoft") {
+        return true;
+    }
+    matches!(
+        inf_l.as_str(),
+        "bth.inf"
+            | "tdibth.inf"
+            | "bthleenum.inf"
+            | "bthpan.inf"
+            | "netvwifibus.inf"
+            | "ndisvirtualbus.inf"
+            | "hdaudio.inf"
+            | "usbaudio.inf"
+    )
+}
+
 fn classify_installed_driver(item: &mut InstalledDriverItem) {
     let name_l = item.device_name.to_lowercase();
     let mfg_l = item.manufacturer.to_lowercase();
+    let inf_l = item.inf_name.trim().to_lowercase();
 
     if item.status != "OK" {
         item.recommendation = "required".to_string();
@@ -317,6 +345,14 @@ fn classify_installed_driver(item: &mut InstalledDriverItem) {
         return;
     }
 
+    // Do not falsely flag built-in Windows inbox system drivers (e.g. bth.inf, tdibth.inf, 2006-06-21)
+    if is_windows_inbox_driver(item) {
+        item.recommendation = "stable".to_string();
+        item.recommendation_reason =
+            "Driver hệ thống mặc định của Windows — đang ổn định, không cần cập nhật.".to_string();
+        return;
+    }
+
     if !item.is_signed {
         item.recommendation = "recommended".to_string();
         item.recommendation_reason = "Driver chưa ký số WHQL — nên ưu tiên bản chính chủ.".to_string();
@@ -324,11 +360,11 @@ fn classify_installed_driver(item: &mut InstalledDriverItem) {
     }
 
     if (mfg_l.contains("microsoft") && (item.device_class == "Net" || item.device_class == "Display"))
-        || is_old_driver_date(&item.driver_date)
+        || (inf_l.starts_with("oem") && is_old_driver_date(&item.driver_date))
     {
         item.recommendation = "recommended".to_string();
-        item.recommendation_reason = if is_old_driver_date(&item.driver_date) {
-            "Phiên bản driver khá cũ — có thể cân nhắc cập nhật nếu gặp lỗi.".to_string()
+        item.recommendation_reason = if inf_l.starts_with("oem") && is_old_driver_date(&item.driver_date) {
+            "Phiên bản driver hãng khá cũ — có thể bấm cập nhật trực tiếp nếu cần.".to_string()
         } else {
             "Đang dùng driver mặc định Microsoft — bản hãng có thể tối ưu hơn.".to_string()
         };
@@ -432,6 +468,13 @@ $vendorObj = [PSCustomObject]@{
 $problemRaw = @(Get-PnpDevice -PresentOnly -ErrorAction SilentlyContinue | Where-Object { $_.Status -ne 'OK' -and $_.FriendlyName })
 $problems = @()
 foreach ($p in ($problemRaw | Select-Object -First 30)) {
+  $hwId = $null
+  try {
+    $prop = Get-PnpDeviceProperty -InstanceId $p.InstanceId -KeyName 'DEVPKEY_Device_HardwareIds' -ErrorAction SilentlyContinue
+    if ($prop -and $prop.Data) {
+      $hwId = [string](@($prop.Data)[0])
+    }
+  } catch {}
   $problems += [PSCustomObject]@{
     device_name = [string]$p.FriendlyName
     device_class = if ($p.Class) { [string]$p.Class } else { 'Other' }
@@ -443,6 +486,8 @@ foreach ($p in ($problemRaw | Select-Object -First 30)) {
     inf_name = ''
     recommendation = 'required'
     recommendation_reason = ''
+    hardware_id = $hwId
+    instance_id = if ($p.InstanceId) { [string]$p.InstanceId } else { $null }
   }
 }
 
@@ -472,6 +517,8 @@ foreach ($d in $signedRaw) {
     inf_name = if ($d.InfName) { [string]$d.InfName } else { '' }
     recommendation = 'stable'
     recommendation_reason = ''
+    hardware_id = if ($d.HardWareID) { [string]$d.HardWareID } else { $null }
+    instance_id = if ($d.DeviceID) { [string]$d.DeviceID } else { $null }
   }
 }
 
@@ -1735,4 +1782,230 @@ pub fn open_driver_utility(utility: String) -> Result<(), String> {
     result
         .map(|_| ())
         .map_err(|e| format!("Không thể mở tiện ích `{}`: {}", utility, e))
+}
+
+#[tauri::command]
+pub async fn restart_pnp_device(instance_id: String) -> Result<ActionResult, String> {
+    let started = Instant::now();
+    let inst = instance_id.trim().to_string();
+    if inst.is_empty() {
+        return Err("Không xác định được Instance ID của thiết bị.".to_string());
+    }
+
+    if !shell::is_elevated() {
+        return Ok(finalize_result(
+            "restart_pnp_device",
+            false,
+            "Cần quyền Administrator để khởi động lại thiết bị.".to_string(),
+            vec![StepResult {
+                label: "Kiểm tra quyền Administrator".to_string(),
+                status: "error".to_string(),
+                detail: "Hãy bấm 'Cấp quyền Admin' ở thanh trên cùng rồi thử lại.".to_string(),
+            }],
+            started,
+            None,
+        ));
+    }
+
+    tauri::async_runtime::spawn_blocking(move || {
+        let mut steps = Vec::new();
+        let restart_out = shell::run_hidden("pnputil.exe", &["/restart-device", &inst])?;
+        let scan_out = shell::run_hidden("pnputil.exe", &["/scan-devices"]).ok();
+
+        let ok = restart_out.success;
+        let detail = if restart_out.stdout.is_empty() {
+            restart_out.stderr.clone()
+        } else {
+            restart_out.stdout.clone()
+        };
+        steps.push(StepResult {
+            label: "Khởi động lại thiết bị (pnputil /restart-device)".to_string(),
+            status: if ok { "success" } else { "error" }.to_string(),
+            detail: detail.clone(),
+        });
+        if let Some(sc) = scan_out {
+            steps.push(StepResult {
+                label: "Quét lại phần cứng (pnputil /scan-devices)".to_string(),
+                status: if sc.success { "success" } else { "warning" }.to_string(),
+                detail: if sc.stdout.is_empty() { sc.stderr } else { sc.stdout },
+            });
+        }
+
+        let msg = if ok {
+            "Đã khởi động lại và quét lại thiết bị thành công.".to_string()
+        } else {
+            format!(
+                "Không thể khởi động lại thiết bị ({}). Nếu đây là card mạng ảo VPN (VD: Fortinet/OpenVPN), hãy cài lại hoặc mở phần mềm VPN tương ứng.",
+                detail
+            )
+        };
+        Ok(finalize_result("restart_pnp_device", ok, msg, steps, started, None))
+    })
+    .await
+    .map_err(|e| format!("Lỗi khởi động lại thiết bị: {}", e))?
+}
+
+#[tauri::command]
+pub async fn update_driver_via_catalog(
+    device_name: String,
+    hardware_id: String,
+) -> Result<ActionResult, String> {
+    let started = Instant::now();
+    let hw = hardware_id.trim().to_string();
+    let name = device_name.trim().to_string();
+    if hw.is_empty() {
+        return Err("Thiết bị không có Hardware ID để tìm trên Microsoft Update Catalog.".to_string());
+    }
+
+    if !shell::is_elevated() {
+        return Ok(finalize_result(
+            "update_driver_via_catalog",
+            false,
+            "Cần quyền Administrator để tải và cài đặt driver.".to_string(),
+            vec![StepResult {
+                label: "Kiểm tra quyền Administrator".to_string(),
+                status: "error".to_string(),
+                detail: "Hãy bấm 'Cấp quyền Admin' ở thanh trên cùng rồi thử lại.".to_string(),
+            }],
+            started,
+            None,
+        ));
+    }
+
+    let catalog_url = build_catalog_url(&hw);
+
+    tauri::async_runtime::spawn_blocking(move || {
+        let mut steps = Vec::new();
+        let script = r#"
+$ErrorActionPreference = 'Stop'
+$ProgressPreference = 'SilentlyContinue'
+[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+
+$hw = $env:QA_HW_ID
+$encoded = [System.Uri]::EscapeDataString($hw)
+$searchUrl = "https://www.catalog.update.microsoft.com/Search.aspx?q=$encoded"
+$tmpDir = Join-Path $env:TEMP ("qa_drv_" + [guid]::NewGuid().ToString('N'))
+New-Item -Path $tmpDir -ItemType Directory -Force | Out-Null
+
+try {
+  $resp = Invoke-WebRequest -Uri $searchUrl -UseBasicParsing -TimeoutSec 25
+  $html = [string]$resp.Content
+  $m = [regex]::Match($html, 'id="([a-fA-F0-9]{8}-[a-fA-F0-9]{4}-[a-fA-F0-9]{4}-[a-fA-F0-9]{4}-[a-fA-F0-9]{12})_R')
+  if (-not $m.Success) {
+    $m = [regex]::Match($html, '([a-fA-F0-9]{8}-[a-fA-F0-9]{4}-[a-fA-F0-9]{4}-[a-fA-F0-9]{4}-[a-fA-F0-9]{12})')
+  }
+  if (-not $m.Success) {
+    throw "NOT_FOUND"
+  }
+  $updateId = $m.Groups[1].Value
+
+  $payload = "[{`"size`":0,`"languages`":`"`",`"uidInfo`":`"$updateId`",`"updateID`":`"$updateId`"}]"
+  $dlResp = Invoke-WebRequest -Uri 'https://www.catalog.update.microsoft.com/DownloadDialog.aspx' `
+    -Method Post `
+    -Body @{ updateIDs = $payload } `
+    -UseBasicParsing `
+    -TimeoutSec 25
+  $dlHtml = [string]$dlResp.Content
+  $cabMatch = [regex]::Match($dlHtml, 'https?://[^''"\s]+\.cab')
+  if (-not $cabMatch.Success) {
+    throw "NO_CAB"
+  }
+  $cabUrl = $cabMatch.Value
+  $cabFile = Join-Path $tmpDir 'driver.cab'
+  $extDir = Join-Path $tmpDir 'extract'
+  New-Item -Path $extDir -ItemType Directory -Force | Out-Null
+
+  Invoke-WebRequest -Uri $cabUrl -OutFile $cabFile -UseBasicParsing -TimeoutSec 120
+  & expand.exe -F:* $cabFile $extDir | Out-Null
+  if ($LASTEXITCODE -ne 0) {
+    throw "EXPAND_FAIL:$LASTEXITCODE"
+  }
+  $infs = @(Get-ChildItem -Path $extDir -Filter '*.inf' -Recurse -File -ErrorAction SilentlyContinue)
+  if ($infs.Count -eq 0) {
+    throw "NO_INF"
+  }
+  $pnpOut = (& pnputil.exe /add-driver (Join-Path $extDir '*.inf') /subdirs /install 2>&1) -join "`n"
+  $pnpCode = $LASTEXITCODE
+  & pnputil.exe /scan-devices | Out-Null
+
+  [PSCustomObject]@{
+    ok = ($pnpCode -eq 0 -or $pnpCode -eq 3010)
+    code = $pnpCode
+    update_id = $updateId
+    cab_url = $cabUrl
+    inf_count = $infs.Count
+    output = if ($pnpOut.Length -gt 600) { $pnpOut.Substring(0, 600) } else { $pnpOut }
+  } | ConvertTo-Json -Compress
+} finally {
+  Remove-Item -LiteralPath $tmpDir -Recurse -Force -ErrorAction SilentlyContinue
+}
+"#;
+
+        let out = shell::run_powershell_with_env(script, &[("QA_HW_ID", &hw)])?;
+        if !out.success || out.stdout.trim().is_empty() {
+            let err_raw = if out.stderr.is_empty() { &out.stdout } else { &out.stderr };
+            let friendly = if err_raw.contains("NOT_FOUND") {
+                format!(
+                    "Không tìm thấy gói driver WHQL tự động trên Microsoft Update Catalog cho \"{}\" ({}). Bạn có thể bấm nút 'Catalog' để kiểm tra thủ công hoặc cài từ bộ cài phần mềm hãng.",
+                    name, hw
+                )
+            } else if err_raw.contains("NO_CAB") {
+                format!(
+                    "Tìm thấy mã cập nhật nhưng không trích xuất được link tải .cab tự động. Hãy bấm 'Catalog' để tải trực tiếp: {}",
+                    catalog_url
+                )
+            } else {
+                format!("Không thể cập nhật tự động \"{}\": {}", name, err_raw)
+            };
+            steps.push(StepResult {
+                label: format!("Tìm & cài driver WHQL cho {}", name),
+                status: "error".to_string(),
+                detail: friendly.clone(),
+            });
+            return Ok(finalize_result(
+                "update_driver_via_catalog",
+                false,
+                friendly,
+                steps,
+                started,
+                None,
+            ));
+        }
+
+        #[derive(Deserialize)]
+        struct CatRes {
+            ok: bool,
+            code: i32,
+            update_id: String,
+            inf_count: usize,
+            output: String,
+        }
+        let parsed: CatRes = serde_json::from_str(extract_json_object(&out.stdout))
+            .map_err(|e| format!("Lỗi đọc kết quả cập nhật Catalog: {}", e))?;
+
+        steps.push(StepResult {
+            label: format!("Tải & cài gói WHQL ({} file .inf)", parsed.inf_count),
+            status: if parsed.ok { "success" } else { "error" }.to_string(),
+            detail: format!("UpdateID: {} · Mã: {}\n{}", parsed.update_id, parsed.code, parsed.output),
+        });
+
+        let msg = if parsed.ok && parsed.code == 3010 {
+            format!("Đã cài đặt driver WHQL mới cho \"{}\". Vui lòng khởi động lại máy để hoàn tất!", name)
+        } else if parsed.ok {
+            format!("Đã cập nhật trực tiếp driver WHQL cho \"{}\" thành công!", name)
+        } else {
+            format!("Cài đặt driver cho \"{}\" trả về mã {}.", name, parsed.code)
+        };
+
+        Ok(finalize_result(
+            "update_driver_via_catalog",
+            parsed.ok,
+            msg,
+            steps,
+            started,
+            None,
+        ))
+    })
+    .await
+    .map_err(|e| format!("Lỗi tác vụ cập nhật driver qua Catalog: {}", e))?
 }
