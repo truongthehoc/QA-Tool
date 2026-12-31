@@ -11,20 +11,7 @@ import { AppError } from '../../utils/errors';
 export const publicFeedbackRouter = Router();
 export const adminFeedbackRouter = Router();
 
-interface FeedbackRow {
-  id: bigint | number;
-  category: FeedbackCategory;
-  title: string;
-  message: string;
-  contact: string | null;
-  client_version: string | null;
-  hostname: string | null;
-  os_version: string | null;
-  status: FeedbackStatus;
-  admin_note: string | null;
-  created_at: Date | string;
-  updated_at: Date | string;
-}
+const FEEDBACK_STORAGE_KEY = 'user_feedbacks';
 
 const VALID_CATEGORIES = ['feature', 'bug', 'improvement', 'other'] as const;
 const VALID_STATUSES = ['new', 'reviewing', 'done', 'dismissed'] as const;
@@ -56,63 +43,32 @@ const updateFeedbackSchema = z
     message: 'Cần cung cấp trạng thái hoặc ghi chú để cập nhật',
   });
 
-let ensureTablePromise: Promise<void> | null = null;
-
 /**
- * Ensures the `feedbacks` table exists on MySQL even if the host environment
- * deployed the API without manually running `prisma db push`.
+ * Stores user feedback inside the existing `site_settings` table (`LongText`)
+ * so it works immediately on every MySQL/MariaDB deployment without requiring
+ * CREATE TABLE DDL privileges or manual `prisma db push`.
  */
-async function ensureFeedbackTable(): Promise<void> {
-  if (!ensureTablePromise) {
-    ensureTablePromise = prisma
-      .$executeRawUnsafe(`
-        CREATE TABLE IF NOT EXISTS feedbacks (
-          id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
-          category ENUM('feature', 'bug', 'improvement', 'other') NOT NULL DEFAULT 'feature',
-          title VARCHAR(160) NOT NULL,
-          message TEXT NOT NULL,
-          contact VARCHAR(191) NULL,
-          client_version VARCHAR(32) NULL,
-          hostname VARCHAR(128) NULL,
-          os_version VARCHAR(128) NULL,
-          status ENUM('new', 'reviewing', 'done', 'dismissed') NOT NULL DEFAULT 'new',
-          admin_note TEXT NULL,
-          created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
-          updated_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
-          PRIMARY KEY (id),
-          INDEX idx_feedbacks_status_created (status, created_at),
-          INDEX idx_feedbacks_category_created (category, created_at),
-          INDEX idx_feedbacks_created_at (created_at)
-        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-      `)
-      .then(() => undefined)
-      .catch((err) => {
-        ensureTablePromise = null;
-        throw err;
-      });
+async function readAllFeedbacks(): Promise<FeedbackDTO[]> {
+  const row = await prisma.siteSetting.findUnique({
+    where: { key: FEEDBACK_STORAGE_KEY },
+    select: { valueJson: true },
+  });
+  if (!row?.valueJson) return [];
+  try {
+    const parsed = JSON.parse(row.valueJson) as unknown;
+    return Array.isArray(parsed) ? (parsed as FeedbackDTO[]) : [];
+  } catch {
+    return [];
   }
-  await ensureTablePromise;
 }
 
-function toIso(value: Date | string): string {
-  return value instanceof Date ? value.toISOString() : new Date(value).toISOString();
-}
-
-function toFeedbackDTO(row: FeedbackRow): FeedbackDTO {
-  return {
-    id: Number(row.id),
-    category: row.category,
-    title: row.title,
-    message: row.message,
-    contact: row.contact ?? null,
-    client_version: row.client_version ?? null,
-    hostname: row.hostname ?? null,
-    os_version: row.os_version ?? null,
-    status: row.status,
-    admin_note: row.admin_note ?? null,
-    created_at: toIso(row.created_at),
-    updated_at: toIso(row.updated_at),
-  };
+async function writeAllFeedbacks(items: FeedbackDTO[]): Promise<void> {
+  const valueJson = JSON.stringify(items);
+  await prisma.siteSetting.upsert({
+    where: { key: FEEDBACK_STORAGE_KEY },
+    update: { valueJson },
+    create: { key: FEEDBACK_STORAGE_KEY, valueJson },
+  });
 }
 
 // Public: POST /api/v1/feedback
@@ -121,26 +77,33 @@ publicFeedbackRouter.post(
   feedbackLimiter,
   validate(createFeedbackSchema, 'body'),
   asyncHandler(async (req, res) => {
-    await ensureFeedbackTable();
-
     const body = req.body as z.infer<typeof createFeedbackSchema>;
-    const contact = body.contact?.trim() || null;
-    const clientVersion = body.client_version?.trim() || null;
-    const hostname = body.hostname?.trim() || null;
-    const osVersion = body.os_version?.trim() || null;
+    const now = new Date().toISOString();
 
-    await prisma.$executeRaw`
-      INSERT INTO feedbacks (category, title, message, contact, client_version, hostname, os_version, status)
-      VALUES (${body.category}, ${body.title}, ${body.message}, ${contact}, ${clientVersion}, ${hostname}, ${osVersion}, 'new')
-    `;
+    const items = await readAllFeedbacks();
+    const nextId = items.reduce((max, item) => (item.id > max ? item.id : max), 0) + 1;
 
-    const [inserted] = await prisma.$queryRaw<{ id: bigint | number }[]>`
-      SELECT LAST_INSERT_ID() AS id
-    `;
+    const entry: FeedbackDTO = {
+      id: nextId,
+      category: body.category,
+      title: body.title,
+      message: body.message,
+      contact: body.contact?.trim() || null,
+      client_version: body.client_version?.trim() || null,
+      hostname: body.hostname?.trim() || null,
+      os_version: body.os_version?.trim() || null,
+      status: 'new',
+      admin_note: null,
+      created_at: now,
+      updated_at: now,
+    };
+
+    items.unshift(entry);
+    await writeAllFeedbacks(items);
 
     res.status(201).json({
       ok: true,
-      id: inserted ? Number(inserted.id) : null,
+      id: entry.id,
     });
   })
 );
@@ -153,8 +116,6 @@ adminFeedbackRouter.get(
   '/',
   validate(listFeedbackQuerySchema, 'query'),
   asyncHandler(async (req, res) => {
-    await ensureFeedbackTable();
-
     const { status, category, q, page, limit } = req.query as unknown as {
       status?: FeedbackStatus;
       category?: FeedbackCategory;
@@ -163,66 +124,45 @@ adminFeedbackRouter.get(
       limit: number;
     };
 
-    const clauses: string[] = [];
-    const params: unknown[] = [];
-
-    if (status) {
-      clauses.push('status = ?');
-      params.push(status);
-    }
-    if (category) {
-      clauses.push('category = ?');
-      params.push(category);
-    }
-    if (q) {
-      const pattern = `%${q}%`;
-      clauses.push('(title LIKE ? OR message LIKE ? OR contact LIKE ? OR hostname LIKE ?)');
-      params.push(pattern, pattern, pattern, pattern);
-    }
-
-    const whereSql = clauses.length > 0 ? `WHERE ${clauses.join(' AND ')}` : '';
-    const offset = (page - 1) * limit;
-
-    const countRows = await prisma.$queryRawUnsafe<{ total: bigint | number }[]>(
-      `SELECT COUNT(*) AS total FROM feedbacks ${whereSql}`,
-      ...params
-    );
-    const total = Number(countRows[0]?.total ?? 0);
-
-    const rows = await prisma.$queryRawUnsafe<FeedbackRow[]>(
-      `
-        SELECT id, category, title, message, contact, client_version, hostname, os_version, status, admin_note, created_at, updated_at
-        FROM feedbacks
-        ${whereSql}
-        ORDER BY created_at DESC, id DESC
-        LIMIT ? OFFSET ?
-      `,
-      ...params,
-      limit,
-      offset
-    );
-
-    const statusCountsRows = await prisma.$queryRaw<{ status: FeedbackStatus; cnt: bigint | number }[]>`
-      SELECT status, COUNT(*) AS cnt FROM feedbacks GROUP BY status
-    `;
+    const all = await readAllFeedbacks();
 
     const counts: FeedbackCounts = {
-      total: 0,
+      total: all.length,
       new: 0,
       reviewing: 0,
       done: 0,
       dismissed: 0,
     };
-    for (const r of statusCountsRows) {
-      const n = Number(r.cnt);
-      counts.total += n;
-      if (r.status in counts) {
-        counts[r.status] = n;
+    for (const item of all) {
+      if (item.status in counts) {
+        counts[item.status] += 1;
       }
     }
 
+    const needle = q?.toLowerCase() ?? '';
+    const filtered = all.filter((item) => {
+      if (status && item.status !== status) return false;
+      if (category && item.category !== category) return false;
+      if (needle) {
+        const hay = [item.title, item.message, item.contact ?? '', item.hostname ?? '']
+          .join(' ')
+          .toLowerCase();
+        if (!hay.includes(needle)) return false;
+      }
+      return true;
+    });
+
+    filtered.sort((a, b) => {
+      const tDiff = new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
+      return tDiff !== 0 ? tDiff : b.id - a.id;
+    });
+
+    const total = filtered.length;
+    const start = (page - 1) * limit;
+    const pageItems = filtered.slice(start, start + limit);
+
     res.json({
-      data: rows.map(toFeedbackDTO),
+      data: pageItems,
       counts,
       meta: {
         page,
@@ -239,43 +179,31 @@ adminFeedbackRouter.patch(
   '/:id',
   validate(updateFeedbackSchema, 'body'),
   asyncHandler(async (req, res) => {
-    await ensureFeedbackTable();
-
     const idNum = Number(req.params.id);
     if (!Number.isInteger(idNum) || idNum <= 0) {
       throw new AppError(400, 'INVALID_ID', 'ID góp ý không hợp lệ.');
     }
 
     const body = req.body as z.infer<typeof updateFeedbackSchema>;
-    const existing = await prisma.$queryRaw<FeedbackRow[]>`
-      SELECT id, category, title, message, contact, client_version, hostname, os_version, status, admin_note, created_at, updated_at
-      FROM feedbacks
-      WHERE id = ${BigInt(idNum)}
-      LIMIT 1
-    `;
+    const items = await readAllFeedbacks();
+    const idx = items.findIndex((item) => item.id === idNum);
 
-    if (existing.length === 0) {
+    if (idx === -1) {
       throw new AppError(404, 'NOT_FOUND', 'Không tìm thấy góp ý này.');
     }
 
-    const nextStatus = body.status ?? existing[0].status;
-    const nextNote =
-      body.admin_note !== undefined ? (body.admin_note?.trim() || null) : existing[0].admin_note;
+    const updated: FeedbackDTO = {
+      ...items[idx],
+      status: body.status ?? items[idx].status,
+      admin_note:
+        body.admin_note !== undefined ? (body.admin_note?.trim() || null) : items[idx].admin_note,
+      updated_at: new Date().toISOString(),
+    };
 
-    await prisma.$executeRaw`
-      UPDATE feedbacks
-      SET status = ${nextStatus}, admin_note = ${nextNote}
-      WHERE id = ${BigInt(idNum)}
-    `;
+    items[idx] = updated;
+    await writeAllFeedbacks(items);
 
-    const updated = await prisma.$queryRaw<FeedbackRow[]>`
-      SELECT id, category, title, message, contact, client_version, hostname, os_version, status, admin_note, created_at, updated_at
-      FROM feedbacks
-      WHERE id = ${BigInt(idNum)}
-      LIMIT 1
-    `;
-
-    res.json({ data: toFeedbackDTO(updated[0]) });
+    res.json({ data: updated });
   })
 );
 
@@ -284,21 +212,19 @@ adminFeedbackRouter.delete(
   '/:id',
   requireRole('admin'),
   asyncHandler(async (req, res) => {
-    await ensureFeedbackTable();
-
     const idNum = Number(req.params.id);
     if (!Number.isInteger(idNum) || idNum <= 0) {
       throw new AppError(400, 'INVALID_ID', 'ID góp ý không hợp lệ.');
     }
 
-    const affected = await prisma.$executeRaw`
-      DELETE FROM feedbacks WHERE id = ${BigInt(idNum)}
-    `;
+    const items = await readAllFeedbacks();
+    const next = items.filter((item) => item.id !== idNum);
 
-    if (affected === 0) {
+    if (next.length === items.length) {
       throw new AppError(404, 'NOT_FOUND', 'Không tìm thấy góp ý này.');
     }
 
+    await writeAllFeedbacks(next);
     res.status(204).send();
   })
 );

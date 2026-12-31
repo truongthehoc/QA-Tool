@@ -142,11 +142,9 @@ export function FeedbackModal({ open, version, sysInfo, onClose }: FeedbackModal
       role="dialog"
       aria-modal="true"
       aria-labelledby="feedback-modal-title"
-      onClick={handleClose}
     >
       <div
         className="w-full max-w-lg rounded-2xl border border-white/80 bg-white/95 p-5 shadow-2xl backdrop-blur-md dark:border-slate-700/80 dark:bg-slate-900/95"
-        onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-2.5">
