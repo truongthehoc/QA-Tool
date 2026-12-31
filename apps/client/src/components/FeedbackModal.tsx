@@ -159,7 +159,7 @@ export function FeedbackModal({ open, version, sysInfo, onClose }: FeedbackModal
                 Gửi góp ý phát triển
               </h2>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                Mọi ý kiến của bạn đều gửi trực tiếp tới Admin để hoàn thiện QA AIO Tool.
+                Mọi ý kiến của bạn đều được gửi trực tiếp tới Đội ngũ phát triển của QA Solutions để hoàn thiện QA AIO Tool.
               </p>
             </div>
           </div>
@@ -182,7 +182,7 @@ export function FeedbackModal({ open, version, sysInfo, onClose }: FeedbackModal
               Cảm ơn bạn đã góp ý!
             </h3>
             <p className="mt-1.5 max-w-sm text-xs leading-relaxed text-slate-500 dark:text-slate-400">
-              Nội dung đã được gửi thành công tới trang quản trị. Admin sẽ xem xét và cập nhật trong các phiên bản tiếp theo.
+              Nội dung đã được gửi thành công tới Đội ngũ phát triển của QA Solutions. Chúng tôi sẽ xem xét và cập nhật trong các phiên bản tiếp theo.
             </p>
             <button
               type="button"
@@ -249,7 +249,7 @@ export function FeedbackModal({ open, version, sysInfo, onClose }: FeedbackModal
                 maxLength={4000}
                 value={message}
                 onChange={(e) => setMessage(e.target.value)}
-                placeholder="Mô tả rõ chức năng bạn muốn thêm, hoặc các bước tái hiện lỗi để Admin dễ xử lý..."
+                placeholder="Mô tả rõ chức năng bạn muốn thêm, hoặc các bước tái hiện lỗi để đội ngũ phát triển dễ xử lý..."
                 className="w-full resize-none rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 outline-none transition focus:border-sky-500 focus:ring-2 focus:ring-sky-100 dark:border-slate-700 dark:bg-slate-800 dark:text-white dark:focus:ring-sky-900/50"
               />
             </label>
@@ -263,7 +263,7 @@ export function FeedbackModal({ open, version, sysInfo, onClose }: FeedbackModal
                 maxLength={191}
                 value={contact}
                 onChange={(e) => setContact(e.target.value)}
-                placeholder="Email, SĐT hoặc Zalo nếu muốn Admin phản hồi lại"
+                placeholder="Email, SĐT hoặc Zalo nếu muốn đội ngũ QA Solutions phản hồi lại"
                 className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 outline-none transition focus:border-sky-500 focus:ring-2 focus:ring-sky-100 dark:border-slate-700 dark:bg-slate-800 dark:text-white dark:focus:ring-sky-900/50"
               />
             </label>
