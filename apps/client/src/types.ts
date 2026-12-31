@@ -411,6 +411,7 @@ export interface DriverUpdatesCheckResult {
   wu_was_disabled: boolean;
   catalog_url: string;
   note: string;
+  has_error?: boolean;
 }
 
 export interface BackupDriveOption {

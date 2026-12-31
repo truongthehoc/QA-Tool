@@ -86,6 +86,7 @@ export function DriverPage({ onLogUpdated }: DriverPageProps) {
   const [scan, setScan] = useState<DriverScanResult | null>(null);
   const [updates, setUpdates] = useState<AvailableDriverUpdate[]>([]);
   const [updateNote, setUpdateNote] = useState<string>('');
+  const [updateHasError, setUpdateHasError] = useState(false);
   const [catalogUrl, setCatalogUrl] = useState<string>('');
   const [selectedUpdateIds, setSelectedUpdateIds] = useState<Set<string>>(new Set());
   const [updateFilter, setUpdateFilter] = useState<UpdateFilter>('all');
@@ -152,6 +153,7 @@ export function DriverPage({ onLogUpdated }: DriverPageProps) {
     }
     setError(null);
     setResult(null);
+    setUpdateHasError(false);
     setScanning(true);
     setCheckingUpdates(true);
     setCheckedOnce(false);
@@ -164,6 +166,7 @@ export function DriverPage({ onLogUpdated }: DriverPageProps) {
       const updRes = await checkDriverUpdates();
       setUpdates(updRes.updates);
       setUpdateNote(updRes.note);
+      setUpdateHasError(Boolean(updRes.has_error));
       if (updRes.catalog_url) setCatalogUrl(updRes.catalog_url);
       // Safely auto-select only required & recommended updates
       setSelectedUpdateIds(
@@ -606,6 +609,23 @@ export function DriverPage({ onLogUpdated }: DriverPageProps) {
                 <div className="flex items-center gap-2 py-4 text-xs text-slate-500">
                   <Loader2 className="h-4 w-4 animate-spin text-sky-500" />
                   Đang quét Windows Update &amp; đánh giá từng driver (10–30 giây)...
+                </div>
+              ) : updateHasError && filteredUpdates.length === 0 ? (
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-3 text-xs text-amber-900 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-200">
+                  <div className="flex items-start gap-2">
+                    <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
+                    <span>{updateNote || 'Không thể kết nối Windows Update để quét driver.'}</span>
+                  </div>
+                  {catalogUrl && (
+                    <button
+                      type="button"
+                      onClick={() => void openDriverUtility(catalogUrl)}
+                      className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-amber-600 px-3 py-1.5 font-semibold text-white hover:bg-amber-700"
+                    >
+                      <ExternalLink className="h-3.5 w-3.5" />
+                      Mở Microsoft Catalog
+                    </button>
+                  )}
                 </div>
               ) : filteredUpdates.length === 0 ? (
                 <div className="flex items-center gap-2 rounded-xl border border-emerald-200/70 bg-emerald-50/70 px-3.5 py-3 text-xs text-emerald-800 dark:border-emerald-900/50 dark:bg-emerald-950/30 dark:text-emerald-300">

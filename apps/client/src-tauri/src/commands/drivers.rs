@@ -65,6 +65,7 @@ pub struct DriverUpdatesCheckResult {
     pub wu_was_disabled: bool,
     pub catalog_url: String,
     pub note: String,
+    pub has_error: bool,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -157,6 +158,37 @@ fn urlencoding_simple(input: &str) -> String {
         }
     }
     out
+}
+
+/// Safely extracts the JSON object substring from PowerShell stdout even if stray warnings appear.
+fn extract_json_object(raw: &str) -> &str {
+    let trimmed = raw.trim().trim_start_matches('\u{feff}');
+    if let (Some(start), Some(end)) = (trimmed.find('{'), trimmed.rfind('}')) {
+        if end >= start {
+            return &trimmed[start..=end];
+        }
+    }
+    trimmed
+}
+
+fn friendly_wu_error(err: &str) -> String {
+    let up = err.to_uppercase();
+    if up.contains("80070422") || up.contains("DISABLED") {
+        return "Dịch vụ Windows Update đang bị tắt (0x80070422). Hãy mở QA AIO Tool bằng quyền Administrator rồi quét lại.".to_string();
+    }
+    if up.contains("80072EE7") || up.contains("8024402C") || up.contains("80072EFD") {
+        return "Không kết nối được máy chủ Microsoft Update (kiểm tra Internet / DNS / Proxy / Firewall).".to_string();
+    }
+    if up.contains("8024401C") || up.contains("80244022") {
+        return "Máy chủ Windows Update tạm thời không phản hồi hoặc bị chặn bởi WSUS nội bộ.".to_string();
+    }
+    if up.contains("80070005") || up.contains("ACCESS") {
+        return "Thiếu quyền Administrator để bật dịch vụ Windows Update (0x80070005).".to_string();
+    }
+    if up.contains("8024002E") {
+        return "Chính sách hệ thống (Group Policy) đang chặn truy cập Windows Update (0x8024002E).".to_string();
+    }
+    err.to_string()
 }
 
 fn detect_vendor_support(
@@ -380,6 +412,7 @@ pub async fn scan_system_drivers() -> Result<DriverScanResult, String> {
     tauri::async_runtime::spawn_blocking(|| {
         let script = r#"
 $ErrorActionPreference = 'Continue'
+$ProgressPreference = 'SilentlyContinue'
 $cs = Get-CimInstance -ClassName Win32_ComputerSystem -ErrorAction SilentlyContinue
 $bios = Get-CimInstance -ClassName Win32_BIOS -ErrorAction SilentlyContinue
 $bb = Get-CimInstance -ClassName Win32_BaseBoard -ErrorAction SilentlyContinue
@@ -472,7 +505,7 @@ foreach ($d in $signedRaw) {
             scanned_at: String,
         }
 
-        let mut raw: RawScan = serde_json::from_str(out.stdout.trim())
+        let mut raw: RawScan = serde_json::from_str(extract_json_object(&out.stdout))
             .map_err(|e| format!("Lỗi đọc dữ liệu driver: {}", e))?;
 
         for item in &mut raw.problem_devices {
@@ -543,9 +576,23 @@ pub async fn check_driver_updates() -> Result<DriverUpdatesCheckResult, String> 
     tauri::async_runtime::spawn_blocking(|| {
         let script = r#"
 $ErrorActionPreference = 'Continue'
+$ProgressPreference = 'SilentlyContinue'
 $wuWasDisabled = $false
 $wuPrevStart = $null
 $bitsPrevStart = $null
+$bitsWasDisabled = $false
+$policyBlocked = $false
+
+function Ensure-SvcRunning([string]$Name) {
+  $s = Get-Service -Name $Name -ErrorAction SilentlyContinue
+  if (-not $s) { return }
+  if ($s.Status -ne 'Running') {
+    try {
+      Start-Service -Name $Name -ErrorAction Stop
+      $s.WaitForStatus('Running', [TimeSpan]::FromSeconds(6))
+    } catch {}
+  }
+}
 
 try {
   $wuSvc = Get-Service -Name 'wuauserv' -ErrorAction SilentlyContinue
@@ -555,19 +602,27 @@ try {
       $wuWasDisabled = $true
       Set-Service -Name 'wuauserv' -StartupType Manual -ErrorAction SilentlyContinue
     }
-    if ($wuSvc.Status -ne 'Running') {
-      Start-Service -Name 'wuauserv' -ErrorAction SilentlyContinue
-    }
+    Ensure-SvcRunning 'wuauserv'
   }
   $bitsSvc = Get-Service -Name 'BITS' -ErrorAction SilentlyContinue
   if ($bitsSvc) {
     $bitsPrevStart = [string]$bitsSvc.StartType
     if ($bitsSvc.StartType -eq 'Disabled') {
+      $bitsWasDisabled = $true
       Set-Service -Name 'BITS' -StartupType Manual -ErrorAction SilentlyContinue
     }
-    if ($bitsSvc.Status -ne 'Running') {
-      Start-Service -Name 'BITS' -ErrorAction SilentlyContinue
-    }
+    Ensure-SvcRunning 'BITS'
+  }
+  Ensure-SvcRunning 'CryptSvc'
+
+  # Detect if Group Policy blocks Windows Update driver search
+  $wuPolicy = Get-ItemProperty -Path 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate' -ErrorAction SilentlyContinue
+  if ($wuPolicy -and $wuPolicy.ExcludeWUDriversInQualityUpdate -eq 1) {
+    $policyBlocked = $true
+  }
+  $dsPolicy = Get-ItemProperty -Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\DriverSearching' -ErrorAction SilentlyContinue
+  if ($dsPolicy -and $dsPolicy.SearchOrderConfig -eq 0) {
+    $policyBlocked = $true
   }
 
   $problemDevices = @(Get-PnpDevice -PresentOnly -ErrorAction SilentlyContinue |
@@ -583,14 +638,15 @@ try {
   try {
     $session = New-Object -ComObject Microsoft.Update.Session
     $searcher = $session.CreateUpdateSearcher()
+    # Force direct Windows Update (avoid broken WSUS servers on domain PCs)
+    try { $searcher.ServerSelection = 2 } catch {}
+    try { $searcher.Online = $true } catch {}
     $result = $searcher.Search("IsInstalled=0 and Type='Driver' and IsHidden=0")
     foreach ($u in $result.Updates) {
       $sizeBytes = 0
-      if ($u.MaxDownloadSize) { $sizeBytes = [double]$u.MaxDownloadSize }
+      try { if ($u.MaxDownloadSize) { $sizeBytes = [double]$u.MaxDownloadSize } } catch {}
       $verDate = $null
-      if ($u.DriverVerDate) {
-        try { $verDate = ([datetime]$u.DriverVerDate).ToString('yyyy-MM-dd') } catch { $verDate = $null }
-      }
+      try { if ($u.DriverVerDate) { $verDate = ([datetime]$u.DriverVerDate).ToString('yyyy-MM-dd') } } catch {}
       $items += [PSCustomObject]@{
         update_id = [string]$u.Identity.UpdateID
         title = [string]$u.Title
@@ -612,6 +668,7 @@ try {
     updates = @($items)
     problem_devices = @($problemDevices)
     wu_was_disabled = [bool]$wuWasDisabled
+    policy_blocked = [bool]$policyBlocked
     catalog_query = $q
     error = $errText
   } | ConvertTo-Json -Depth 5 -Compress
@@ -619,6 +676,10 @@ try {
   if ($wuWasDisabled -and $wuPrevStart -eq 'Disabled') {
     Stop-Service -Name 'wuauserv' -Force -ErrorAction SilentlyContinue
     Set-Service -Name 'wuauserv' -StartupType Disabled -ErrorAction SilentlyContinue
+  }
+  if ($bitsWasDisabled -and $bitsPrevStart -eq 'Disabled') {
+    Stop-Service -Name 'BITS' -Force -ErrorAction SilentlyContinue
+    Set-Service -Name 'BITS' -StartupType Disabled -ErrorAction SilentlyContinue
   }
 }
 "#;
@@ -645,11 +706,13 @@ try {
             updates: Vec<AvailableDriverUpdate>,
             problem_devices: Vec<RawProb>,
             wu_was_disabled: bool,
+            #[serde(default)]
+            policy_blocked: bool,
             catalog_query: String,
             error: String,
         }
 
-        let mut raw: RawCheck = serde_json::from_str(out.stdout.trim())
+        let mut raw: RawCheck = serde_json::from_str(extract_json_object(&out.stdout))
             .map_err(|e| format!("Lỗi đọc danh sách driver: {}", e))?;
 
         let problem_names: Vec<String> = raw
@@ -677,11 +740,14 @@ try {
             _ => 2,
         });
 
-        let note = if !raw.error.is_empty() {
+        let has_error = !raw.error.trim().is_empty();
+        let note = if has_error {
             format!(
-                "Windows Update phản hồi lỗi ({}). Bạn vẫn có thể tải driver WHQL trực tiếp từ Microsoft Update Catalog bên cạnh.",
-                raw.error
+                "{} Bạn có thể mở Microsoft Update Catalog hoặc trang hãng ở trên để tải driver trực tiếp.",
+                friendly_wu_error(&raw.error)
             )
+        } else if raw.policy_blocked && raw.updates.is_empty() {
+            "Máy đang bật chính sách chặn tìm driver qua Windows Update (Group Policy / DriverSearching). Hãy kiểm tra tab 'Dọn dẹp & Bảo vệ' hoặc tải từ trang hãng / Microsoft Catalog.".to_string()
         } else if raw.wu_was_disabled {
             "Máy đang tắt Windows Update — tool đã tự động kích hoạt tạm thời để tìm driver WHQL rồi khôi phục lại trạng thái cũ."
                 .to_string()
@@ -694,6 +760,7 @@ try {
             wu_was_disabled: raw.wu_was_disabled,
             catalog_url: build_catalog_url(&raw.catalog_query),
             note,
+            has_error,
         })
     })
     .await
@@ -739,7 +806,21 @@ pub async fn install_driver_updates(update_ids: Vec<String>) -> Result<ActionRes
         let script = format!(
             r#"
 $ErrorActionPreference = 'Continue'
+$ProgressPreference = 'SilentlyContinue'
 $wuWasDisabled = $false
+$bitsWasDisabled = $false
+
+function Ensure-SvcRunning([string]$Name) {{
+  $s = Get-Service -Name $Name -ErrorAction SilentlyContinue
+  if (-not $s) {{ return }}
+  if ($s.Status -ne 'Running') {{
+    try {{
+      Start-Service -Name $Name -ErrorAction Stop
+      $s.WaitForStatus('Running', [TimeSpan]::FromSeconds(6))
+    }} catch {{}}
+  }}
+}}
+
 try {{
   $wuSvc = Get-Service -Name 'wuauserv' -ErrorAction SilentlyContinue
   if ($wuSvc) {{
@@ -747,42 +828,57 @@ try {{
       $wuWasDisabled = $true
       Set-Service -Name 'wuauserv' -StartupType Manual -ErrorAction SilentlyContinue
     }}
-    if ($wuSvc.Status -ne 'Running') {{
-      Start-Service -Name 'wuauserv' -ErrorAction SilentlyContinue
-    }}
+    Ensure-SvcRunning 'wuauserv'
   }}
   $bitsSvc = Get-Service -Name 'BITS' -ErrorAction SilentlyContinue
-  if ($bitsSvc -and $bitsSvc.Status -ne 'Running') {{
+  if ($bitsSvc) {{
     if ($bitsSvc.StartType -eq 'Disabled') {{
+      $bitsWasDisabled = $true
       Set-Service -Name 'BITS' -StartupType Manual -ErrorAction SilentlyContinue
     }}
-    Start-Service -Name 'BITS' -ErrorAction SilentlyContinue
+    Ensure-SvcRunning 'BITS'
   }}
+  Ensure-SvcRunning 'CryptSvc'
 
   $targetIds = @({ids})
   $session = New-Object -ComObject Microsoft.Update.Session
   $searcher = $session.CreateUpdateSearcher()
+  try {{ $searcher.ServerSelection = 2 }} catch {{}}
+  try {{ $searcher.Online = $true }} catch {{}}
   $search = $searcher.Search("IsInstalled=0 and Type='Driver' and IsHidden=0")
 
   $toInstall = New-Object -ComObject Microsoft.Update.UpdateColl
   foreach ($u in $search.Updates) {{
     if ($targetIds -contains [string]$u.Identity.UpdateID) {{
-      if (-not $u.EulaAccepted) {{ $u.AcceptEula() }}
+      if (-not $u.EulaAccepted) {{ try {{ $u.AcceptEula() }} catch {{}} }}
       [void]$toInstall.Add($u)
     }}
   }}
 
   if ($toInstall.Count -eq 0) {{
-    [PSCustomObject]@{{ ok = $false; downloaded = 0; installed = 0; reboot = $false; message = 'Không tìm thấy driver đã chọn trong Windows Update (có thể đã được cài).' }} | ConvertTo-Json -Compress
+    [PSCustomObject]@{{ ok = $false; downloaded = 0; installed = 0; reboot = $false; message = 'Không tìm thấy driver đã chọn trong Windows Update (có thể đã được cài hoặc máy mất kết nối).' }} | ConvertTo-Json -Compress
     exit 0
   }}
 
   $downloader = $session.CreateUpdateDownloader()
   $downloader.Updates = $toInstall
-  $null = $downloader.Download()
+  $dlRes = $downloader.Download()
+  if ($dlRes.ResultCode -ne 2 -and $dlRes.ResultCode -ne 3) {{
+    [PSCustomObject]@{{
+      ok = $false
+      downloaded = 0
+      installed = 0
+      result_code = [int]$dlRes.ResultCode
+      reboot = $false
+      message = "Tải driver thất bại (Download ResultCode=$($dlRes.ResultCode)). Hãy kiểm tra kết nối Internet."
+    }} | ConvertTo-Json -Compress
+    exit 0
+  }}
 
   $installer = $session.CreateUpdateInstaller()
   $installer.Updates = $toInstall
+  try {{ $installer.ForceQuiet = $true }} catch {{}}
+  try {{ $installer.AllowSourcePrompts = $false }} catch {{}}
   $instRes = $installer.Install()
 
   [PSCustomObject]@{{
@@ -791,12 +887,24 @@ try {{
     installed = $toInstall.Count
     result_code = [int]$instRes.ResultCode
     reboot = [bool]$instRes.RebootRequired
-    message = "ResultCode=$($instRes.ResultCode); RebootRequired=$($instRes.RebootRequired)"
+    message = "DownloadCode=$($dlRes.ResultCode); InstallCode=$($instRes.ResultCode); RebootRequired=$($instRes.RebootRequired)"
+  }} | ConvertTo-Json -Compress
+}} catch {{
+  [PSCustomObject]@{{
+    ok = $false
+    downloaded = 0
+    installed = 0
+    reboot = $false
+    message = [string]$_.Exception.Message
   }} | ConvertTo-Json -Compress
 }} finally {{
   if ($wuWasDisabled) {{
     Stop-Service -Name 'wuauserv' -Force -ErrorAction SilentlyContinue
     Set-Service -Name 'wuauserv' -StartupType Disabled -ErrorAction SilentlyContinue
+  }}
+  if ($bitsWasDisabled) {{
+    Stop-Service -Name 'BITS' -Force -ErrorAction SilentlyContinue
+    Set-Service -Name 'BITS' -StartupType Disabled -ErrorAction SilentlyContinue
   }}
 }}
 "#,
@@ -828,7 +936,7 @@ try {{
             message: String,
         }
 
-        let summary: InstallSummary = serde_json::from_str(out.stdout.trim())
+        let summary: InstallSummary = serde_json::from_str(extract_json_object(&out.stdout))
             .map_err(|e| format!("Lỗi đọc kết quả cài driver: {} ({})", e, out.stdout))?;
 
         steps.push(StepResult {
