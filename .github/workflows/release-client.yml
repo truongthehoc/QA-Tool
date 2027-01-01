@@ -123,8 +123,11 @@ jobs:
           }
 
           $notes = ''
+          $versionNotesPath = "apps/client/release-notes/v${{ steps.meta.outputs.version }}.md"
           if (-not [string]::IsNullOrWhiteSpace("${{ inputs.release_notes }}")) {
             $notes = "${{ inputs.release_notes }}".Trim()
+          } elseif (Test-Path $versionNotesPath) {
+            $notes = (Get-Content -Path $versionNotesPath -Raw -Encoding UTF8).Trim()
           } else {
             $commit = (git log -1 --pretty=format:"%s").ToLowerInvariant()
             $bullets = @()
