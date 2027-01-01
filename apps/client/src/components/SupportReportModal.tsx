@@ -86,7 +86,7 @@ export function SupportReportModal({
     URL.revokeObjectURL(url);
   };
 
-  const contactName = remoteContact?.name || config.it_contact_name || 'QA Solution Support';
+  const contactName = remoteContact?.name || config.it_contact_name || 'QA Labs Support';
   const contactPhone = remoteContact?.phone || config.it_contact_phone || '';
   const contactEmail = remoteContact?.email || config.it_contact_email || '';
   const contactNote = remoteContact?.note || config.it_contact_note || '';

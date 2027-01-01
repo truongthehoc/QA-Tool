@@ -536,7 +536,7 @@ export function LandingPage() {
           <div className="flex flex-col items-center justify-between gap-1.5 border-t border-slate-100 pt-4 text-center text-[11px] text-slate-500 sm:flex-row sm:text-left">
             <span>Không phải sản phẩm chính thức của Microsoft. Miễn phí dành cho IT Helpdesk.</span>
             <span>
-              © {new Date().getFullYear()} <span className="font-semibold text-slate-700">QA Solution</span>. All rights reserved.
+              © {new Date().getFullYear()} <span className="font-semibold text-slate-700">QA Labs</span>. All rights reserved.
             </span>
           </div>
         </div>

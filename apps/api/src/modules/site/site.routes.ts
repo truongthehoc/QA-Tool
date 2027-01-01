@@ -19,7 +19,7 @@ const DONATE_KEY = 'donate_config';
 const SUPPORT_CONTACT_KEY = 'support_contact';
 
 export const DEFAULT_SUPPORT_CONTACT: SupportContactDTO = {
-  name: 'QA Solution Support',
+  name: 'QA Labs Support',
   phone: '',
   email: '',
   note: 'Giờ hành chính: 8h00 – 17h30 (Thứ 2 – Thứ 6)',

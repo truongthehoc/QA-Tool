@@ -91,7 +91,7 @@ export function TermsAcceptanceModal({
               <strong>QA AIO Tool</strong> được chia sẻ <strong>miễn phí</strong> phục vụ nhu cầu cá
               nhân và công tác <strong>IT Helpdesk nội bộ</strong> —{' '}
               <strong>không được phép sử dụng vào mục đích thương mại</strong> khi chưa có sự đồng ý
-              bằng văn bản từ <strong>QA Solution</strong>.
+              bằng văn bản từ <strong>QA Labs</strong>.
             </p>
           </div>
 
@@ -118,7 +118,7 @@ export function TermsAcceptanceModal({
               </li>
               <li>
                 <strong>Chia sẻ liên kết gốc:</strong> Được phép giới thiệu và chia sẻ đường dẫn
-                tải chính thức từ QA Solution cho đồng nghiệp và cộng đồng.
+                tải chính thức từ QA Labs cho đồng nghiệp và cộng đồng.
               </li>
               <li>
                 <strong>Sạch &amp; minh bạch:</strong> Không quảng cáo gây hại, không cài phần mềm
@@ -137,11 +137,11 @@ export function TermsAcceptanceModal({
               <li>
                 <strong>Không sử dụng thương mại:</strong> Nghiêm cấm bán, cho thuê, thu phí người
                 dùng cuối, hoặc tích hợp QA AIO Tool vào gói sản phẩm/dịch vụ tính phí khi chưa có
-                chấp thuận bằng văn bản từ QA Solution.
+                chấp thuận bằng văn bản từ QA Labs.
               </li>
               <li>
                 <strong>Không xóa thương hiệu:</strong> Không được chỉnh sửa, gỡ bỏ hoặc thay thế
-                tên <em>QA AIO Tool</em>, <em>QA Solution</em>, logo hay thông báo giấy phép bên
+                tên <em>QA AIO Tool</em>, <em>QA Labs</em>, logo hay thông báo giấy phép bên
                 trong ứng dụng.
               </li>
               <li>
@@ -174,7 +174,7 @@ export function TermsAcceptanceModal({
                 <strong>tự chịu trách nhiệm sao lưu dữ liệu</strong> trước khi thực hiện.
               </li>
               <li>
-                <strong>QA Solution</strong> không chịu trách nhiệm đối với mọi tổn thất dữ liệu,
+                <strong>QA Labs</strong> không chịu trách nhiệm đối với mọi tổn thất dữ liệu,
                 gián đoạn công việc hay thiệt hại gián tiếp phát sinh do thao tác sai hoặc dùng sai
                 mục đích.
               </li>
@@ -276,7 +276,7 @@ export function TermsAcceptanceModal({
           </section>
 
           <p className="border-t border-slate-100 pt-2 text-[11px] text-slate-500 dark:border-slate-800 dark:text-slate-400">
-            QA Solution có quyền cập nhật điều khoản theo từng phiên bản. Với nhu cầu hợp tác hoặc
+            QA Labs có quyền cập nhật điều khoản theo từng phiên bản. Với nhu cầu hợp tác hoặc
             cấp phép sử dụng thương mại, vui lòng liên hệ qua mục <strong>Cài đặt → Liên hệ hỗ trợ</strong>.
           </p>
         </div>

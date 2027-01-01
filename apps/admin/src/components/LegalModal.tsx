@@ -33,7 +33,7 @@ export function LegalModal({ docType, onClose }: LegalModalProps) {
               <strong>QA AIO Tool</strong> được chia sẻ <strong>miễn phí</strong> phục vụ nhu cầu cá
               nhân và công tác <strong>IT Helpdesk nội bộ</strong> —{' '}
               <strong>không được phép sử dụng thương mại</strong> khi chưa có sự đồng ý bằng văn bản
-              từ <strong>QA Solution</strong>.
+              từ <strong>QA Labs</strong>.
             </p>
           </div>
 
@@ -58,7 +58,7 @@ export function LegalModal({ docType, onClose }: LegalModalProps) {
               </li>
               <li>
                 <strong>Chia sẻ liên kết gốc:</strong> Được phép chia sẻ đường dẫn tải chính thức từ
-                QA Solution cho đồng nghiệp và cộng đồng.
+                QA Labs cho đồng nghiệp và cộng đồng.
               </li>
             </ul>
           </section>
@@ -71,11 +71,11 @@ export function LegalModal({ docType, onClose }: LegalModalProps) {
             <ul className="list-disc space-y-1 pl-5 text-xs sm:text-sm">
               <li>
                 Nghiêm cấm bán, cho thuê, thu phí người dùng cuối hoặc đóng gói QA AIO Tool vào dịch
-                vụ/sản phẩm tính phí khi chưa có chấp thuận bằng văn bản từ <strong>QA Solution</strong>.
+                vụ/sản phẩm tính phí khi chưa có chấp thuận bằng văn bản từ <strong>QA Labs</strong>.
               </li>
               <li>
                 Không được gỡ bỏ, ẩn đi hoặc thay thế tên thương hiệu (<em>QA AIO Tool</em>,{' '}
-                <em>QA Solution</em>), logo hay thông báo giấy phép mã nguồn mở.
+                <em>QA Labs</em>), logo hay thông báo giấy phép mã nguồn mở.
               </li>
               <li>
                 Không phân phối lại bộ cài đã bị chỉnh sửa (repack), chèn mã độc, quảng cáo hoặc gắn
@@ -102,7 +102,7 @@ export function LegalModal({ docType, onClose }: LegalModalProps) {
                 hoặc <em>dọn Driver</em>.
               </li>
               <li>
-                <strong>QA Solution</strong> không chịu trách nhiệm đối với mọi tổn thất dữ liệu,
+                <strong>QA Labs</strong> không chịu trách nhiệm đối với mọi tổn thất dữ liệu,
                 gián đoạn công việc hay sự cố phát sinh do sử dụng sai mục đích.
               </li>
             </ul>

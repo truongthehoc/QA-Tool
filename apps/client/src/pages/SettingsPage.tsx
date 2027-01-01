@@ -84,7 +84,7 @@ export function SettingsPage({
 
   // Read-only support contact (managed by Admin Web)
   const [contact, setContact] = useState<SupportContactDTO>({
-    name: config.it_contact_name ?? 'QA Solution Support',
+    name: config.it_contact_name ?? 'QA Labs Support',
     phone: config.it_contact_phone ?? '',
     email: config.it_contact_email ?? '',
     note: config.it_contact_note ?? '',
@@ -481,7 +481,7 @@ export function SettingsPage({
               </li>
             </ul>
             <p className="pt-1 text-[11px] text-slate-500 dark:text-slate-400">
-              © {new Date().getFullYear()} QA Solution. All rights reserved.
+              © {new Date().getFullYear()} QA Labs. All rights reserved.
             </p>
           </div>
         </section>

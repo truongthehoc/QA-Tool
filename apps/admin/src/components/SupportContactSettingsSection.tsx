@@ -4,7 +4,7 @@ import { Headphones, Save } from 'lucide-react';
 import { ApiError, apiFetch } from '../api/client';
 
 export function SupportContactSettingsSection() {
-  const [name, setName] = useState('QA Solution Support');
+  const [name, setName] = useState('QA Labs Support');
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
   const [note, setNote] = useState('');
@@ -118,7 +118,7 @@ export function SupportContactSettingsSection() {
             value={name}
             onChange={(e) => setName(e.target.value)}
             maxLength={120}
-            placeholder="VD: QA Solution Support / IT Helpdesk"
+            placeholder="VD: QA Labs Support / IT Helpdesk"
             className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-500/20"
           />
         </div>
@@ -144,7 +144,7 @@ export function SupportContactSettingsSection() {
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             maxLength={120}
-            placeholder="VD: support@qasolution.vn"
+            placeholder="VD: support@qalabs.vn"
             className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-500/20"
           />
         </div>

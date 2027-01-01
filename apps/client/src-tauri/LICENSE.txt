@@ -1,6 +1,6 @@
 ================================================================
   QA AIO TOOL - THOA THUAN CAP PHEP & DIEU KHOAN SU DUNG (EULA)
-  Phien ban tai lieu: 2.0  |  Phat trien boi: QA Solution
+  Phien ban tai lieu: 2.0  |  Phat trien boi: QA Labs
 ================================================================
 
 Vui long doc ky toan bo Thoa thuan nay truoc khi cai dat va su
@@ -12,7 +12,7 @@ dieu khoan ben duoi.
 ----------------------------------------------------------------
 1. QUYEN LOI CUA NGUOI DUNG (NGUOI DUNG DUOC GI)
 ----------------------------------------------------------------
-QA Solution cap cho ban quyen su dung MIEN PHI, khong doc quyen,
+QA Labs cap cho ban quyen su dung MIEN PHI, khong doc quyen,
 khong chuyen nhuong de:
 - Cai dat va su dung QA AIO Tool cho nhu cau ca nhan, hoc tap
   hoac cong tac ho tro ky thuat noi bo (IT Helpdesk).
@@ -23,7 +23,7 @@ khong chuyen nhuong de:
 - Nhan cac ban cap nhat sua loi, toi uu he thong qua co che
   Auto-Update chinh thuc cua QA AIO Tool.
 - Chia se lien ket tai chinh thuc tu website/kenh phat hanh cua
-  QA Solution cho dong nghiep va cong dong.
+  QA Labs cho dong nghiep va cong dong.
 - Phan mem khong chua quang cao gay hai, khong cai phan mem rac,
   khong yeu cau tra phi hay tao tai khoan de su dung co ban.
 
@@ -33,9 +33,9 @@ khong chuyen nhuong de:
 Khi su dung QA AIO Tool, ban KHONG DUOC PHEP:
 - Ban, cho thue, thu phi nguoi dung cuoi, trao doi thuong mai
   hoac dua QA AIO Tool vao bat ky goi dich vu/san pham tinh phi
-  nao khi chua co su chap thuan bang van ban tu QA Solution.
+  nao khi chua co su chap thuan bang van ban tu QA Labs.
 - Chinh sua, xoa bo, an di hoac thay the ten thuong hieu
-  ("QA AIO Tool", "QA Solution"), logo, ban quyen hay thong bao
+  ("QA AIO Tool", "QA Labs"), logo, ban quyen hay thong bao
   giay phep ma nguon mo ben trong ung dung.
 - Dong goi lai (repack), chen ma doc, chen quang cao, gan kem
   cong cu crack/KMS hoac phan phoi bo cai da bi sua doi duoi
@@ -59,7 +59,7 @@ Khi su dung QA AIO Tool, ban KHONG DUOC PHEP:
   don dep Driver, doi ten PC / Join Domain.
 - Nguoi dung TU CHIU TRACH NHIEM sao luu du lieu quan trong va
   kiem tra ky thiet bi dich truoc khi thuc hien thao tac.
-- QA Solution khong chiu trach nhiem doi voi bat ky ton that du
+- QA Labs khong chiu trach nhiem doi voi bat ky ton that du
   lieu, hong he dieu hanh, gian doan cong viec hay thiet hai
   truc tiep/gian tiep nao phat sinh tu viec su dung hoac khong
   the su dung phan mem.
@@ -116,11 +116,11 @@ Cong cu ben thu ba duoc lien ket / tai truc tiep tu nguon chinh chu:
 ----------------------------------------------------------------
 7. CAP NHAT DIEU KHOAN & LIEN HE
 ----------------------------------------------------------------
-- QA Solution co quyen cap nhat noi dung dieu khoan theo tung
+- QA Labs co quyen cap nhat noi dung dieu khoan theo tung
   phien ban. Khi co cap nhat moi, ung dung se hien thi lai de
   nguoi dung xac nhan truoc khi tiep tuc su dung.
 - Voi nhu cau hop tac, cap phep su dung thuong mai hoac dong
-  gop y kien, vui long lien he QA Solution qua thong tin ho tro
+  gop y kien, vui long lien he QA Labs qua thong tin ho tro
   trong muc Cai dat cua ung dung.
 
-(c) 2026 QA Solution. All rights reserved.
+(c) 2026 QA Labs. All rights reserved.
