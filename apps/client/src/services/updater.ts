@@ -10,6 +10,15 @@ export interface UpdateDownloadProgress {
   stage: 'checking' | 'downloading' | 'installing' | 'done';
 }
 
+const MIN_OFFICIAL_MAJOR = 1;
+
+/** Only display official releases from v1.0.0 onward on the client. */
+export function isOfficialRelease(version: string): boolean {
+  const cleaned = version.trim().replace(/^v/i, '');
+  const major = Number.parseInt(cleaned.split('.')[0] ?? '', 10);
+  return Number.isFinite(major) && major >= MIN_OFFICIAL_MAJOR;
+}
+
 export async function fetchPublishedReleases(
   limit = 10,
   platform = 'windows-x86_64'
@@ -17,14 +26,16 @@ export async function fetchPublishedReleases(
   if (!API_BASE_URL) return [];
   try {
     const base = API_BASE_URL.replace(/\/+$/, '');
-    const params = new URLSearchParams({ platform, limit: String(limit) });
+    const fetchLimit = Math.min(Math.max(limit, 30), 30);
+    const params = new URLSearchParams({ platform, limit: String(fetchLimit) });
     const res = await fetch(`${base}/releases?${params.toString()}`, {
       method: 'GET',
       headers: { Accept: 'application/json' },
     });
     if (!res.ok) return [];
     const json = (await res.json()) as DataResponse<AppReleasePublicDTO[]>;
-    return Array.isArray(json.data) ? json.data : [];
+    const list = Array.isArray(json.data) ? json.data : [];
+    return list.filter((rel) => isOfficialRelease(rel.version)).slice(0, limit);
   } catch {
     return [];
   }

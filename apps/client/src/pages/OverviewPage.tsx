@@ -367,7 +367,7 @@ export function OverviewPage({
                 </div>
               </div>
               <p className="pl-4 text-xs leading-relaxed text-slate-500 dark:text-slate-400">
-                Chưa có bản ghi changelog nào được phát hành trên server.
+                Phiên bản chính thức của QA AIO Tool. Các bản cập nhật từ v1.0.0 trở đi sẽ được hiển thị tại đây.
               </p>
             </div>
           ) : (

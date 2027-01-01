@@ -70,7 +70,7 @@ export function UpdateModal({ open, updateInfo, onClose }: UpdateModalProps) {
                 {isForced ? 'Bắt buộc cập nhật ứng dụng' : 'Có phiên bản mới'}
               </h2>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                <span className="font-mono">v{updateInfo.current_version ?? '0.3.0'}</span> →{' '}
+                <span className="font-mono">v{updateInfo.current_version ?? '1.0.0'}</span> →{' '}
                 <span className="font-mono font-semibold text-indigo-600 dark:text-indigo-400">
                   v{latest.version}
                 </span>
