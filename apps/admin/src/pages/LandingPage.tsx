@@ -254,6 +254,14 @@ export function LandingPage() {
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
           <Link
             to="/"
+            onClick={(e) => {
+              e.preventDefault();
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+              if (window.location.hash) {
+                window.history.replaceState(null, '', window.location.pathname);
+              }
+            }}
+            aria-label="QA AIO Tool — Về đầu trang"
             className="flex shrink-0 items-center gap-2.5 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:ring-offset-2"
           >
             <img
@@ -566,8 +574,20 @@ export function LandingPage() {
         <div className="mx-auto flex max-w-6xl flex-col gap-4 text-xs text-slate-600">
           <div className="flex flex-col items-center justify-between gap-3 sm:flex-row">
             <div className="flex items-center gap-2">
-              <img src="/qa-logo.png" alt="QA Labs" className="h-5 w-auto object-contain" />
-              <span className="font-bold text-slate-800">QA AIO Tool</span>
+              <button
+                type="button"
+                onClick={() => {
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                  if (window.location.hash) {
+                    window.history.replaceState(null, '', window.location.pathname);
+                  }
+                }}
+                aria-label="QA AIO Tool — Về đầu trang"
+                className="flex items-center gap-2 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
+              >
+                <img src="/qa-logo.png" alt="QA Labs" className="h-5 w-auto object-contain" />
+                <span className="font-bold text-slate-800 hover:text-sky-600 transition">QA AIO Tool</span>
+              </button>
               <span className="text-slate-500">· Windows 10/11 (64-bit)</span>
             </div>
 
