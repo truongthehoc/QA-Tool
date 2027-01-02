@@ -104,18 +104,24 @@
 }
 
 .ambient-orb-a {
+  background: radial-gradient(circle, rgba(47, 184, 200, 0.22) 0%, rgba(47, 184, 200, 0.08) 45%, transparent 72%);
   animation: orbFloatA 16s ease-in-out infinite;
   will-change: transform;
+  transform: translateZ(0);
 }
 
 .ambient-orb-b {
+  background: radial-gradient(circle, rgba(83, 100, 196, 0.18) 0%, rgba(83, 100, 196, 0.06) 45%, transparent 72%);
   animation: orbFloatB 20s ease-in-out infinite;
   will-change: transform;
+  transform: translateZ(0);
 }
 
 .ambient-orb-c {
+  background: radial-gradient(circle, rgba(181, 102, 163, 0.14) 0%, rgba(181, 102, 163, 0.04) 48%, transparent 74%);
   animation: orbFloatC 24s ease-in-out infinite;
   will-change: transform;
+  transform: translateZ(0);
 }
 
 .ambient-dot-field {

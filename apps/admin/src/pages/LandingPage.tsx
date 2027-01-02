@@ -23,6 +23,25 @@ import { LegalModal, type LegalDocType } from '../components/LegalModal';
 
 const GITHUB_RELEASES_URL = 'https://github.com/truongthehoc/QA-Tool/releases/latest';
 const VISIT_TRACK_KEY = 'qa_aio_tool_visit_tracked';
+const RELEASE_CACHE_KEY = 'qa_aio_tool_cached_release';
+const SCREENS_CACHE_KEY = 'qa_aio_tool_cached_screens';
+
+function readCachedJson<T>(key: string): T | null {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? (JSON.parse(raw) as T) : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeCachedJson(key: string, value: unknown): void {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    // ignore storage quota errors
+  }
+}
 
 /** GitHub Releases renames spaces in uploaded asset filenames to dots (e.g. %20 -> .) */
 function normalizeGithubReleaseAssetUrl(url: string): string {
@@ -131,11 +150,19 @@ const STEPS = [
 ];
 
 export function LandingPage() {
-  const [release, setRelease] = useState<UpdateCheckResponse['latest']>(null);
-  const [loading, setLoading] = useState(true);
+  const [release, setRelease] = useState<UpdateCheckResponse['latest']>(() =>
+    readCachedJson<UpdateCheckResponse['latest']>(RELEASE_CACHE_KEY)
+  );
+  const [loading, setLoading] = useState(() => !readCachedJson(RELEASE_CACHE_KEY));
   const [copiedSha, setCopiedSha] = useState(false);
-  const [screens, setScreens] = useState<LandingScreenshotItem[]>(DEFAULT_SCREENS);
-  const [activeScreenId, setActiveScreenId] = useState<string>(DEFAULT_SCREENS[0].id);
+  const [screens, setScreens] = useState<LandingScreenshotItem[]>(() => {
+    const cached = readCachedJson<LandingScreenshotItem[]>(SCREENS_CACHE_KEY);
+    return Array.isArray(cached) && cached.length > 0 ? cached : DEFAULT_SCREENS;
+  });
+  const [activeScreenId, setActiveScreenId] = useState<string>(() => {
+    const cached = readCachedJson<LandingScreenshotItem[]>(SCREENS_CACHE_KEY);
+    return Array.isArray(cached) && cached.length > 0 ? cached[0].id : DEFAULT_SCREENS[0].id;
+  });
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const [legalDoc, setLegalDoc] = useState<LegalDocType>(null);
 
@@ -158,7 +185,7 @@ export function LandingPage() {
     };
   }, [lightboxOpen]);
 
-  // Load latest release & dynamic screenshots
+  // Load latest release & dynamic screenshots (stale-while-revalidate to avoid F5 flicker)
   useEffect(() => {
     let active = true;
     (async () => {
@@ -176,15 +203,27 @@ export function LandingPage() {
       if (!active) return;
 
       if (relRes.status === 'fulfilled' && relRes.value.latest) {
-        setRelease(relRes.value.latest);
+        const nextRelease = relRes.value.latest;
+        setRelease((prev) => {
+          if (JSON.stringify(prev) === JSON.stringify(nextRelease)) return prev;
+          writeCachedJson(RELEASE_CACHE_KEY, nextRelease);
+          return nextRelease;
+        });
       }
       if (
         scrRes.status === 'fulfilled' &&
         Array.isArray(scrRes.value.data) &&
         scrRes.value.data.length > 0
       ) {
-        setScreens(scrRes.value.data);
-        setActiveScreenId(scrRes.value.data[0].id);
+        const nextScreens = scrRes.value.data;
+        setScreens((prev) => {
+          if (JSON.stringify(prev) === JSON.stringify(nextScreens)) return prev;
+          writeCachedJson(SCREENS_CACHE_KEY, nextScreens);
+          setActiveScreenId((curId) =>
+            nextScreens.some((s) => s.id === curId) ? curId : nextScreens[0].id
+          );
+          return nextScreens;
+        });
       }
       setLoading(false);
     })();
@@ -306,9 +345,9 @@ export function LandingPage() {
         {/* Global Subtle Ambient Background */}
         <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-0 overflow-hidden">
           <div className="ambient-dot-field absolute inset-0 opacity-70" />
-          <div className="ambient-orb-a absolute -top-24 left-[12%] h-[26rem] w-[26rem] rounded-full bg-[#2fb8c8]/16 blur-3xl" />
-          <div className="ambient-orb-b absolute -top-16 right-[10%] h-[28rem] w-[28rem] rounded-full bg-[#5364c4]/14 blur-3xl" />
-          <div className="ambient-orb-c absolute left-1/2 top-[42%] h-[24rem] w-[36rem] -translate-x-1/2 rounded-full bg-[#b566a3]/10 blur-3xl" />
+          <div className="ambient-orb-a absolute -top-28 left-[10%] h-[32rem] w-[32rem] rounded-full" />
+          <div className="ambient-orb-b absolute -top-20 right-[8%] h-[34rem] w-[34rem] rounded-full" />
+          <div className="ambient-orb-c absolute left-1/2 top-[38%] h-[30rem] w-[40rem] -translate-x-1/2 rounded-full" />
         </div>
 
         {/* Hero */}
