@@ -22,9 +22,12 @@ import type {
   HealthCheckItem,
   InstalledAppItem,
   IsoInspectResult,
+  IsoStorageInfo,
   LicenseActionResult,
   LicenseInfo,
   LocalLogEntry,
+  MsIsoDownloadResult,
+  MsIsoLanguageItem,
   NetFxVersionStatus,
   OfficeLicenseInfo,
   OfflineStatusResponse,
@@ -782,5 +785,37 @@ export async function removeBloatwareApps(packageNames: string[]): Promise<Actio
   return invoke<ActionResult>('remove_bloatware_apps', { packageNames });
 }
 
+export async function getIsoStorageInfo(): Promise<IsoStorageInfo> {
+  assertTauri();
+  return invoke<IsoStorageInfo>('get_iso_storage_info');
+}
 
+export async function fetchMsIsoLanguages(product: string): Promise<MsIsoLanguageItem[]> {
+  assertTauri();
+  return invoke<MsIsoLanguageItem[]>('fetch_ms_iso_languages', { product });
+}
 
+export async function downloadMicrosoftIso(options: {
+  product: string;
+  skuId: string;
+  sessionId: string;
+  saveDir: string;
+}): Promise<MsIsoDownloadResult> {
+  assertTauri();
+  return invoke<MsIsoDownloadResult>('download_microsoft_iso', {
+    product: options.product,
+    skuId: options.skuId,
+    sessionId: options.sessionId,
+    saveDir: options.saveDir,
+  });
+}
+
+export async function cancelIsoDownload(): Promise<void> {
+  assertTauri();
+  return invoke<void>('cancel_iso_download');
+}
+
+export async function openMicrosoftIsoPage(product?: string): Promise<void> {
+  assertTauri();
+  return invoke<void>('open_microsoft_iso_page', { product: product ?? null });
+}

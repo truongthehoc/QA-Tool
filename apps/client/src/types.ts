@@ -667,5 +667,42 @@ export interface BloatwareAppItem {
   is_removable: boolean;
 }
 
+export interface IsoStorageDrive {
+  letter: string;
+  label: string;
+  free_gb: number;
+  total_gb: number;
+  recommended_dir: string;
+  is_system: boolean;
+}
 
+export interface IsoStorageInfo {
+  default_dir: string;
+  drives: IsoStorageDrive[];
+}
 
+export interface MsIsoLanguageItem {
+  sku_id: string;
+  language: string;
+  localized_language: string;
+  session_id: string;
+  edition_id: string;
+}
+
+export interface MsIsoDownloadResult {
+  path: string;
+  file_name: string;
+  size_gb: number;
+}
+
+export interface IsoDownloadProgressEvent {
+  stage: 'resolving' | 'downloading' | 'finalizing' | 'done' | 'cancelled' | 'error';
+  file_name: string;
+  save_path: string;
+  downloaded_bytes: number;
+  total_bytes: number;
+  percent: number;
+  speed_mbps: number;
+  eta_seconds: number;
+  message: string;
+}

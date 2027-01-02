@@ -841,3 +841,676 @@ pub fn launch_ventoy_tool(exe_path: Option<String>) -> Result<(), String> {
     res.map(|_| ())
         .map_err(|e| format!("Không thể mở Ventoy: {}", e))
 }
+
+// =========================================================================
+// Microsoft Official Windows ISO Downloader (Fido-compatible API + Stream)
+// =========================================================================
+
+pub const ISO_DOWNLOAD_PROGRESS_EVENT: &str = "iso-download-progress";
+
+const MS_PROFILE_ID: &str = "606624d44113";
+const MS_ORG_ID: &str = "y6jn8c31";
+const MS_WIN11_URL: &str = "https://www.microsoft.com/en-us/software-download/windows11";
+const MS_WIN10_URL: &str = "https://www.microsoft.com/en-us/software-download/windows10ISO";
+const MS_USER_AGENT: &str =
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36 Edg/131.0.0.0";
+
+pub struct IsoDownloadCancelState {
+    pub cancelled: std::sync::Arc<std::sync::atomic::AtomicBool>,
+}
+
+impl Default for IsoDownloadCancelState {
+    fn default() -> Self {
+        Self {
+            cancelled: std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false)),
+        }
+    }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct IsoStorageDrive {
+    pub letter: String,
+    pub label: String,
+    pub free_gb: f64,
+    pub total_gb: f64,
+    pub recommended_dir: String,
+    pub is_system: bool,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct IsoStorageInfo {
+    pub default_dir: String,
+    pub drives: Vec<IsoStorageDrive>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct MsIsoLanguageItem {
+    pub sku_id: String,
+    pub language: String,
+    pub localized_language: String,
+    pub session_id: String,
+    pub edition_id: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct MsIsoDownloadResult {
+    pub path: String,
+    pub file_name: String,
+    pub size_gb: f64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct IsoDownloadProgressEvent {
+    pub stage: String, // "resolving" | "downloading" | "finalizing" | "done" | "cancelled" | "error"
+    pub file_name: String,
+    pub save_path: String,
+    pub downloaded_bytes: u64,
+    pub total_bytes: u64,
+    pub percent: u8,
+    pub speed_mbps: f64,
+    pub eta_seconds: u64,
+    pub message: String,
+}
+
+fn emit_iso_download_progress(app: &AppHandle, event: IsoDownloadProgressEvent) {
+    let _ = app.emit(ISO_DOWNLOAD_PROGRESS_EVENT, event);
+}
+
+fn generate_session_uuid() -> String {
+    let now_ns = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_nanos())
+        .unwrap_or(0);
+    let pid = std::process::id() as u128;
+    let mut x = now_ns ^ (pid << 48) ^ 0x9e3779b97f4a7c15u128;
+    let mut next64 = || -> u64 {
+        x = x.wrapping_add(0x9e3779b97f4a7c157f4a7c159e3779b9);
+        let mut z = (x ^ (x >> 62)).wrapping_mul(0xbf58476d1ce4e5b9);
+        z = (z ^ (z >> 30)).wrapping_mul(0x94d049bb133111eb);
+        (z ^ (z >> 31)) as u64
+    };
+    let a = next64();
+    let b = next64();
+    let b_ver = (b & 0xffff_0fff_ffff_ffff) | 0x0000_4000_0000_0000;
+    format!(
+        "{:08x}-{:04x}-{:04x}-{:04x}-{:012x}",
+        (a >> 32) as u32,
+        ((a >> 16) & 0xffff) as u16,
+        (a & 0xffff) as u16,
+        ((b_ver >> 48) & 0x3fff) as u16 | 0x8000,
+        b_ver & 0x0000_ffff_ffff_ffff
+    )
+}
+
+fn build_ms_client() -> Result<reqwest::Client, String> {
+    reqwest::Client::builder()
+        .user_agent(MS_USER_AGENT)
+        .timeout(std::time::Duration::from_secs(30))
+        .build()
+        .map_err(|e| format!("Không thể khởi tạo HTTP client: {}", e))
+}
+
+fn extract_edition_ids_from_html(html: &str, product: &str) -> Vec<String> {
+    let mut ids = Vec::new();
+    let needle = if product == "win10_22h2_x64" {
+        "windows 10"
+    } else {
+        "windows 11"
+    };
+
+    let mut rest = html;
+    while let Some(pos) = rest.find("<option value=\"") {
+        let after = &rest[pos + 15..];
+        let Some(quote_end) = after.find('"') else {
+            break;
+        };
+        let val = after[..quote_end].trim();
+        let after_tag = &after[quote_end..];
+        let Some(tag_end) = after_tag.find("</option>") else {
+            break;
+        };
+        let label = after_tag[..tag_end].to_lowercase();
+        if !val.is_empty()
+            && val.chars().all(|c| c.is_ascii_digit())
+            && label.contains(needle)
+            && !label.contains("arm")
+            && !ids.iter().any(|existing: &String| existing == val)
+        {
+            ids.push(val.to_string());
+        }
+        rest = &after_tag[tag_end + 9..];
+    }
+
+    if product == "win10_22h2_x64" {
+        for fallback in ["2618", "2617"] {
+            if !ids.iter().any(|existing| existing == fallback) {
+                ids.push(fallback.to_string());
+            }
+        }
+    } else {
+        for fallback in ["3262", "3113", "2935"] {
+            if !ids.iter().any(|existing| existing == fallback) {
+                ids.push(fallback.to_string());
+            }
+        }
+    }
+
+    ids
+}
+
+fn sanitize_iso_filename(raw: &str, fallback: &str) -> String {
+    let cleaned: String = raw
+        .chars()
+        .map(|c| {
+            if c.is_ascii_alphanumeric() || matches!(c, '.' | '_' | '-' | '(' | ')') {
+                c
+            } else {
+                '_'
+            }
+        })
+        .collect();
+    let trimmed = cleaned.trim_matches(|c| c == '.' || c == ' ');
+    if trimmed.is_empty() {
+        fallback.to_string()
+    } else if trimmed.to_lowercase().ends_with(".iso") {
+        trimmed.to_string()
+    } else {
+        format!("{}.iso", trimmed)
+    }
+}
+
+fn extract_filename_from_url(url: &str, product: &str) -> String {
+    let without_query = url.split('?').next().unwrap_or(url);
+    let last = without_query.rsplit('/').next().unwrap_or("");
+    let fallback = if product == "win10_22h2_x64" {
+        "Win10_22H2_x64.iso"
+    } else {
+        "Win11_x64.iso"
+    };
+    sanitize_iso_filename(last, fallback)
+}
+
+#[tauri::command]
+pub fn get_iso_storage_info() -> Result<IsoStorageInfo, String> {
+    let disks = sysinfo::Disks::new_with_refreshed_list();
+    let mut drives: Vec<IsoStorageDrive> = Vec::new();
+
+    for d in disks.list() {
+        let mount = d.mount_point().to_string_lossy().to_string();
+        let letter = mount
+            .chars()
+            .next()
+            .filter(|c| c.is_ascii_alphabetic())
+            .map(|c| c.to_ascii_uppercase().to_string());
+        let Some(letter) = letter else {
+            continue;
+        };
+        let total_gb = (d.total_space() as f64) / 1_073_741_824.0;
+        if total_gb < 1.0 {
+            continue;
+        }
+        let free_gb = (d.available_space() as f64) / 1_073_741_824.0;
+        let is_system = letter == "C";
+        let label = d.name().to_string_lossy().trim().to_string();
+
+        let recommended_dir = if is_system {
+            std::env::var("USERPROFILE")
+                .map(|p| format!("{}\\Downloads\\QA-AIO-Tool\\ISOs", p.trim_end_matches('\\')))
+                .unwrap_or_else(|_| "C:\\QA-AIO-Tool\\ISOs".to_string())
+        } else {
+            format!("{}:\\QA-AIO-Tool\\ISOs", letter)
+        };
+
+        drives.push(IsoStorageDrive {
+            letter,
+            label: if label.is_empty() {
+                "Local Disk".to_string()
+            } else {
+                label
+            },
+            free_gb: (free_gb * 10.0).round() / 10.0,
+            total_gb: (total_gb * 10.0).round() / 10.0,
+            recommended_dir,
+            is_system,
+        });
+    }
+
+    drives.sort_by(|a, b| {
+        a.is_system
+            .cmp(&b.is_system)
+            .then_with(|| b.free_gb.partial_cmp(&a.free_gb).unwrap_or(std::cmp::Ordering::Equal))
+    });
+
+    // Prefer non-C drive with >= 10 GB free; otherwise fall back to Downloads folder
+    let default_dir = drives
+        .iter()
+        .find(|d| !d.is_system && d.free_gb >= 10.0)
+        .or_else(|| drives.first())
+        .map(|d| d.recommended_dir.clone())
+        .unwrap_or_else(|| "C:\\QA-AIO-Tool\\ISOs".to_string());
+
+    Ok(IsoStorageInfo {
+        default_dir,
+        drives,
+    })
+}
+
+#[tauri::command]
+pub async fn fetch_ms_iso_languages(product: String) -> Result<Vec<MsIsoLanguageItem>, String> {
+    let client = build_ms_client()?;
+    let page_url = if product == "win10_22h2_x64" {
+        MS_WIN10_URL
+    } else {
+        MS_WIN11_URL
+    };
+
+    let page_html = client
+        .get(page_url)
+        .header("Accept", "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8")
+        .header("Accept-Language", "en-US,en;q=0.9")
+        .send()
+        .await
+        .map_err(|e| format!("Không thể kết nối tới Microsoft: {}", e))?
+        .text()
+        .await
+        .unwrap_or_default();
+
+    let edition_ids = extract_edition_ids_from_html(&page_html, &product);
+    let session_id = generate_session_uuid();
+
+    // Initialize session cookie/token with Microsoft vlscppe endpoint (Fido standard)
+    let vlsc_url = format!(
+        "https://vlscppe.microsoft.com/tags?org_id={}&session_id={}",
+        MS_ORG_ID, session_id
+    );
+    let _ = client
+        .get(&vlsc_url)
+        .header("Referer", page_url)
+        .send()
+        .await;
+
+    let mut last_error = String::new();
+
+    for edition_id in edition_ids.iter().take(4) {
+        let api_url = format!(
+            "https://www.microsoft.com/software-download-connector/api/getskuinformationbyproductedition?profile={}&productEditionId={}&SKU=undefined&friendlyFileName=undefined&Locale=en-US&sessionID={}",
+            MS_PROFILE_ID, edition_id, session_id
+        );
+
+        let resp = match client
+            .get(&api_url)
+            .header("Referer", page_url)
+            .header("Accept", "application/json")
+            .send()
+            .await
+        {
+            Ok(r) => r,
+            Err(e) => {
+                last_error = format!("Lỗi kết nối API Microsoft: {}", e);
+                continue;
+            }
+        };
+
+        let json: serde_json::Value = match resp.json().await {
+            Ok(v) => v,
+            Err(e) => {
+                last_error = format!("Dữ liệu phản hồi từ Microsoft không hợp lệ: {}", e);
+                continue;
+            }
+        };
+
+        if let Some(skus) = json.get("Skus").and_then(|v| v.as_array()) {
+            let mut items = Vec::new();
+            for sku in skus {
+                let Some(sku_id) = sku.get("Id").and_then(|v| v.as_str().or_else(|| v.as_i64().map(|_| ""))) else {
+                    continue;
+                };
+                let sku_id_str = if !sku_id.is_empty() {
+                    sku_id.to_string()
+                } else if let Some(num) = sku.get("Id").and_then(|v| v.as_i64()) {
+                    num.to_string()
+                } else {
+                    continue;
+                };
+
+                let language = sku
+                    .get("Language")
+                    .and_then(|v| v.as_str())
+                    .unwrap_or("Unknown")
+                    .to_string();
+                let localized_language = sku
+                    .get("LocalizedLanguage")
+                    .and_then(|v| v.as_str())
+                    .unwrap_or(&language)
+                    .to_string();
+
+                items.push(MsIsoLanguageItem {
+                    sku_id: sku_id_str,
+                    language,
+                    localized_language,
+                    session_id: session_id.clone(),
+                    edition_id: edition_id.clone(),
+                });
+            }
+
+            if !items.is_empty() {
+                items.sort_by(|a, b| {
+                    let a_en = a.language.to_lowercase().starts_with("english");
+                    let b_en = b.language.to_lowercase().starts_with("english");
+                    b_en.cmp(&a_en).then_with(|| a.localized_language.cmp(&b.localized_language))
+                });
+                return Ok(items);
+            }
+        }
+
+        if let Some(errors) = json.get("Errors").and_then(|v| v.as_array()) {
+            let err_text = errors
+                .iter()
+                .filter_map(|e| e.get("Value").and_then(|v| v.as_str()))
+                .collect::<Vec<_>>()
+                .join(" ");
+            if err_text.contains("715-123130") || err_text.to_lowercase().contains("sentinel") {
+                return Err(
+                    "Microsoft đang tạm thời giới hạn yêu cầu tự động từ địa chỉ IP này (mã 715-123130). Vui lòng nhấn 'Mở trang tải chính thức Microsoft' để tải trực tiếp bằng trình duyệt.".to_string(),
+                );
+            }
+            if !err_text.is_empty() {
+                last_error = err_text;
+            }
+        }
+    }
+
+    if last_error.is_empty() {
+        Err("Không lấy được danh sách ngôn ngữ từ Microsoft. Vui lòng thử lại hoặc mở trang tải chính thức.".to_string())
+    } else {
+        Err(format!("Không thể lấy danh sách ISO từ Microsoft: {}", last_error))
+    }
+}
+
+#[tauri::command]
+pub fn cancel_iso_download(state: tauri::State<'_, IsoDownloadCancelState>) {
+    state
+        .cancelled
+        .store(true, std::sync::atomic::Ordering::SeqCst);
+}
+
+#[tauri::command]
+pub fn open_microsoft_iso_page(product: Option<String>) -> Result<(), String> {
+    let url = if product.as_deref() == Some("win10_22h2_x64") {
+        MS_WIN10_URL
+    } else {
+        MS_WIN11_URL
+    };
+    std::process::Command::new("explorer.exe")
+        .arg(url)
+        .spawn()
+        .map(|_| ())
+        .map_err(|e| format!("Không thể mở trình duyệt: {}", e))
+}
+
+#[tauri::command]
+pub async fn download_microsoft_iso(
+    app: AppHandle,
+    state: tauri::State<'_, IsoDownloadCancelState>,
+    product: String,
+    sku_id: String,
+    session_id: String,
+    save_dir: String,
+) -> Result<MsIsoDownloadResult, String> {
+    use futures_util::StreamExt;
+    use tokio::io::AsyncWriteExt;
+
+    // Reset cancel flag before starting
+    state
+        .cancelled
+        .store(false, std::sync::atomic::Ordering::SeqCst);
+    let cancel_flag = state.cancelled.clone();
+
+    let clean_dir = save_dir.trim().trim_matches('"').to_string();
+    if clean_dir.is_empty() {
+        return Err("Vui lòng chọn thư mục lưu file ISO.".to_string());
+    }
+
+    emit_iso_download_progress(
+        &app,
+        IsoDownloadProgressEvent {
+            stage: "resolving".to_string(),
+            file_name: String::new(),
+            save_path: clean_dir.clone(),
+            downloaded_bytes: 0,
+            total_bytes: 0,
+            percent: 0,
+            speed_mbps: 0.0,
+            eta_seconds: 0,
+            message: "Đang lấy link tải chính thức từ máy chủ Microsoft...".to_string(),
+        },
+    );
+
+    let page_url = if product == "win10_22h2_x64" {
+        MS_WIN10_URL
+    } else {
+        MS_WIN11_URL
+    };
+
+    let client = build_ms_client()?;
+    let links_url = format!(
+        "https://www.microsoft.com/software-download-connector/api/GetProductDownloadLinksBySku?profile={}&productEditionId=0&SKU={}&friendlyFileName=undefined&Locale=en-US&sessionID={}",
+        MS_PROFILE_ID, sku_id, session_id
+    );
+
+    let links_json: serde_json::Value = client
+        .get(&links_url)
+        .header("Referer", page_url)
+        .header("Accept", "application/json")
+        .send()
+        .await
+        .map_err(|e| format!("Lỗi lấy link tải từ Microsoft: {}", e))?
+        .json()
+        .await
+        .map_err(|e| format!("Phản hồi link tải Microsoft không hợp lệ: {}", e))?;
+
+    if let Some(errors) = links_json.get("Errors").and_then(|v| v.as_array()) {
+        if !errors.is_empty() {
+            let err_text = errors
+                .iter()
+                .filter_map(|e| e.get("Value").and_then(|v| v.as_str()))
+                .collect::<Vec<_>>()
+                .join(" ");
+            if err_text.contains("715-123130") || err_text.to_lowercase().contains("sentinel") {
+                return Err(
+                    "Microsoft đang tạm thời giới hạn lượt tải tự động từ IP này (mã 715-123130). Vui lòng nhấn 'Mở trang tải chính thức Microsoft' để tải bằng trình duyệt.".to_string(),
+                );
+            }
+            return Err(format!("Microsoft từ chối cấp link tải: {}", err_text));
+        }
+    }
+
+    let options = links_json
+        .get("ProductDownloadOptions")
+        .and_then(|v| v.as_array())
+        .ok_or_else(|| "Không tìm thấy link tải ISO từ Microsoft.".to_string())?;
+
+    let chosen_uri = options
+        .iter()
+        .filter_map(|opt| {
+            let uri = opt.get("Uri").and_then(|v| v.as_str())?;
+            let dtype = opt
+                .get("DownloadType")
+                .and_then(|v| v.as_i64())
+                .unwrap_or(0);
+            let name = opt.get("Name").and_then(|v| v.as_str()).unwrap_or("").to_lowercase();
+            let is_x64 = dtype == 1 || name.contains("64-bit") || uri.to_lowercase().contains("x64");
+            Some((uri.to_string(), is_x64))
+        })
+        .find(|(_, is_x64)| *is_x64)
+        .or_else(|| {
+            options
+                .first()
+                .and_then(|o| o.get("Uri").and_then(|v| v.as_str()).map(|s| (s.to_string(), false)))
+        })
+        .map(|(uri, _)| uri)
+        .ok_or_else(|| "Không tìm thấy đường dẫn file ISO 64-bit phù hợp.".to_string())?;
+
+    let file_name = extract_filename_from_url(&chosen_uri, &product);
+    tokio::fs::create_dir_all(&clean_dir)
+        .await
+        .map_err(|e| format!("Không thể tạo thư mục lưu ({}): {}", clean_dir, e))?;
+
+    let final_path = std::path::PathBuf::from(&clean_dir).join(&file_name);
+    let part_path = std::path::PathBuf::from(&clean_dir).join(format!("{}.part", file_name));
+    let final_path_str = final_path.to_string_lossy().to_string();
+
+    // Use a client without short overall timeout for large 5-6GB ISO streaming
+    let dl_client = reqwest::Client::builder()
+        .user_agent(MS_USER_AGENT)
+        .connect_timeout(std::time::Duration::from_secs(30))
+        .build()
+        .map_err(|e| format!("Không thể khởi tạo luồng tải: {}", e))?;
+
+    let resp = dl_client
+        .get(&chosen_uri)
+        .header("Referer", page_url)
+        .send()
+        .await
+        .map_err(|e| format!("Không thể bắt đầu tải ISO từ Microsoft: {}", e))?;
+
+    if !resp.status().is_success() {
+        return Err(format!("Máy chủ Microsoft trả về lỗi HTTP {}", resp.status()));
+    }
+
+    let total_bytes = resp.content_length().unwrap_or(0);
+    let mut file = tokio::fs::File::create(&part_path)
+        .await
+        .map_err(|e| format!("Không thể tạo file tạm ({}): {}", part_path.display(), e))?;
+
+    let mut stream = resp.bytes_stream();
+    let mut downloaded_bytes: u64 = 0;
+    let started = Instant::now();
+    let mut last_emit = Instant::now();
+
+    while let Some(chunk_res) = stream.next().await {
+        if cancel_flag.load(std::sync::atomic::Ordering::SeqCst) {
+            drop(file);
+            let _ = tokio::fs::remove_file(&part_path).await;
+            emit_iso_download_progress(
+                &app,
+                IsoDownloadProgressEvent {
+                    stage: "cancelled".to_string(),
+                    file_name: file_name.clone(),
+                    save_path: final_path_str.clone(),
+                    downloaded_bytes,
+                    total_bytes,
+                    percent: 0,
+                    speed_mbps: 0.0,
+                    eta_seconds: 0,
+                    message: "Đã hủy tải file ISO và dọn file tạm.".to_string(),
+                },
+            );
+            return Err("Đã hủy tải file ISO.".to_string());
+        }
+
+        let chunk = chunk_res.map_err(|e| {
+            let _ = std::fs::remove_file(&part_path);
+            format!("Lỗi mạng khi đang tải ISO: {}", e)
+        })?;
+
+        file.write_all(&chunk).await.map_err(|e| {
+            let _ = std::fs::remove_file(&part_path);
+            format!("Lỗi ghi dữ liệu xuống ổ đĩa: {}", e)
+        })?;
+
+        downloaded_bytes += chunk.len() as u64;
+
+        if last_emit.elapsed().as_millis() >= 150
+            || (total_bytes > 0 && downloaded_bytes >= total_bytes)
+        {
+            let elapsed_s = started.elapsed().as_secs_f64().max(0.05);
+            let bytes_per_sec = (downloaded_bytes as f64) / elapsed_s;
+            let speed_mbps = (bytes_per_sec / 1_048_576.0 * 10.0).round() / 10.0;
+            let percent = if total_bytes > 0 {
+                ((downloaded_bytes as f64 / total_bytes as f64) * 100.0).clamp(0.0, 100.0) as u8
+            } else {
+                0
+            };
+            let eta_seconds = if total_bytes > downloaded_bytes && bytes_per_sec > 1.0 {
+                ((total_bytes - downloaded_bytes) as f64 / bytes_per_sec) as u64
+            } else {
+                0
+            };
+
+            emit_iso_download_progress(
+                &app,
+                IsoDownloadProgressEvent {
+                    stage: "downloading".to_string(),
+                    file_name: file_name.clone(),
+                    save_path: final_path_str.clone(),
+                    downloaded_bytes,
+                    total_bytes,
+                    percent,
+                    speed_mbps,
+                    eta_seconds,
+                    message: "Đang tải file ISO chính thức từ Microsoft...".to_string(),
+                },
+            );
+            last_emit = Instant::now();
+        }
+    }
+
+    emit_iso_download_progress(
+        &app,
+        IsoDownloadProgressEvent {
+            stage: "finalizing".to_string(),
+            file_name: file_name.clone(),
+            save_path: final_path_str.clone(),
+            downloaded_bytes,
+            total_bytes: total_bytes.max(downloaded_bytes),
+            percent: 100,
+            speed_mbps: 0.0,
+            eta_seconds: 0,
+            message: "Đang hoàn tất lưu file ISO...".to_string(),
+        },
+    );
+
+    file.flush()
+        .await
+        .map_err(|e| format!("Lỗi flush file ISO: {}", e))?;
+    drop(file);
+
+    if final_path.exists() {
+        let _ = tokio::fs::remove_file(&final_path).await;
+    }
+    tokio::fs::rename(&part_path, &final_path)
+        .await
+        .map_err(|e| format!("Không thể hoàn tất đổi tên file .iso: {}", e))?;
+
+    let size_gb = ((downloaded_bytes as f64 / 1_073_741_824.0) * 100.0).round() / 100.0;
+
+    emit_iso_download_progress(
+        &app,
+        IsoDownloadProgressEvent {
+            stage: "done".to_string(),
+            file_name: file_name.clone(),
+            save_path: final_path_str.clone(),
+            downloaded_bytes,
+            total_bytes: total_bytes.max(downloaded_bytes),
+            percent: 100,
+            speed_mbps: 0.0,
+            eta_seconds: 0,
+            message: format!("Tải hoàn tất: {} ({:.2} GB)", file_name, size_gb),
+        },
+    );
+
+    logger::write_log(
+        "success",
+        "usb_boot",
+        "download_microsoft_iso",
+        &format!("Đã tải {} ({:.2} GB) -> {}", file_name, size_gb, final_path_str),
+    );
+
+    Ok(MsIsoDownloadResult {
+        path: final_path_str,
+        file_name,
+        size_gb,
+    })
+}
+

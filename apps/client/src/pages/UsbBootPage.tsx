@@ -5,6 +5,7 @@ import {
   CheckCircle2,
   Copy,
   Disc,
+  Download,
   ExternalLink,
   FolderArchive,
   HardDrive,
@@ -19,6 +20,7 @@ import {
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActionResultPanel } from '../components/ActionResultPanel';
+import { MsIsoDownloadModal } from '../components/MsIsoDownloadModal';
 import {
   copyIsoToUsb,
   createWindowsBootUsb,
@@ -103,6 +105,7 @@ export function UsbBootPage({ onLogUpdated }: UsbBootPageProps) {
   const [isoInfo, setIsoInfo] = useState<IsoInspectResult | null>(null);
   const [inspectingIso, setInspectingIso] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
+  const [msIsoModalOpen, setMsIsoModalOpen] = useState(false);
 
   const [scheme, setScheme] = useState<UsbBootScheme>('dual_boot');
   const [volumeLabel, setVolumeLabel] = useState('WIN_BOOT');
@@ -452,9 +455,19 @@ export function UsbBootPage({ onLogUpdated }: UsbBootPageProps) {
 
           {/* Step 1: Select ISO */}
           <div className="glass-card space-y-3 rounded-2xl p-5">
-            <div className="flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-white">
-              <Disc className="h-4 w-4 text-sky-500" />
-              1. Chọn file ISO cài đặt Windows
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-white">
+                <Disc className="h-4 w-4 text-sky-500" />
+                1. Chọn file ISO cài đặt Windows
+              </div>
+              <button
+                type="button"
+                onClick={() => setMsIsoModalOpen(true)}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-sky-600 px-3 py-1.5 text-xs font-semibold text-white shadow-xs transition hover:bg-sky-700"
+              >
+                <Download className="h-3.5 w-3.5" />
+                Tải ISO Microsoft
+              </button>
             </div>
 
             <div
@@ -908,6 +921,15 @@ export function UsbBootPage({ onLogUpdated }: UsbBootPageProps) {
           </div>
         </div>
       )}
+
+      <MsIsoDownloadModal
+        open={msIsoModalOpen}
+        onClose={() => setMsIsoModalOpen(false)}
+        onIsoDownloaded={(downloadedPath) => {
+          setIsoPath(downloadedPath);
+          void handleInspectIso(downloadedPath);
+        }}
+      />
     </div>
   );
 }

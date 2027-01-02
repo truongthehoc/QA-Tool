@@ -68,7 +68,8 @@ fn open_programs_and_features() -> Result<(), String> {
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let builder = tauri::Builder::default()
-        .manage(installer::InstallQueueState::default());
+        .manage(installer::InstallQueueState::default())
+        .manage(usb_boot::IsoDownloadCancelState::default());
 
     #[cfg(desktop)]
     let builder = builder.plugin(tauri_plugin_updater::Builder::new().build());
@@ -112,6 +113,11 @@ pub fn run() {
             usb_boot::list_usb_iso_files,
             usb_boot::copy_iso_to_usb,
             usb_boot::launch_ventoy_tool,
+            usb_boot::get_iso_storage_info,
+            usb_boot::fetch_ms_iso_languages,
+            usb_boot::download_microsoft_iso,
+            usb_boot::cancel_iso_download,
+            usb_boot::open_microsoft_iso_page,
             backup::get_backup_overview,
             backup::create_restore_point,
             backup::create_standard_backup,
