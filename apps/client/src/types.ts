@@ -685,6 +685,7 @@ export interface MsIsoLanguageItem {
   sku_id: string;
   language: string;
   localized_language: string;
+  product_display_name?: string | null;
   session_id: string;
   edition_id: string;
 }

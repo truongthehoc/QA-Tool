@@ -888,6 +888,7 @@ pub struct MsIsoLanguageItem {
     pub sku_id: String,
     pub language: String,
     pub localized_language: String,
+    pub product_display_name: Option<String>,
     pub session_id: String,
     pub edition_id: String,
 }
@@ -914,6 +915,54 @@ pub struct IsoDownloadProgressEvent {
 
 fn emit_iso_download_progress(app: &AppHandle, event: IsoDownloadProgressEvent) {
     let _ = app.emit(ISO_DOWNLOAD_PROGRESS_EVENT, event);
+}
+
+/// Microsoft's software-download-connector API frequently double-encodes JSON
+/// (returns a JSON string whose contents are the actual JSON object).
+fn parse_ms_json(raw: &str) -> Result<serde_json::Value, String> {
+    let first: serde_json::Value = serde_json::from_str(raw.trim())
+        .map_err(|e| format!("Dữ liệu phản hồi từ Microsoft không hợp lệ: {}", e))?;
+    if let serde_json::Value::String(inner) = first {
+        serde_json::from_str(inner.trim())
+            .map_err(|e| format!("Không thể giải mã JSON lồng từ Microsoft: {}", e))
+    } else {
+        Ok(first)
+    }
+}
+
+fn extract_ms_error_message(json: &serde_json::Value) -> Option<String> {
+    let errors = json
+        .get("Errors")
+        .and_then(|v| v.as_array())
+        .or_else(|| {
+            json.get("ValidationContainer")
+                .and_then(|vc| vc.get("Errors"))
+                .and_then(|v| v.as_array())
+        })?;
+    if errors.is_empty() {
+        return None;
+    }
+    let text = errors
+        .iter()
+        .filter_map(|e| {
+            let key = e.get("Key").and_then(|v| v.as_str()).unwrap_or("");
+            let val = e.get("Value").and_then(|v| v.as_str()).unwrap_or("");
+            if !val.is_empty() {
+                Some(format!("{} {}", key, val))
+            } else if !key.is_empty() {
+                Some(key.to_string())
+            } else {
+                None
+            }
+        })
+        .collect::<Vec<_>>()
+        .join(" ");
+    if text.is_empty() { None } else { Some(text) }
+}
+
+fn is_ms_sentinel_error(err_text: &str) -> bool {
+    let lower = err_text.to_lowercase();
+    lower.contains("715-123130") || lower.contains("sentinel")
 }
 
 fn generate_session_uuid() -> String {
@@ -988,7 +1037,7 @@ fn extract_edition_ids_from_html(html: &str, product: &str) -> Vec<String> {
             }
         }
     } else {
-        for fallback in ["3262", "3113", "2935"] {
+        for fallback in ["3813", "3262", "3113", "2935"] {
             if !ids.iter().any(|existing| existing == fallback) {
                 ids.push(fallback.to_string());
             }
@@ -1151,10 +1200,18 @@ pub async fn fetch_ms_iso_languages(product: String) -> Result<Vec<MsIsoLanguage
             }
         };
 
-        let json: serde_json::Value = match resp.json().await {
+        let raw_text = match resp.text().await {
+            Ok(t) => t,
+            Err(e) => {
+                last_error = format!("Không đọc được phản hồi từ Microsoft: {}", e);
+                continue;
+            }
+        };
+
+        let json: serde_json::Value = match parse_ms_json(&raw_text) {
             Ok(v) => v,
             Err(e) => {
-                last_error = format!("Dữ liệu phản hồi từ Microsoft không hợp lệ: {}", e);
+                last_error = e;
                 continue;
             }
         };
@@ -1162,11 +1219,8 @@ pub async fn fetch_ms_iso_languages(product: String) -> Result<Vec<MsIsoLanguage
         if let Some(skus) = json.get("Skus").and_then(|v| v.as_array()) {
             let mut items = Vec::new();
             for sku in skus {
-                let Some(sku_id) = sku.get("Id").and_then(|v| v.as_str().or_else(|| v.as_i64().map(|_| ""))) else {
-                    continue;
-                };
-                let sku_id_str = if !sku_id.is_empty() {
-                    sku_id.to_string()
+                let sku_id_str = if let Some(s) = sku.get("Id").and_then(|v| v.as_str()) {
+                    s.to_string()
                 } else if let Some(num) = sku.get("Id").and_then(|v| v.as_i64()) {
                     num.to_string()
                 } else {
@@ -1183,11 +1237,18 @@ pub async fn fetch_ms_iso_languages(product: String) -> Result<Vec<MsIsoLanguage
                     .and_then(|v| v.as_str())
                     .unwrap_or(&language)
                     .to_string();
+                let product_display_name = sku
+                    .get("ProductDisplayName")
+                    .or_else(|| sku.get("LocalizedProductDisplayName"))
+                    .and_then(|v| v.as_str())
+                    .map(|s| s.trim().to_string())
+                    .filter(|s| !s.is_empty());
 
                 items.push(MsIsoLanguageItem {
                     sku_id: sku_id_str,
                     language,
                     localized_language,
+                    product_display_name,
                     session_id: session_id.clone(),
                     edition_id: edition_id.clone(),
                 });
@@ -1195,28 +1256,32 @@ pub async fn fetch_ms_iso_languages(product: String) -> Result<Vec<MsIsoLanguage
 
             if !items.is_empty() {
                 items.sort_by(|a, b| {
-                    let a_en = a.language.to_lowercase().starts_with("english");
-                    let b_en = b.language.to_lowercase().starts_with("english");
-                    b_en.cmp(&a_en).then_with(|| a.localized_language.cmp(&b.localized_language))
+                    let rank = |item: &MsIsoLanguageItem| -> u8 {
+                        let lang = item.language.to_lowercase();
+                        let loc = item.localized_language.to_lowercase();
+                        if lang == "english" || loc.contains("united states") {
+                            0
+                        } else if lang.contains("english") || loc.contains("english") {
+                            1
+                        } else {
+                            2
+                        }
+                    };
+                    rank(a)
+                        .cmp(&rank(b))
+                        .then_with(|| a.localized_language.cmp(&b.localized_language))
                 });
                 return Ok(items);
             }
         }
 
-        if let Some(errors) = json.get("Errors").and_then(|v| v.as_array()) {
-            let err_text = errors
-                .iter()
-                .filter_map(|e| e.get("Value").and_then(|v| v.as_str()))
-                .collect::<Vec<_>>()
-                .join(" ");
-            if err_text.contains("715-123130") || err_text.to_lowercase().contains("sentinel") {
+        if let Some(err_text) = extract_ms_error_message(&json) {
+            if is_ms_sentinel_error(&err_text) {
                 return Err(
-                    "Microsoft đang tạm thời giới hạn yêu cầu tự động từ địa chỉ IP này (mã 715-123130). Vui lòng nhấn 'Mở trang tải chính thức Microsoft' để tải trực tiếp bằng trình duyệt.".to_string(),
+                    "Microsoft đang tạm thời giới hạn yêu cầu tự động từ địa chỉ IP này (mã 715-123130 / SentinelReject). Vui lòng nhấn 'Mở trang tải chính thức Microsoft' để tải trực tiếp bằng trình duyệt.".to_string(),
                 );
             }
-            if !err_text.is_empty() {
-                last_error = err_text;
-            }
+            last_error = err_text;
         }
     }
 
@@ -1298,31 +1363,26 @@ pub async fn download_microsoft_iso(
         MS_PROFILE_ID, sku_id, session_id
     );
 
-    let links_json: serde_json::Value = client
+    let links_raw = client
         .get(&links_url)
         .header("Referer", page_url)
         .header("Accept", "application/json")
         .send()
         .await
         .map_err(|e| format!("Lỗi lấy link tải từ Microsoft: {}", e))?
-        .json()
+        .text()
         .await
-        .map_err(|e| format!("Phản hồi link tải Microsoft không hợp lệ: {}", e))?;
+        .map_err(|e| format!("Không đọc được phản hồi link tải từ Microsoft: {}", e))?;
 
-    if let Some(errors) = links_json.get("Errors").and_then(|v| v.as_array()) {
-        if !errors.is_empty() {
-            let err_text = errors
-                .iter()
-                .filter_map(|e| e.get("Value").and_then(|v| v.as_str()))
-                .collect::<Vec<_>>()
-                .join(" ");
-            if err_text.contains("715-123130") || err_text.to_lowercase().contains("sentinel") {
-                return Err(
-                    "Microsoft đang tạm thời giới hạn lượt tải tự động từ IP này (mã 715-123130). Vui lòng nhấn 'Mở trang tải chính thức Microsoft' để tải bằng trình duyệt.".to_string(),
-                );
-            }
-            return Err(format!("Microsoft từ chối cấp link tải: {}", err_text));
+    let links_json: serde_json::Value = parse_ms_json(&links_raw)?;
+
+    if let Some(err_text) = extract_ms_error_message(&links_json) {
+        if is_ms_sentinel_error(&err_text) {
+            return Err(
+                "Microsoft đang tạm thời giới hạn lượt tải tự động từ IP này (mã 715-123130 / SentinelReject). Vui lòng nhấn 'Mở trang tải chính thức Microsoft' để tải trực tiếp bằng trình duyệt.".to_string(),
+            );
         }
+        return Err(format!("Microsoft từ chối cấp link tải: {}", err_text));
     }
 
     let options = links_json

@@ -98,6 +98,7 @@ export function MsIsoDownloadModal({ open, onClose, onIsoDownloaded }: MsIsoDown
       setLanguages(list);
       const preferred =
         list.find((l) => l.language.toLowerCase() === 'english') ??
+        list.find((l) => l.localized_language.toLowerCase().includes('united states')) ??
         list.find((l) => l.language.toLowerCase().includes('english')) ??
         list[0];
       if (preferred) setSelectedSku(preferred.sku_id);
@@ -333,7 +334,8 @@ export function MsIsoDownloadModal({ open, onClose, onIsoDownloaded }: MsIsoDown
             <div>
               <div className="mb-1.5 flex items-center justify-between">
                 <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-                  2. Chọn ngôn ngữ
+                  2. Chọn ngôn ngữ{' '}
+                  <span className="font-normal text-slate-400">(mặc định: Tiếng Anh)</span>
                 </span>
                 {!downloading && (
                   <button
@@ -351,7 +353,7 @@ export function MsIsoDownloadModal({ open, onClose, onIsoDownloaded }: MsIsoDown
               {loadingLangs ? (
                 <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-xs text-slate-500 dark:border-slate-700 dark:bg-slate-800/60 dark:text-slate-400">
                   <Loader2 className="h-4 w-4 animate-spin text-sky-500" />
-                  Đang kết nối Microsoft lấy danh sách ngôn ngữ...
+                  Đang kết nối Microsoft lấy danh sách ngôn ngữ (ưu tiên Tiếng Anh)...
                 </div>
               ) : langError ? (
                 <div className="space-y-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-200">
@@ -369,18 +371,29 @@ export function MsIsoDownloadModal({ open, onClose, onIsoDownloaded }: MsIsoDown
                   </button>
                 </div>
               ) : (
-                <select
-                  disabled={downloading || languages.length === 0}
-                  value={selectedSku}
-                  onChange={(e) => setSelectedSku(e.target.value)}
-                  className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-100 disabled:opacity-60 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
-                >
-                  {languages.map((lang) => (
-                    <option key={lang.sku_id} value={lang.sku_id}>
-                      {lang.localized_language}
-                    </option>
-                  ))}
-                </select>
+                <div className="space-y-1.5">
+                  <select
+                    disabled={downloading || languages.length === 0}
+                    value={selectedSku}
+                    onChange={(e) => setSelectedSku(e.target.value)}
+                    className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-100 disabled:opacity-60 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                  >
+                    {languages.map((lang) => (
+                      <option key={lang.sku_id} value={lang.sku_id}>
+                        {lang.localized_language}
+                      </option>
+                    ))}
+                  </select>
+                  {(() => {
+                    const current = languages.find((l) => l.sku_id === selectedSku);
+                    return current?.product_display_name ? (
+                      <p className="inline-flex items-center gap-1.5 text-[11px] font-medium text-emerald-600 dark:text-emerald-400">
+                        <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
+                        Bản quét được: {current.product_display_name}
+                      </p>
+                    ) : null;
+                  })()}
+                </div>
               )}
             </div>
 
