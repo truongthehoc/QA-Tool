@@ -73,6 +73,58 @@
   animation: fadeInBackdrop 180ms ease-out forwards;
 }
 
+@keyframes orbFloatA {
+  0%,
+  100% {
+    transform: translate3d(-12%, -8%, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(10%, 12%, 0) scale(1.08);
+  }
+}
+
+@keyframes orbFloatB {
+  0%,
+  100% {
+    transform: translate3d(14%, 6%, 0) scale(1.04);
+  }
+  50% {
+    transform: translate3d(-10%, -10%, 0) scale(0.96);
+  }
+}
+
+@keyframes orbFloatC {
+  0%,
+  100% {
+    transform: translate3d(0%, 10%, 0) scale(0.98);
+  }
+  50% {
+    transform: translate3d(8%, -12%, 0) scale(1.07);
+  }
+}
+
+.ambient-orb-a {
+  animation: orbFloatA 16s ease-in-out infinite;
+  will-change: transform;
+}
+
+.ambient-orb-b {
+  animation: orbFloatB 20s ease-in-out infinite;
+  will-change: transform;
+}
+
+.ambient-orb-c {
+  animation: orbFloatC 24s ease-in-out infinite;
+  will-change: transform;
+}
+
+.ambient-dot-field {
+  background-image: radial-gradient(rgba(100, 116, 139, 0.14) 1px, transparent 1px);
+  background-size: 28px 28px;
+  mask-image: radial-gradient(ellipse 75% 65% at 50% 25%, #000 35%, transparent 100%);
+  -webkit-mask-image: radial-gradient(ellipse 75% 65% at 50% 25%, #000 35%, transparent 100%);
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto !important;
@@ -80,7 +132,11 @@
 
   .animate-drawer-in,
   .animate-drawer-left-in,
-  .animate-backdrop-in {
+  .animate-backdrop-in,
+  .ambient-orb-a,
+  .ambient-orb-b,
+  .ambient-orb-c {
+    animation: none !important;
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
   }

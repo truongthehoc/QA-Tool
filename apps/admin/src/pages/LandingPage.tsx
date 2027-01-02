@@ -302,10 +302,17 @@ export function LandingPage() {
         </div>
       </header>
 
-      <main id="main-content">
+      <main id="main-content" className="relative overflow-x-clip">
+        {/* Global Subtle Ambient Background */}
+        <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-0 overflow-hidden">
+          <div className="ambient-dot-field absolute inset-0 opacity-70" />
+          <div className="ambient-orb-a absolute -top-24 left-[12%] h-[26rem] w-[26rem] rounded-full bg-[#2fb8c8]/16 blur-3xl" />
+          <div className="ambient-orb-b absolute -top-16 right-[10%] h-[28rem] w-[28rem] rounded-full bg-[#5364c4]/14 blur-3xl" />
+          <div className="ambient-orb-c absolute left-1/2 top-[42%] h-[24rem] w-[36rem] -translate-x-1/2 rounded-full bg-[#b566a3]/10 blur-3xl" />
+        </div>
+
         {/* Hero */}
-        <section className="relative overflow-hidden px-4 pb-14 pt-12 sm:px-6 sm:pb-20 sm:pt-18">
-          <div className="pointer-events-none absolute -top-24 left-1/2 h-80 w-[44rem] -translate-x-1/2 rounded-full bg-gradient-to-r from-[#2fb8c8]/18 via-[#5364c4]/14 to-[#b566a3]/18 blur-3xl" />
+        <section className="relative z-10 overflow-hidden px-4 pb-14 pt-12 sm:px-6 sm:pb-20 sm:pt-18">
 
           <div className="relative mx-auto max-w-3xl text-center">
             <div className="inline-flex items-center gap-2 rounded-full border border-sky-200/90 bg-sky-50 px-3.5 py-1.5 text-xs font-semibold text-sky-800 tabular-nums">
@@ -389,7 +396,7 @@ export function LandingPage() {
         {screens.length > 0 && (
           <section
             aria-label="Hình ảnh giao diện ứng dụng"
-            className="mx-auto max-w-6xl px-4 pb-12 sm:px-6 sm:pb-18"
+            className="relative z-10 mx-auto max-w-6xl px-4 pb-12 sm:px-6 sm:pb-18"
           >
             <div
               role="tablist"
@@ -470,7 +477,7 @@ export function LandingPage() {
         )}
 
         {/* Features */}
-        <section id="features" className="mx-auto max-w-6xl scroll-mt-16 px-4 py-14 sm:px-6 sm:py-20">
+        <section id="features" className="relative z-10 mx-auto max-w-6xl scroll-mt-16 px-4 py-14 sm:px-6 sm:py-20">
           <div className="mx-auto max-w-2xl text-center">
             <h2 className="text-balance text-2xl font-extrabold tracking-[-0.02em] text-slate-900 sm:text-3xl">
               Đầy đủ công cụ thực chiến trong 1 ứng dụng gọn nhẹ
@@ -501,7 +508,7 @@ export function LandingPage() {
         {/* Guide + Changelog */}
         <section
           id="guide"
-          className="scroll-mt-16 border-t border-slate-200/80 bg-slate-50/80 px-4 py-14 sm:px-6 sm:py-20"
+          className="relative z-10 scroll-mt-16 border-t border-slate-200/80 bg-slate-50/85 px-4 py-14 backdrop-blur-[2px] sm:px-6 sm:py-20"
         >
           <div className="mx-auto grid max-w-6xl grid-cols-1 gap-8 lg:grid-cols-2">
             <div>
@@ -570,7 +577,7 @@ export function LandingPage() {
       </main>
 
       {/* Footer */}
-      <footer className="border-t border-slate-200 bg-white px-4 py-8 sm:px-6">
+      <footer className="relative z-10 border-t border-slate-200 bg-white/95 px-4 py-8 backdrop-blur-sm sm:px-6">
         <div className="mx-auto flex max-w-6xl flex-col gap-4 text-xs text-slate-600">
           <div className="flex flex-col items-center justify-between gap-3 sm:flex-row">
             <div className="flex items-center gap-2">
